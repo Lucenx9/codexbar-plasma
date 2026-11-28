@@ -908,6 +908,24 @@ Item {
                 id: providerScroll
                 objectName: "providerScroll"
 
+                Connections {
+                    target: providerScroll.Window.window
+
+                    function onActiveFocusItemChanged() {
+                        var focused = providerScroll.Window.activeFocusItem as Templates.Control
+                        if (!focused || !focused.visualFocus) {
+                            return
+                        }
+                        var owner = focused.parent
+                        while (owner && owner !== providerScrollContent) {
+                            owner = owner.parent
+                        }
+                        if (owner) {
+                            fullRoot.revealInScrollView(providerScroll, focused)
+                        }
+                    }
+                }
+
                 readonly property string selectionKey: JSON.stringify([
                     applet.selectedProviderData ? applet.selectedProviderData.provider : "",
                     applet.selectedProviderData
@@ -916,6 +934,7 @@ Item {
                 ])
 
                 onSelectionKeyChanged: {
+                    providerActionsSection.collapseForSelection()
                     var flickable = contentItem as Flickable
                     if (flickable) {
                         flickable.cancelFlick()
@@ -930,6 +949,8 @@ Item {
                 PlasmaComponents.ScrollBar.horizontal.policy: PlasmaComponents.ScrollBar.AlwaysOff
 
                 ColumnLayout {
+                    id: providerScrollContent
+
                     width: Math.max(
                         0,
                         providerScroll.availableWidth - Kirigami.Units.smallSpacing)
@@ -1556,13 +1577,6 @@ Item {
                             Layout.topMargin: Kirigami.Units.smallSpacing
                             plainText: i18n("Provider actions")
                             onClicked: expanded = !expanded
-
-                            Connections {
-                                target: providerScroll
-                                function onSelectionKeyChanged() {
-                                    providerActionsSection.collapseForSelection()
-                                }
-                            }
                         }
 
                         Repeater {

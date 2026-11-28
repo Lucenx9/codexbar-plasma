@@ -10,6 +10,11 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Fixed
+
+- Scroll provider tabs to keep controls visible when moving keyboard focus with
+  Tab or Shift+Tab.
+
 ## 0.2.59 - 2026-11-28
 
 ### Added

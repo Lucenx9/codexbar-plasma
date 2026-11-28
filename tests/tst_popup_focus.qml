@@ -330,6 +330,27 @@ TestCase {
         verify(actions.activeFocus && actions.visualFocus);
     }
 
+    function test_accountChangeResetsScrollAfterClosingFocusedActions() {
+        var popup = createPopup();
+        if (!popup) return;
+        popup.height = 230;
+        var actions = findByObjectName(popup, "providerActionsToggle");
+        actions.clicked();
+        waitForRendering(popup);
+
+        var flick = findByObjectName(popup, "providerScroll").contentItem;
+        var action = findByObjectName(popup, "providerActionButton");
+        flick.contentY = flick.contentHeight - flick.height;
+        verify(flick.contentY > 0);
+        action.forceActiveFocus(Qt.TabFocusReason);
+        verify(action.activeFocus && action.visualFocus);
+
+        applet.selectedAccountKey = "work";
+
+        verify(!actions.expanded && actions.activeFocus && actions.visualFocus);
+        compare(flick.contentY, 0);
+    }
+
     function test_hidingAndRestoringUsageRowsPreservesKeyboardFocus() {
         var popup = createPopup();
         if (!popup)
@@ -486,6 +507,46 @@ TestCase {
         compare(hideButtons[1].Accessible.name, "Hide the Limits section");
         verify(hideButtons[1].activeFocus, "Focus was lost after restoring the final hidden detail section");
         verify(hideButtons[1].visualFocus);
+    }
+
+    function test_tabbingRevealsProviderDetailAction_data() {
+        return [
+            {tag: "tab", from: 0, to: 1, modifiers: Qt.NoModifier},
+            {tag: "shift-tab", from: 1, to: 0, modifiers: Qt.ShiftModifier}
+        ];
+    }
+
+    function test_tabbingRevealsProviderDetailAction(data) {
+        var provider = makeProvider();
+        provider.providerDetails = UsageDetails.normalizeSections([
+            {title: "Detail 0", rows: [{label: "Reading", value: "42"}]},
+            {title: "Detail 1", rows: [{label: "Reading", value: "42"}]},
+            {title: "Detail 2", rows: [{label: "Reading", value: "42"}]}
+        ]);
+        applet.providers = [provider];
+        var popup = createPopup();
+        if (!popup) return;
+        popup.height = 230;
+        waitForRendering(popup);
+
+        var flick = findByObjectName(popup, "providerScroll").contentItem;
+        var hideButtons = visibleButtons(popup, "hideDetailSectionButton");
+        compare(hideButtons.length, 3);
+        var start = hideButtons[data.from];
+        var next = hideButtons[data.to];
+        var startTop = start.mapToItem(flick.contentItem, 0, 0).y;
+        flick.contentY = data.modifiers === Qt.NoModifier
+            ? startTop + start.height - flick.height : startTop;
+        function insideViewport(item) {
+            var top = item.mapToItem(flick, 0, 0).y;
+            return top >= -1 && top + item.height <= flick.height + 1;
+        }
+        verify(insideViewport(start));
+        verify(!insideViewport(next));
+        start.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Tab, data.modifiers);
+        verify(next.activeFocus && next.visualFocus);
+        verify(insideViewport(next), "The newly focused action is outside the provider viewport");
     }
 
     function test_restoringFinalDetailRevealsFocusedAction() {
