@@ -111,6 +111,7 @@ back inside before release restores its pressed feedback.
   icon actions also show their labels on keyboard focus.
 - **Provider actions** expands accounts, provider links, and widget commands.
   It starts collapsed and closes when the provider or account changes.
+  The provider tab scrolls to reveal controls reached with Tab or Shift+Tab.
 - **Popup → Overview providers** shows the first three eligible providers in
   automatic mode. Select **Choose providers** to pick the providers you want
   to see. The saved selection holds up to 256 providers, including disabled

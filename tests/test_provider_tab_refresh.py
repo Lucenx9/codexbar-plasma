@@ -36,7 +36,9 @@ TestCase {
 
     QtObject {
         id: providerScroll
+        property Item contentItem: null
         PRODUCTION_SELECTION_KEY
+        onSelectionKeyChanged: { PRODUCTION_SELECTION_HANDLER }
     }
 
     Item {
@@ -518,6 +520,7 @@ class ProviderTabRefreshTests(unittest.TestCase):
                                   applet.id_block("providerScroll"))
         self.assertIsNotNone(selection_key)
         qml = qml.replace("PRODUCTION_SELECTION_KEY", selection_key.group())
+        qml = qml.replace("PRODUCTION_SELECTION_HANDLER", applet.handler_body("onSelectionKeyChanged"))
         with tempfile.TemporaryDirectory(prefix="codexbar-provider-tabs-") as temporary:
             fixture = Path(temporary) / "tst_provider_tab_refresh.qml"
             fixture.write_text(qml, encoding="utf-8")

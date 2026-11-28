@@ -17,6 +17,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   only one of the records fits in the daily history window.
 - Refresh quotas after reconnecting when an earlier refresh already failed
   because of a connection error.
+- Scroll provider tabs to keep controls visible when moving keyboard focus with
+  Tab or Shift+Tab.
 
 ## 0.2.59 - 2026-11-28
 
