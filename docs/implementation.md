@@ -91,6 +91,10 @@ Changing the override invalidates the roster cache. A nonempty override that
 fails provider ID validation reports a refresh error before dispatch in every
 source mode.
 
+When an internet route returns, the two-second settle timer keeps newer work
+unless the attempt has already failed entirely with recognized transport errors.
+In that case it runs one refresh after the route settles.
+
 A successful aggregate `[]` is a confirmed empty roster: it clears quotas and
 successful-refresh freshness. Scoped empty replies and nonempty replies without
 usable records are failures. The aggregate behavior was verified with official

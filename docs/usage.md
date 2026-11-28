@@ -247,8 +247,9 @@ See [Costs and history](#costs-and-history) for scan timing and qualifications.
 
 **Sessions** shows local projects, session names, provider/source, state, and
 activity age. Host names appear only when multiple hosts are present. Transcript
-paths and working directories are never rendered or opened. Hover a card for
-its copy action; privacy mode disables copying and hides personal names.
+paths and working directories are never rendered or opened. Hover a card or
+press Tab to reach its copy action. The list scrolls to keep the focused action
+in view. Privacy mode disables copying and hides personal names.
 
 The tab rescans while visible every 30 seconds, or at the usage refresh interval
 when shorter, even if periodic usage refresh is off. A failed scan keeps the

@@ -21,7 +21,7 @@ function uniqueDay(snapshot, day) {
     var matches = (Array.isArray(snapshot.daily) ? snapshot.daily : []).filter(function(row) {
         return Guards.isRecord(row) && row.label === day
     })
-    return matches.length === 1 ? matches[0] : null
+    return matches.length === 1 && matches[0].ambiguousDate !== true ? matches[0] : null
 }
 
 function dayCosts(costs, day) {

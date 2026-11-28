@@ -887,6 +887,25 @@ function recordExcludedDate(item, label, excludedDates, window) {
     if (date && (!window || costDateWithinWindow(date, window))) excludedDates.add(date.key)
 }
 
+function boundedCostDays(rows, limit) {
+    var firstRetained = rows.length - limit
+    if (firstRetained <= 0) return rows
+    var retained = rows.slice(firstRetained)
+    var omittedLabels = new Set(rows.slice(0, firstRetained).map(function(row) { return row.label }))
+    var retainedLabels = new Set()
+    for (var row of retained) {
+        if (retainedLabels.has(row.label)) omittedLabels.delete(row.label)
+        retainedLabels.add(row.label)
+    }
+    // Keep the retained amounts for provider details and the ambiguity for global analysis.
+    for (var row of retained) {
+        if (omittedLabels.has(row.label) && parsedCalendarDateKey(row.label)) {
+            row.ambiguousDate = true
+        }
+    }
+    return retained
+}
+
 export function selectedCostDays(items, currency, options, modelSources) {
     var selection = costHistorySelection(items, options)
     var historyDays = selection.historyDays
@@ -917,7 +936,7 @@ export function selectedCostDays(items, currency, options, modelSources) {
     }
     result = canFill ? fillMissingCostDays(result, currency, selection, blockedDateKeys)
         : costHistoryRowsWithinWindow(result, selection.window)
-    return result.slice(-historyDays)
+    return boundedCostDays(result, historyDays)
 }
 
 export function normalizeCostDaily(items, currency, options) {

@@ -1397,6 +1397,61 @@ TestCase {
         verify(card.Accessible.description.indexOf("Project") < 0);
     }
 
+    function test_tabbingRevealsSessionCopyActions() {
+        applet.sessionsErrorText = "";
+        applet.sessions = ["First project", "Second project"].map(function(name) {
+            return {provider: "codex", projectName: name, sessionName: "", host: "",
+                state: "active", source: "cli", activityMs: Date.now()};
+        });
+        var view = createControl("SessionsView", {applet: applet, width: 320, height: 110});
+        if (!view) return;
+        waitForRendering(view);
+        var viewport = findChild(view, "sessionsBodyScroll").contentItem;
+        var copyButtons = [];
+        findAllItems(view, function(item) {
+            return item.visible && item.icon !== undefined && item.icon.name === "edit-copy";
+        }, copyButtons);
+        compare(copyButtons.length, 2);
+        var first = copyButtons[0];
+        var second = copyButtons[1];
+        first.forceActiveFocus(Qt.TabFocusReason);
+        tryCompare(first, "visualFocus", true);
+        verify(second.mapToItem(viewport, 0, second.height).y > viewport.height);
+
+        keyClick(Qt.Key_Tab);
+        tryCompare(second, "visualFocus", true);
+        verify(second.mapToItem(viewport, 0, second.height).y <= viewport.height + 0.5,
+            "The focused copy action should scroll into view");
+        verify(first.mapToItem(viewport, 0, 0).y < 0);
+
+        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+        tryCompare(first, "visualFocus", true);
+        verify(first.mapToItem(viewport, 0, 0).y >= -0.5,
+            "Reverse tabbing should reveal the previous copy action");
+    }
+
+    function test_keyboardFocusStopsSessionListFlick() {
+        applet.sessionsErrorText = "";
+        applet.sessions = Array.from({length: 12}, function(_, index) {
+            return {provider: "codex", projectName: "Project " + index, sessionName: "", host: "",
+                state: "active", source: "cli", activityMs: Date.now()};
+        });
+        var view = createControl("SessionsView", {applet: applet, width: 320, height: 200});
+        if (!view) return;
+        waitForRendering(view);
+        var viewport = findChild(view, "sessionsBodyScroll").contentItem;
+        var firstCard = findChild(view, "sessionCard");
+        var action = findItem(firstCard, function(item) {
+            return item.icon !== undefined && item.icon.name === "edit-copy";
+        });
+        verify(action.mapToItem(viewport, 0, action.height).y <= viewport.height);
+        viewport.flick(0, -900);
+        compare(viewport.flicking, true);
+        action.forceActiveFocus(Qt.TabFocusReason);
+        tryCompare(action, "visualFocus", true);
+        compare(viewport.flicking, false);
+    }
+
     function test_sessionRowsReserveSpaceIndependently_data() {
         return [
             {tag: "narrow", width: 240, privacy: false},
