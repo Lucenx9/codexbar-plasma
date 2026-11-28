@@ -110,9 +110,10 @@ function providerAmount(format, day, currency, showsTokens) {
     var known = Amounts.hasMetricValue(day, showsTokens)
         && (showsTokens || (day.currency || currency) === currency)
     var value = known ? Amounts.metricValue(day, showsTokens) : null
-    if (value < 0) value = null
+    if (value === null || value < 0) return {value: null, displayValue: null}
     return {value: value,
-        displayValue: value === null ? null : Display.metricText(format, value, currency, showsTokens)}
+        partial: Trust.acceptedIncompleteRequests(day) > 0,
+        displayValue: Display.metricText(format, value, currency, showsTokens)}
 }
 
 // A fixed, explicitly labelled comparison of the last two complete weeks.

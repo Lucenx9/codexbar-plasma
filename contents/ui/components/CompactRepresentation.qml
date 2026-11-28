@@ -408,6 +408,8 @@ Item {
             Accessible.role: compactRoot.interactive ? Accessible.Button : Accessible.Graphic
             Accessible.name: compactRoot.selectedProvider
                 ? i18n("Open %1", compactRoot.selectedProvider.title) : "CodexBar"
+            Accessible.description: visible && compactRoot.selectedProvider && !compactRoot.selectedProviderHasMeter
+                ? compactRoot.applet.panelProviderToolTipText(compactRoot.selectedProvider) : ""
             Accessible.ignored: !compactRoot.interactive
             Accessible.onPressAction: activate()
 

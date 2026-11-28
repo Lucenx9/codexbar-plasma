@@ -12,6 +12,10 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Keep the selected provider's pace or run-out forecast in its panel tooltip
+  and accessible description when the quota name is hidden.
+- Mark daily cost and token amounts for each provider as partial in the
+  Usage & Spend chart when the scan excluded requests for that day.
 - Keep the focused copy action visible when tabbing through a long Sessions list.
 - Keep dates with duplicate usage records unavailable in Usage & Spend when
   only one of the records fits in the daily history window.
