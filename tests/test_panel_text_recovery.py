@@ -58,10 +58,12 @@ TestCase {
         property var selected: null
         function selectedCompactProvider() { return selected; }
         function providerPresentation(item) { return item; }
-        function panelDisplayRow(item, mode) { return item ? {hasPercent: true} : null; }
+        function panelDisplayRow(item, mode) { return item && item.rows ? PanelDisplay.rowForMode(item.rows, mode, panelQuotaLane) : null; }
         function switcherCandidateRows(item) { return item ? item.rows || [] : []; }
         function panelMeterDescription(item) { return "Primary: 43% used"; }
-        function menuBarDisplayText(item) { return "43% used"; }
+        function menuBarDisplayText(item) {
+            return panelText.displayText(panelDisplayRow(item, menuBarDisplayMode), menuBarDisplayMode, "", "2 hours");
+        }
         function i18nc(context, text, a, b) { return i18n(text, a, b); }
         function formatNumber(value) { return String(value); }
         function i18n(text, a, b) {
@@ -72,7 +74,8 @@ TestCase {
 
     function provider(id, credits) {
         return {provider: id, title: "Example " + id, credits: credits,
-                hasIncident: false, statusKnown: true, status: ""};
+                hasIncident: false, statusKnown: true, status: "", rows: [{lane: "primary", label: "Primary",
+                    hasPercent: true, usedPercent: 43, leftPercent: 57, pacePercent: -1}]};
     }
 
     // A surrendered balance is on no meter, so the tooltip is the only place a
@@ -128,6 +131,28 @@ TestCase {
         compare(PanelTextFit.fullText(applet.compactTextSegments()), "Example codex 43% used");
         panelText.showAutoQuotaLabel = false;
         applet.panelQuotaLane = "auto";
+    }
+
+    function test_tooltipKeepsTheForecastWhenThereIsNoQuotaCaption_data() {
+        return [
+            {tag: "run-out", mode: "runOut", caption: false, expected: "2 hours"},
+            {tag: "single-quota", mode: "runOut", caption: true, expected: "2 hours"},
+            {tag: "pace", mode: "pace", caption: false, expected: "30% used, behind pace"},
+            {tag: "both", mode: "both", caption: false, expected: "43% used - 30% used, behind pace"}
+        ];
+    }
+
+    function test_tooltipKeepsTheForecastWhenThereIsNoQuotaCaption(data) {
+        applet.selected = provider("codex", null);
+        applet.selected.rows[0].pacePercent = 30;
+        applet.selected.rows[0].paceOnTop = false;
+        applet.selected.rows[0].paceEtaSeconds = 7200;
+        applet.menuBarDisplayMode = data.mode;
+        panelText.showAutoQuotaLabel = data.caption;
+        var tip = applet.panelProviderToolTipText(applet.selected);
+        panelText.showAutoQuotaLabel = false;
+        applet.menuBarDisplayMode = "percent";
+        compare(tip, "Example codex: " + data.expected + " - Primary: 43% used");
     }
 }
 '''

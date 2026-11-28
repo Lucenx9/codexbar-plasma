@@ -35,9 +35,7 @@ ColumnLayout {
         && !allProviderCosts.some(function(item) { return item.provider === selectedProvider })
         ? allProviderCosts.concat([{provider: selectedProvider}]) : allProviderCosts
     readonly property var dailyPoints: Analysis.dailyPoints(
-        applet.costNumberFormat, providerCosts, applet.costHistoryShowsTokens).map(function(point) {
-            return point.partial ? Object.assign({}, point, {displayValue: i18n("%1 (partial)", point.displayValue)}) : point
-        })
+        applet.costNumberFormat, providerCosts, applet.costHistoryShowsTokens)
     readonly property string selectedDay: historyChart.selectedIndex >= 0
         && historyChart.selectedIndex < dailyPoints.length
         && dailyPoints[historyChart.selectedIndex].value !== null
@@ -148,7 +146,7 @@ ColumnLayout {
 
     function heatmapValue(point) {
         if (!point) return ""
-        if (!applet.costHistoryShowsTokens) return point.displayValue
+        if (!applet.costHistoryShowsTokens) return historyChart.pointDisplayValue(point)
         var tokens = applet.usageCountText(point.value, "tokens")
         return point.partial ? i18n("%1 (partial)", tokens) : tokens
     }

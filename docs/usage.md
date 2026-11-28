@@ -577,7 +577,8 @@ metric or range clears it.
 **About these costs** expands pricing provenance, exclusions, and range
 completeness below totals. Qualifiers such as **estimated**, **partial**, and
 **approximate** remain beside amounts. Excluded incomplete requests qualify
-token totals independently of pricing and show counts in daily/model details.
+token totals independently of pricing. The daily chart marks the affected
+provider's cost and tokens as partial. Daily and model details show the counts.
 Dismissing a notice suppresses that meaning across refreshes and reopenings;
 a materially different warning appears again. Switching tabs alone does not
 dismiss it.

@@ -1876,14 +1876,18 @@ PlasmoidItem {
         var presented = providerPresentation(item)
         var description = panelMeterDescription(presented)
         var selected = selectedCompactProvider()
-        if (presented && selected && presented.provider === selected.provider
-                && panelText.showAutoQuotaLabel && panelText.showPercent
-                && PanelRules.matches(panelVisibilityRules.text,
-                    panelDisplayRow(presented, menuBarDisplayMode), panelClockMs)) {
-            var label = PanelDisplay.autoQuotaLabel(switcherCandidateRows(presented), menuBarDisplayMode, panelQuotaLane)
-            var display = menuBarDisplayText(presented)
-            if (label.length > 0 && display.length > 0) {
-                var selectedText = i18nc("Quota name %1 before panel usage text %2", "%1 %2", label, display)
+        if (presented && selected && presented.provider === selected.provider && panelText.showPercent) {
+            var row = panelDisplayRow(presented, menuBarDisplayMode)
+            var label = panelText.showAutoQuotaLabel
+                ? PanelDisplay.autoQuotaLabel(switcherCandidateRows(presented), menuBarDisplayMode, panelQuotaLane) : ""
+            // Meter descriptions include percentages and resets, but omit pace and run-out.
+            var forecast = menuBarDisplayMode === "runOut" || menuBarDisplayMode === "pace"
+                || (menuBarDisplayMode === "both" && PanelDisplay.rowHasPace(row))
+            var display = (label.length > 0 || forecast) && PanelRules.matches(panelVisibilityRules.text, row, panelClockMs)
+                ? menuBarDisplayText(presented) : ""
+            if (display.length > 0) {
+                var selectedText = label.length > 0
+                    ? i18nc("Quota name %1 before panel usage text %2", "%1 %2", label, display) : display
                 description = description.length > 0 ? i18n("%1 - %2", selectedText, description) : selectedText
             }
         }

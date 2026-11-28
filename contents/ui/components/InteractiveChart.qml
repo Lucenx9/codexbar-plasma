@@ -83,7 +83,7 @@ ColumnLayout {
         }
         if (point.value === null) return i18n("Unavailable")
         if (point.displayValue !== undefined && point.displayValue !== null) {
-            return String(point.displayValue)
+            return point.partial ? i18n("%1 (partial)", point.displayValue) : String(point.displayValue)
         }
         // Keep useful precision without exposing binary arithmetic tails.
         var text = pointValue(point).toLocaleString(Qt.locale(), "g", 15)
@@ -569,7 +569,8 @@ ColumnLayout {
                             text: chart.pointDisplayValue(previewProvider.modelData.points
                                 ? previewProvider.modelData.points[chart.hoveredIndex] : null)
                             font: chart.smallTabularFont
-                            Layout.maximumWidth: previewRows.width / 2
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             horizontalAlignment: Text.AlignRight
                             elide: Text.ElideRight
                             Accessible.ignored: true
@@ -597,7 +598,8 @@ ColumnLayout {
                         objectName: "chartPreviewTotal"
                         text: chart.pointDisplayValue(linePreview.inspectedPoint)
                         font: chart.smallTabularFont
-                        Layout.maximumWidth: previewRows.width / 2
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideRight
                         Accessible.ignored: true

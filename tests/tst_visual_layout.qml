@@ -773,9 +773,11 @@ TestCase {
         var identity = findItem(panel, item => item.Accessible.role === Accessible.Button
             && item.Accessible.name === "Open Synthetic private alias");
         verify(identity !== null);
+        compare(identity.Accessible.description, applet.panelProviderToolTipText(panel.selectedProvider));
 
         applet.privacyMode = true;
         tryCompare(identity.Accessible, "name", "Open Codex");
+        compare(identity.Accessible.description, applet.panelProviderToolTipText(panel.selectedProvider));
         identity.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Return);
         compare(applet.openedProvider, "codex");
@@ -788,6 +790,7 @@ TestCase {
         tryCompare(identity.Accessible, "name", "Open Claude");
         applet.selectedProviderID = "missing";
         tryCompare(identity.Accessible, "name", "CodexBar");
+        compare(identity.Accessible.description, "");
     }
 
     function test_standaloneIdentityActivation(data) {

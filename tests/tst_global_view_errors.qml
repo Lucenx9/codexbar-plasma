@@ -1295,6 +1295,30 @@ TestCase {
         compare(view.presentedProviderCosts[1].totals.cost, null);
     }
 
+    function test_providerLineQualifiesOnlyDaysWithExcludedRequests() {
+        var partial = {label: "2026-11-12", cost: 2, tokens: 7, currency: "USD", incompleteRequests: 1};
+        var complete = {label: "2026-11-13", cost: 2, tokens: 7, currency: "USD"};
+        applet.costs = [{provider: "codex", totals: complete, daily: [partial, complete]}];
+        var view = createView("SpendView");
+        if (!view) return;
+        var chart = findChild(view, "analysisHistoryChart");
+        var preview = findChild(chart, "chartLinePreview");
+        for (var metric of ["cost", "tokens"]) {
+            applet.costHistoryMetric = metric;
+            var value = metric === "cost" ? "$2.00" : "7";
+            compare(chart.pointInspectionText(0).split("\n")[1], "Codex: " + value + " (partial)");
+            compare(chart.pointInspectionText(1).split("\n")[1], "Codex: " + value);
+            mouseMove(preview.parent, chart.lineMarkerInset + 1, preview.parent.height / 2);
+            tryCompare(preview, "visible", true);
+            var total = findChild(preview, "chartPreviewTotal");
+            var provider = findItem(preview, function(item) { return item !== total && item.text === value + " (partial)"; });
+            verify(provider !== null);
+            tryCompare(provider, "truncated", false);
+            tryCompare(total, "truncated", false);
+            mouseMove(testCase, 0, 0);
+        }
+    }
+
     function test_missingDailyHistoryOffersTokensAndKeepsFocus() {
         applet.costs = [{provider: "codex", currency: "USD", daily: [],
             totals: {cost: 2, tokens: 10, currency: "USD"}}];

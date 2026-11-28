@@ -291,7 +291,9 @@ msgid "Cost unavailable"
 msgstr ""
 
 #: contents/ui/components/AnalysisSummary.qml
-#: contents/ui/components/CostText.qml contents/ui/components/SpendView.qml
+#: contents/ui/components/CostText.qml
+#: contents/ui/components/InteractiveChart.qml
+#: contents/ui/components/SpendView.qml
 msgid "%1 (partial)"
 msgstr ""
 
