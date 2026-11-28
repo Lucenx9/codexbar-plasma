@@ -87,6 +87,7 @@ Item {
         property int observedReachability: NetworkState.unknown
         property int refreshAttemptSerial: 0
         property int reconnectedAtAttemptSerial: -1
+        property bool lastRefreshFailedWithTransportError: false
         property int commandRunSerial: 0
         property var activeCommandDescriptors: ({})
         readonly property int defaultCommandTimeoutMs: 120000
@@ -242,6 +243,7 @@ Item {
         function refreshNow(bypassProviderRosterCache) {
             usageRefreshScheduled = false;
             retireUsageCommands();
+            lastRefreshFailedWithTransportError = false;
 
             if (commandSource.length === 0) {
                 failUsageRefresh(i18n("Set the codexbar command path in widget settings."));
@@ -460,6 +462,7 @@ Item {
         }
 
         function failUsageRefresh(message) {
+            lastRefreshFailedWithTransportError = NetworkState.messageKind(message).length > 0;
             errorText = message;
             loading = false;
             controller.failed(message);
@@ -531,6 +534,9 @@ Item {
 
         function finishProviderFallback(orderedItems) {
             var items = ProviderOrder.orderedItems(orderedItems, controller.providerOrderRaw);
+            lastRefreshFailedWithTransportError = items.length > 0 && items.every(function (item) {
+                return item.commandFailed && NetworkState.messageKind(item.error).length > 0;
+            });
             // Match the applet cache policy: an expired CLI measurement cannot
             // postpone a refresh-on-open just because its command succeeded.
             if (UsageCache.reconcile([], items, Date.now()).some(function (item) {
@@ -604,11 +610,11 @@ Item {
 
         // NetworkManager can report a route before name resolution is ready.
         interval: 2000
-        // Work started after the route returned already covers it; only
-        // requests that predate the reconnection are replaced.
+        // Keep newer work unless it already failed entirely on transport.
         onTriggered: {
             if (lifecycle.initialized && lifecycle.commandSource.length > 0
-                    && lifecycle.refreshAttemptSerial === lifecycle.reconnectedAtAttemptSerial)
+                    && (lifecycle.refreshAttemptSerial === lifecycle.reconnectedAtAttemptSerial
+                        || (!lifecycle.loading && lifecycle.lastRefreshFailedWithTransportError)))
                 lifecycle.refreshNow(false);
         }
     }

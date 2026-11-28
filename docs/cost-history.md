@@ -14,7 +14,8 @@ headline totals retain the selected period. Projects remain in provider details.
 Aggregation inspects up to 256 snapshots. The separate 128-series drawing bound
 does not limit total validation. Missing or duplicate dates are unavailable;
 a duplicate in any metric-eligible provider invalidates that day's aggregate
-readout and pin. Foreign-currency providers cannot invalidate a money readout
+readout and pin, even if the daily row limit retains only one of the duplicate
+records. Foreign-currency providers cannot invalidate a money readout
 they do not contribute to. Healthy provider lines remain visible.
 
 `ChartLines.mjs` preserves calendar spacing, breaks lines at unavailable dates,
