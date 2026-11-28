@@ -409,6 +409,48 @@ TestCase {
         completed(o, 2);
         compare(latest(o)[0].account, "run 2");
     }
+    function test_reconnectRetriesEarlyTransportFailure_data() {
+        return [{tag: "aggregate", provider: "", sourceMode: "cli"},
+            {tag: "scoped", provider: "codex", sourceMode: ""}];
+    }
+    function test_reconnectRetriesEarlyTransportFailure(data) {
+        var o = create("network-fail-second", {
+            provider: data.provider, sourceMode: data.sourceMode, reachability: 1
+        });
+        completed(o, 1);
+        o.subject.reachability = 4;
+        o.subject.refresh(false);
+        if (data.provider) {
+            completed(o, 2);
+            verify(latest(o)[0].commandFailed);
+        } else {
+            tryVerify(function() { return o.failures.length === 1 && !o.subject.loading; });
+        }
+        completed(o, data.provider ? 3 : 2);
+        compare(latest(o)[0].account, "run 3");
+    }
+    function test_reconnectKeepsInterveningWork_data() {
+        return [{tag: "pending", script: "slow-second", options: {sourceMode: "cli"}, snapshots: 2},
+            {tag: "non-network-failure", script: "fail-second", options: {sourceMode: "cli"}, snapshots: 1},
+            {tag: "mixed-provider-results", script: "partial-network-failure", options: {provider: "both"}, snapshots: 2}];
+    }
+    function test_reconnectKeepsInterveningWork(data) {
+        var o = create(data.script, Object.assign({reachability: 1}, data.options));
+        completed(o, 1);
+        o.subject.reachability = 4;
+        o.subject.refresh(false);
+        if (data.snapshots === 1) {
+            tryVerify(function() { return o.failures.length === 1 && !o.subject.loading; });
+        } else {
+            completed(o, data.snapshots);
+            compare(latest(o)[0].account, data.options.provider ? "run 3" : "run 2");
+        }
+        if (data.options.provider)
+            verify(latest(o)[1].commandFailed);
+        if (data.tag !== "pending")
+            wait(2500);
+        compare(o.snapshots.length, data.snapshots);
+    }
     function test_productionTimeoutsReleaseEveryKindAndRejectLateReplies() {
         var aggregate = create("timeout-aggregate", {sourceMode: "cli"});
         var roster = create("timeout-roster");
@@ -526,6 +568,7 @@ assert all(flag in ("--json-only", "--format", "--provider", "--source", "--stat
            for flag in args if flag.startswith("--"))
 if name.startswith("timeout-") and run == 1: time.sleep(124)
 if name == "slow-first" and run == 1: time.sleep(1.2)
+if name == "slow-second" and run == 2: time.sleep(2.5)
 if args[0] == "config":
     assert args == ["config", "providers", "--format", "json", "--json-only"]
     if name == "slow-roster": time.sleep(0.3)
@@ -542,6 +585,15 @@ if name == "partial-launch-error" and provider == "claude":
     print("Synthetic scoped launch failure", file=sys.stderr)
     sys.exit(127)
 if name == "fail-second" and run == 2: raise SystemExit("Synthetic usage failure")
+if (name == "network-fail-second" and run == 2
+        or name == "partial-network-failure" and provider == "claude" and run == 4):
+    message = "Could not resolve host: synthetic.example.test"
+    if "--provider" in args:
+        print(json.dumps({"provider": provider,
+                          "error": {"kind": "provider", "code": 1, "message": message}}))
+    else:
+        print(message, file=sys.stderr)
+    sys.exit(1)
 if name == "initial-empty-aggregate" or (name == "empty-aggregate" and run == 2):
     assert "--provider" not in args and args[args.index("--source") + 1] == "api"
     print("[]")
@@ -600,7 +652,7 @@ class UsageControllerTests(unittest.TestCase):
     def test_production_lifecycle_with_synthetic_cli(self):
         with tempfile.TemporaryDirectory(prefix="codexbar usage 'test-") as temporary:
             directory = Path(temporary)
-            for name in ("fail-second", "foreign-provider", "mixed-providers", "missing-provider", "failed-valid", "failed-timeout", "failed-roster", "ancient", "normal", "slow-roster", "flags", "mapped", "slow-first", "queue", "malformed", "empty",
+            for name in ("fail-second", "network-fail-second", "partial-network-failure", "foreign-provider", "mixed-providers", "missing-provider", "failed-valid", "failed-timeout", "failed-roster", "ancient", "normal", "slow-roster", "flags", "mapped", "slow-first", "slow-second", "queue", "malformed", "empty",
                          "aggregate-selectors", "empty-aggregate", "initial-empty-aggregate",
                          "no-records", "too-large", "empty-roster", "broken-roster", "partial-launch-error", "timeout-aggregate",
                          "timeout-roster", "timeout-scoped"):

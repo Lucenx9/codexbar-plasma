@@ -48,6 +48,25 @@ ColumnLayout {
         copiedTimer.restart()
     }
 
+    function revealSessionCard(card, title) {
+        var viewport = sessionsBodyScroll.contentItem as Flickable
+        if (!viewport || !sessionsBodyScroll.visible || viewport.height <= 0) {
+            return
+        }
+        if (viewport.flicking) {
+            viewport.cancelFlick()
+        }
+        var item = card.height <= viewport.height ? card : title
+        var top = item.mapToItem(viewport.contentItem, 0, 0).y
+        var target = Math.min(top, Math.max(viewport.contentY, top + item.height - viewport.height))
+        var start = viewport.originY
+        var end = start + Math.max(0, viewport.contentHeight - viewport.height)
+        var bounded = Math.max(start, Math.min(target, end))
+        if (bounded !== viewport.contentY) {
+            viewport.contentY = bounded
+        }
+    }
+
     // The CLI's stable ID is deliberately discarded at the trust boundary, and
     // every remaining display field may collide or change during a refresh.
     // Clear this ephemeral feedback when the snapshot changes rather than
@@ -322,6 +341,11 @@ ColumnLayout {
                                     copyRevealed: sessionCardHover.hovered
                                     showTruncatedTextOnFocus: true
                                     copied: view.copiedValueKey === sessionCard.titleCopyKey
+                                    onKeyboardFocusVisibleChanged: {
+                                        if (keyboardFocusVisible) {
+                                            view.revealSessionCard(sessionCard, sessionTitleValue)
+                                        }
+                                    }
                                     onCopyRequested: function(text) {
                                         view.copySessionValue(text, sessionCard.titleCopyKey)
                                     }

@@ -98,6 +98,37 @@ TestCase {
         compare(Analysis.modelRows([cost], "2026-11-12", false).rows.length, 0)
     }
 
+    function test_duplicateCutByDailyRowLimitRemainsUnavailable() {
+        var firstDay = "2026-11-01"
+        var scanDay = "2026-11-07"
+        var daily = [{date: firstDay, totalCost: 8, totalTokens: 80}]
+        for (var day = 1; day <= 7; day++) {
+            daily.push({date: "2026-11-0" + day, totalCost: day, totalTokens: 10 * day,
+                modelBreakdowns: [{modelName: "Synthetic", cost: day, totalTokens: 10 * day}]})
+        }
+        var parsed = CostResponse.response(JSON.stringify([
+            {provider: "codex", updatedAt: scanDay, daily: daily},
+            {provider: "claude", updatedAt: scanDay, daily: [{date: firstDay, totalCost: 3, totalTokens: 30}]}
+        ]), "", 7, 0)
+        compare(parsed.outcome, "success")
+        for (var privacy of [false, true]) {
+            var codex = Privacy.cost(parsed.costs.codex, privacy)
+            var claude = Privacy.cost(parsed.costs.claude, privacy)
+            compare(codex.daily.length, 7)
+            for (var tokens of [false, true]) {
+                var points = Analysis.dailyPoints(null, [codex, claude], tokens)
+                compare(points.length, 7)
+                compare(points[0].label, firstDay)
+                compare(points[0].value, null)
+                compare(points[1].value, tokens ? 20 : 2)
+                var providerLines = Analysis.providerLines(null, [codex, claude], points, tokens)
+                compare(providerLines[0].points[0].value, null)
+                compare(providerLines[1].points[0].value, tokens ? 30 : 3)
+                compare(Analysis.modelRows([codex], firstDay, tokens).rows.length, 0)
+            }
+        }
+    }
+
     function test_recordedDayKeepsItsPricingAndExclusions() {
         var cost = snapshot("codex", "USD", 2, 1)
         cost.historyCoverageEstablished = false

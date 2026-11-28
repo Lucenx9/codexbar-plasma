@@ -10,6 +10,14 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Fixed
+
+- Keep the focused copy action visible when tabbing through a long Sessions list.
+- Keep dates with duplicate usage records unavailable in Usage & Spend when
+  only one of the records fits in the daily history window.
+- Refresh quotas after reconnecting when an earlier refresh already failed
+  because of a connection error.
+
 ## 0.2.59 - 2026-11-28
 
 ### Added
