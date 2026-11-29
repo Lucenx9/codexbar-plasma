@@ -10,6 +10,12 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Changed
+
+- Give the Usage & Spend daily history chart a taller plot, five value
+  gridlines, a middle date, provider areas that fade toward zero, and a
+  separated total in the hover preview.
+
 ### Fixed
 
 - Keep the selected provider's pace or run-out forecast in its panel tooltip

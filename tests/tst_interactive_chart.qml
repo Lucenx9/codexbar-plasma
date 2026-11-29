@@ -223,7 +223,7 @@ TestCase {
             });
         });
         verify(dates !== undefined);
-        var labels = dates.children.filter(function(item) { return item.text !== undefined; });
+        var labels = dates.children.filter(function(item) { return item.text !== undefined && item.visible; });
         compare(labels.length, 2);
         compare(labels[0].effectiveHorizontalAlignment, Text.AlignLeft);
         compare(labels[1].effectiveHorizontalAlignment, Text.AlignRight);
@@ -231,6 +231,28 @@ TestCase {
         verify(labels[0].mapToItem(chart, 0, 0).x < labels[1].mapToItem(chart, 0, 0).x);
         compare(labels[0].text, chart.pointLabel(chart.points[chart.indexAt(0)]));
         compare(labels[1].text, chart.pointLabel(chart.points[chart.indexAt(plot.width)]));
+    }
+
+    function test_middleDateCentersOnItsSampleAndYieldsWhenCrowded() {
+        var points = [];
+        for (var day = 10; day < 17; day++) points.push({label: "2026-11-" + day, value: day % 3});
+        var chart = createChart({applet: {secondaryTextOpacity: 0.7, canvasColor: function() { return "#000000" }},
+            width: 480, plotHeight: 144, kind: "line", accent: "blue", points: points,
+            axisLabels: ["$4", "$3", "$2", "$1", "$0"],
+            lineSeries: [{provider: "codex", points: points}]});
+        if (!chart) return;
+        verify(waitForRendering(chart));
+        var middle = findChild(chart, "chartMiddleDate");
+        verify(middle !== null);
+        tryVerify(function() { return middle.visible; });
+        compare(middle.text, chart.pointLabel(points[3]));
+        var plot = chart.nextItemInFocusChain(true).parent;
+        var center = middle.mapToItem(plot, middle.implicitWidth / 2, 0).x;
+        verify(Math.abs(center - plot.width / 2) <= 1, center + " vs " + plot.width / 2);
+        var tick = plot.children.find(function(item) { return item.text === "$2"; });
+        verify(Math.abs(tick.y + tick.implicitHeight / 2 - plot.height / 2) <= 1);
+        chart.width = 120;
+        tryVerify(function() { return !middle.visible; });
     }
 
     function test_firstInspectionKeepsPlotGeometry_data() {
