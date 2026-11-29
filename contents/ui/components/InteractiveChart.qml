@@ -219,21 +219,18 @@ ColumnLayout {
         font: chart.titleFont
     }
 
-    RowLayout {
+    Item {
         id: chartReadout
         // Fading keeps the row from blinking as the pointer enters and leaves
         // the plot; the reserved height keeps the chart from shifting either way.
         opacity: chart.hasActivePoint || chart.peakIndex >= 0 ? 1 : 0
         Layout.fillWidth: true
-        // Pin the height: the title and the inspected date use different fonts.
-        readonly property real reservedHeight: Math.ceil(chart.hasLineSeries
+        // Keep the width-dependent elision inside the readout so it cannot
+        // invalidate layout hints while the parent is assigning the chart width.
+        implicitHeight: Math.ceil(chart.hasLineSeries
             ? Math.max(chartTitleFontMetrics.height, chartReadoutFontMetrics.height)
             : chartReadoutFontMetrics.height)
-        Layout.minimumHeight: reservedHeight
-        Layout.preferredHeight: reservedHeight
-        Layout.maximumHeight: reservedHeight
         Layout.bottomMargin: chart.hasLineSeries ? Kirigami.Units.smallSpacing : 0
-        spacing: Kirigami.Units.smallSpacing
 
         HoverHandler { id: chartReadoutHover }
 
@@ -267,7 +264,9 @@ ColumnLayout {
             Accessible.ignored: !chart.hasActivePoint && chart.peakIndex < 0
             opacity: chart.showsTitle ? 1 : chart.applet.secondaryTextOpacity
             font: chart.showsTitle ? chart.titleFont : Kirigami.Theme.smallFont
-            Layout.fillWidth: true
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, parent.width - chartPointValue.width - Kirigami.Units.smallSpacing)
             elide: Text.ElideRight
         }
 
@@ -285,7 +284,9 @@ ColumnLayout {
             font.weight: Font.DemiBold
             font.pixelSize: Kirigami.Theme.smallFont.pixelSize
             horizontalAlignment: Text.AlignRight
-            Layout.maximumWidth: chart.width / 2
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, parent.width / 2)
             elide: Text.ElideRight
         }
     }
