@@ -15,18 +15,25 @@ ColumnLayout {
     property var lineSeries: null
     property var axisLabels: []
     readonly property font smallTabularFont: Qt.font(Object.assign({}, Kirigami.Theme.smallFont, { features: { "tnum": 1 } }))
+    readonly property font titleFont: Qt.font(Object.assign({}, Kirigami.Theme.defaultFont, { weight: Font.DemiBold }))
+    readonly property font smallStrongFont: Qt.font(Object.assign({}, Kirigami.Theme.smallFont, { weight: Font.DemiBold }))
+    readonly property font smallStrongTabularFont: Qt.font(Object.assign({}, smallTabularFont, { weight: Font.DemiBold }))
+    // Provider-line charts name themselves in the readout until a day is inspected.
+    readonly property bool showsTitle: hasLineSeries && !hasActivePoint
+    // Gridlines follow the owner's evenly spaced tick labels.
+    readonly property int axisIntervals: axisLabels.length >= 2 ? axisLabels.length - 1 : 2
+    readonly property color frameColor: Kirigami.ColorUtils.linearInterpolation(
+        Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
     readonly property bool hasLineSeries: kind === "line" && lineSeries !== null
     readonly property real axisWidth: {
         // Bind explicitly to FontMetrics.font so QML re-evaluates after font updates.
         var metricFont = chartReadoutFontMetrics.font
-        if (axisLabels.length !== 3 || metricFont === undefined) {
+        if (axisLabels.length < 2 || metricFont === undefined) {
             return 0
         }
-        return Math.min(Kirigami.Units.gridUnit * 6, Math.max(
-            Math.ceil(chartReadoutFontMetrics.advanceWidth(axisLabels[0])),
-            Math.ceil(chartReadoutFontMetrics.advanceWidth(axisLabels[1])),
-            Math.ceil(chartReadoutFontMetrics.advanceWidth(axisLabels[2]))))
-            + Kirigami.Units.smallSpacing * 2
+        return Math.min(Kirigami.Units.gridUnit * 6, Math.max.apply(null, axisLabels.map(function(label) {
+            return Math.ceil(chartReadoutFontMetrics.advanceWidth(label))
+        }))) + Kirigami.Units.smallSpacing * 2
     }
     onLineSeriesChanged: plot.requestPaint()
     property var seriesColors: ({})
@@ -119,7 +126,11 @@ ColumnLayout {
         })
         var baseline = CostChart.chartLineY(height, 0, lineMarkerInset)
         for (var fill of projected) {
-            context.fillStyle = applet.canvasColor(fill.color, 0.07)
+            // Fade each area toward the baseline so overlapping providers stay legible.
+            var areaFill = context.createLinearGradient(0, 0, 0, Math.max(1, baseline))
+            areaFill.addColorStop(0, applet.canvasColor(fill.color, 0.14))
+            areaFill.addColorStop(1, applet.canvasColor(fill.color, 0))
+            context.fillStyle = areaFill
             for (var area of fill.runs) {
                 if (area.length < 2) continue
                 traceRun(context, area)
@@ -136,7 +147,7 @@ ColumnLayout {
                 traceRun(context, run)
                 // Restore the surface used for accent contrast underneath each
                 // line, including where several translucent fills overlap.
-                context.lineWidth = 6
+                context.lineWidth = 4
                 context.strokeStyle = applet.canvasColor(lineBackdrop, 1)
                 context.stroke()
                 context.lineWidth = 2
@@ -202,14 +213,24 @@ ColumnLayout {
         font: chart.smallTabularFont
     }
 
-    RowLayout {
+    FontMetrics {
+        id: chartTitleFontMetrics
+
+        font: chart.titleFont
+    }
+
+    Item {
         id: chartReadout
         // Fading keeps the row from blinking as the pointer enters and leaves
         // the plot; the reserved height keeps the chart from shifting either way.
         opacity: chart.hasActivePoint || chart.peakIndex >= 0 ? 1 : 0
         Layout.fillWidth: true
-        Layout.preferredHeight: chartReadoutFontMetrics.height
-        spacing: Kirigami.Units.smallSpacing
+        // Keep the width-dependent elision inside the readout so it cannot
+        // invalidate layout hints while the parent is assigning the chart width.
+        implicitHeight: Math.ceil(chart.hasLineSeries
+            ? Math.max(chartTitleFontMetrics.height, chartReadoutFontMetrics.height)
+            : chartReadoutFontMetrics.height)
+        Layout.bottomMargin: chart.hasLineSeries ? Kirigami.Units.smallSpacing : 0
 
         HoverHandler { id: chartReadoutHover }
 
@@ -231,7 +252,7 @@ ColumnLayout {
             id: chartPointLabel
             objectName: "chartPointLabel"
 
-            text: chart.hasLineSeries && !chart.hasActivePoint ? chart.accessibleTitle
+            text: chart.showsTitle ? chart.accessibleTitle
                 : chart.hasActivePoint && chart.readoutValid
                 ? chart.pointLabel(chart.points[chart.readoutIndex])
                 : chart.peakIndex >= 0 ? i18n("Daily peak")
@@ -241,9 +262,11 @@ ColumnLayout {
             // would. Without this a screen reader could still announce the last
             // point while the plot itself says to use the arrow keys.
             Accessible.ignored: !chart.hasActivePoint && chart.peakIndex < 0
-            opacity: chart.applet.secondaryTextOpacity
-            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-            Layout.fillWidth: true
+            opacity: chart.showsTitle ? 1 : chart.applet.secondaryTextOpacity
+            font: chart.showsTitle ? chart.titleFont : Kirigami.Theme.smallFont
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, parent.width - chartPointValue.width - Kirigami.Units.smallSpacing)
             elide: Text.ElideRight
         }
 
@@ -252,7 +275,7 @@ ColumnLayout {
             objectName: "chartPointValue"
             font.features: { "tnum": 1 }
 
-            text: chart.hasLineSeries && !chart.hasActivePoint ? ""
+            text: chart.showsTitle ? ""
                 : chart.hasActivePoint && chart.readoutValid
                 ? chart.pointDisplayValue(chart.points[chart.readoutIndex])
                 : chart.peakIndex >= 0 ? chart.pointDisplayValue(chart.points[chart.peakIndex])
@@ -261,7 +284,9 @@ ColumnLayout {
             font.weight: Font.DemiBold
             font.pixelSize: Kirigami.Theme.smallFont.pixelSize
             horizontalAlignment: Text.AlignRight
-            Layout.maximumWidth: chart.width / 2
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, parent.width / 2)
             elide: Text.ElideRight
         }
     }
@@ -282,7 +307,8 @@ ColumnLayout {
                 width: Math.max(0, chart.axisWidth - Kirigami.Units.smallSpacing * 2)
                 x: chart.LayoutMirroring.enabled ? plot.width + Kirigami.Units.smallSpacing * 2 : -chart.axisWidth
                 y: Math.max(0, Math.min(plot.height - implicitHeight,
-                    CostChart.chartLineY(plot.height, 1 - index / 2, chart.lineMarkerInset) - implicitHeight / 2))
+                    CostChart.chartLineY(plot.height, 1 - index / chart.axisIntervals, chart.lineMarkerInset)
+                    - implicitHeight / 2))
                 horizontalAlignment: Text.AlignRight
                 font: chart.smallTabularFont
                 opacity: chart.applet.secondaryTextOpacity
@@ -359,6 +385,7 @@ ColumnLayout {
             function onValueDomainChanged() { plot.requestPaint() }
             function onAccentChanged() { plot.requestPaint() }
             function onKindChanged() { plot.requestPaint() }
+            function onAxisIntervalsChanged() { plot.requestPaint() }
             function onSelectedIndexChanged() { plot.requestPaint() }
             function onHoveredIndexChanged() { plot.requestPaint() }
             function onGuideColorChanged() { plot.requestPaint() }
@@ -408,9 +435,9 @@ ColumnLayout {
             }
 
             if (chart.hasLineSeries) {
-                context.fillStyle = chart.applet.canvasColor(chart.guideColor, 0.08)
-                for (var fraction of [0, 0.5, 1]) {
-                    var guideY = CostChart.chartLineY(height, fraction, chart.lineMarkerInset)
+                for (var rule = 0; rule <= chart.axisIntervals; rule++) {
+                    context.fillStyle = chart.applet.canvasColor(chart.guideColor, rule === 0 ? 0.14 : 0.08)
+                    var guideY = CostChart.chartLineY(height, rule / chart.axisIntervals, chart.lineMarkerInset)
                     context.fillRect(0, guideY, width, 1)
                 }
                 chart.paintProviderLines(context, width, height)
@@ -502,8 +529,10 @@ ColumnLayout {
             id: linePreview
             objectName: "chartLinePreview"
             readonly property real rowHeight: Math.max(Kirigami.Units.iconSizes.small, previewFont.height)
+            // Reserve the date, the total and the separator between them.
             readonly property int rowCapacity: Math.max(0, Math.floor((plot.height
-                - Kirigami.Units.smallSpacing * 2) / (rowHeight + previewRows.spacing)) - 2)
+                - Kirigami.Units.smallSpacing * 3 - previewSeparator.implicitHeight - previewRows.spacing)
+                / (rowHeight + previewRows.spacing)) - 2)
             readonly property var providers: chart.lineSeries || []
             readonly property var inspectedPoint: chart.hoveredIndex >= 0 && chart.hoveredIndex < chart.pointCount
                 ? chart.points[chart.hoveredIndex] : null
@@ -520,7 +549,7 @@ ColumnLayout {
             x: placement.x
             y: 0
             color: Kirigami.Theme.backgroundColor
-            border.color: Kirigami.Theme.disabledTextColor
+            border.color: chart.frameColor
             radius: Kirigami.Units.cornerRadius
             clip: true
             Accessible.ignored: true
@@ -583,12 +612,21 @@ ColumnLayout {
                     font: Kirigami.Theme.smallFont
                     Accessible.ignored: true
                 }
+                Rectangle {
+                    id: previewSeparator
+                    color: chart.frameColor
+                    implicitHeight: 1
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing / 2
+                    Layout.bottomMargin: Kirigami.Units.smallSpacing / 2
+                    Accessible.ignored: true
+                }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
                     PlainPlasmaLabel {
                         text: i18n("Total")
-                        font: Kirigami.Theme.smallFont
+                        font: chart.smallStrongFont
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         elide: Text.ElideRight
@@ -597,7 +635,7 @@ ColumnLayout {
                     PlainPlasmaLabel {
                         objectName: "chartPreviewTotal"
                         text: chart.pointDisplayValue(linePreview.inspectedPoint)
-                        font: chart.smallTabularFont
+                        font: chart.smallStrongTabularFont
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         horizontalAlignment: Text.AlignRight
@@ -609,28 +647,52 @@ ColumnLayout {
         }
     }
 
-    RowLayout {
+    // Endpoint dates stay pinned to the plot edges; the middle date centers on
+    // its own sample and steps aside rather than crowding either endpoint.
+    Item {
+        id: dateAxis
         visible: chart.pointCount > 0
         LayoutMirroring.enabled: false
         LayoutMirroring.childrenInherit: true
         Layout.fillWidth: true
         Layout.leftMargin: chart.axisWidth
-        spacing: Kirigami.Units.smallSpacing
+        implicitHeight: firstDate.implicitHeight
+
+        readonly property real halfWidth: Math.max(0, (width - Kirigami.Units.smallSpacing) / 2)
+        readonly property int middleIndex: Math.floor((chart.pointCount - 1) / 2)
 
         PlainPlasmaLabel {
+            id: firstDate
             text: chart.pointCount > 0 ? chart.pointLabel(chart.points[0]) : ""
             opacity: chart.applet.secondaryTextOpacity
             font: chart.smallTabularFont
-            Layout.fillWidth: true
+            width: lastDate.text.length > 0 ? dateAxis.halfWidth : dateAxis.width
             elide: Text.ElideRight
         }
 
         PlainPlasmaLabel {
+            id: middleDate
+            objectName: "chartMiddleDate"
+            readonly property real centerX: CostChart.chartLineX(
+                dateAxis.width, chart.pointCount, dateAxis.middleIndex, chart.lineMarkerInset)
+            text: chart.kind === "line" && chart.pointCount >= 3
+                ? chart.pointLabel(chart.points[dateAxis.middleIndex]) : ""
+            opacity: chart.applet.secondaryTextOpacity
+            font: chart.smallTabularFont
+            x: centerX - implicitWidth / 2
+            visible: text.length > 0
+                && x >= firstDate.contentWidth + Kirigami.Units.largeSpacing
+                && x + implicitWidth <= dateAxis.width - lastDate.contentWidth - Kirigami.Units.largeSpacing
+        }
+
+        PlainPlasmaLabel {
+            id: lastDate
             text: chart.pointCount > 1 ? chart.pointLabel(chart.points[chart.pointCount - 1]) : ""
             opacity: chart.applet.secondaryTextOpacity
             font: chart.smallTabularFont
             horizontalAlignment: Text.AlignRight
-            Layout.fillWidth: true
+            x: dateAxis.width - width
+            width: dateAxis.halfWidth
             elide: Text.ElideRight
         }
     }

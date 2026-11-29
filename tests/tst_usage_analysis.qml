@@ -31,17 +31,18 @@ TestCase {
 
     function test_tokenAxisLabelsMatchTickPositions_data() {
         return [
-            {tag: "one-token", peak: 1, labels: ["1,2", "0,6", "0"]},
-            {tag: "thousands", peak: 22000, labels: ["25K", "12,5K", "0"]},
-            {tag: "millions", peak: 2000000, labels: ["2,5M", "1,25M", "0"]}
+            {tag: "one-token", peak: 1, labels: ["1,2", "0,9", "0,6", "0,3", "0"]},
+            {tag: "thousands", peak: 22000, labels: ["24K", "18K", "12K", "6K", "0"]},
+            {tag: "millions", peak: 2000000, labels: ["2,4M", "1,8M", "1,2M", "600K", "0"]},
+            {tag: "quarter", peak: 4500, labels: ["6K", "4,5K", "3K", "1,5K", "0"]}
         ]
     }
 
     function test_tokenAxisLabelsMatchTickPositions(data) {
         var maximum = Chart.domain([{points: [{value: data.peak}]}]).maximum
         var format = {group: ".", decimal: ","}
-        var labels = [maximum, maximum / 2, 0].map(function(value) {
-            return Display.axisText(format, value, {step: maximum / 2, showsTokens: true})
+        var labels = [1, 0.75, 0.5, 0.25, 0].map(function(fraction) {
+            return Display.axisText(format, maximum * fraction, {step: maximum / 4, showsTokens: true})
         })
         compare(labels, data.labels)
     }
@@ -451,6 +452,26 @@ TestCase {
                 {value: 0, expected: 0}, {value: Number.MAX_VALUE, expected: Number.MAX_VALUE},
                 {value: Number.MIN_VALUE, expected: Number.MIN_VALUE}]) {
             compare(Chart.domain([{points: [{value: sample.value}]}]).maximum, sample.expected)
+        }
+    }
+
+    function test_currencyQuarterTicksShowTheirExactValues() {
+        var format = {group: ".", decimal: ","}
+        var maximum = Chart.domain([{points: [{value: 0.43}]}]).maximum
+        var labels = [1, 0.75, 0.5, 0.25, 0].map(function(fraction) {
+            return Display.axisText(format, maximum * fraction, {step: maximum / 4, currency: "USD", showsTokens: false})
+        })
+        compare(labels, ["$0,60", "$0,45", "$0,30", "$0,15", "$0,00"])
+    }
+
+    // Every tick is a multiple of the quarter step, so a two-digit step keeps
+    // each label within the decimals that axisText derives from that step.
+    function test_lineScaleQuarterStepStaysShort() {
+        for (var peak = 0.0123; peak < 2e6; peak *= 1.37) {
+            var maximum = Chart.domain([{points: [{value: peak}]}]).maximum
+            verify(maximum >= peak * 1.05)
+            var digits = Number((maximum / 4).toPrecision(12)).toExponential().split("e")[0].replace(/[-.]/g, "")
+            verify(digits.length <= 2, peak + " -> " + maximum)
         }
     }
 

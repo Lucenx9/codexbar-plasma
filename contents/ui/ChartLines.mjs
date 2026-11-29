@@ -52,13 +52,14 @@ export function domain(series) {
     return {minimum: 0, maximum: niceMaximum(maximum)}
 }
 
-// Leave room above the peak and use readable ticks, without overflowing.
+// Leave room above the peak without overflowing. Each step keeps quarter and
+// half ticks to two significant digits, which axis labels show exactly.
 function niceMaximum(maximum) {
     if (maximum === 0) return 0
     var target = maximum * 1.05
     var unit = Math.pow(10, Math.floor(Math.log(target) / Math.LN10))
     if (!isFinite(target) || !isFinite(unit) || unit === 0) return maximum
-    for (var step of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
+    for (var step of [1, 1.2, 1.6, 2, 2.4, 3, 4, 6, 8, 10]) {
         var rounded = step * unit
         if (isFinite(rounded) && rounded >= target) return rounded
     }

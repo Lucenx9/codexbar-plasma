@@ -631,17 +631,18 @@ ColumnLayout {
                             iconIsMask: view.applet.providerIconIsMask(series.provider)
                         })
                     })
-                axisLabels: kind !== "line" ? [] : [historyChart.valueDomain.maximum, historyChart.valueDomain.maximum / 2, 0]
-                    .map(function(value, index) {
-                        return historyChart.valueDomain.maximum === 0 && index < 2 ? ""
-                            : AnalysisAmounts.axisText(view.applet.costNumberFormat, value,
-                                {step: historyChart.valueDomain.maximum / 2, currency: view.spendCurrency,
+                axisLabels: kind !== "line" ? [] : [1, 0.75, 0.5, 0.25, 0]
+                    .map(function(fraction, index) {
+                        var maximum = historyChart.valueDomain.maximum
+                        return maximum === 0 && index < 4 ? ""
+                            : AnalysisAmounts.axisText(view.applet.costNumberFormat, maximum * fraction,
+                                {step: maximum / 4, currency: view.spendCurrency,
                                     showsTokens: view.applet.costHistoryShowsTokens})
                     })
                 showPeak: true
                 // This chart plots the whole selected range, up to 365 days, and
                 // is the primary view here: it outranks the heatmap below it.
-                plotHeight: Kirigami.Units.gridUnit * (view.expandedView ? 10 : 6)
+                plotHeight: Kirigami.Units.gridUnit * (view.expandedView ? 12 : 8)
                 accessibleTitle: view.applet.costHistoryShowsTokens
                     ? i18n("Daily token history")
                     : i18n("Daily cost history")
