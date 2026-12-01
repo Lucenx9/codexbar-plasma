@@ -1,8 +1,8 @@
 # Only repository configuration is copied from the official Neon image.
-# KDE neon User Edition (`user` tag), Ubuntu 24.04 Linux/amd64, resolved 2026-11-02.
-FROM invent-registry.kde.org/neon/docker-images/plasma@sha256:f708adef83b10b89f8521ca932e31c36060ed7e26c348a9c6a87eda83e71bd9d AS neon
+# KDE neon User Edition (`user` tag), Ubuntu 24.04 Linux/amd64, resolved 2026-12-01.
+FROM invent-registry.kde.org/neon/docker-images/plasma@sha256:d3d68f752123ef8cba1e6b7d8aabe606673ad80cf27f6860739d5465b768644c AS neon
 
-# Ubuntu 24.04 multi-platform index, resolved 2026-11-02; builds select Linux/amd64.
+# Ubuntu 24.04 multi-platform index, resolved 2026-12-01; builds select Linux/amd64.
 FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
 LABEL org.opencontainers.image.source="https://github.com/Lucenx9/codexbar-plasma"
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
