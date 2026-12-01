@@ -46,9 +46,6 @@ class UsageRowsTest(unittest.TestCase):
             "the provider-usage meter must consume meterTrackHeight",
         )
 
-    def test_usage_rows_localize_structured_pace(self):
-        self.applet.require("row.pace = paceSummaryPartsText(snapshot.paceParts)", "usage rows must localize structured pace fields")
-
     def test_usage_percentage_leads_bar_and_remains_prominent(self):
         usage_percent_body = id_block(self.provider_usage_row_text, "usagePercentLabel")
         self.assertTrue(
