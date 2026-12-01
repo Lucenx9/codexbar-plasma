@@ -15,6 +15,7 @@ COPY ci/Dockerfile /tmp/ci-build/ci/Dockerfile
 COPY scripts/install-ci-dependencies.sh scripts/install-actionlint.sh /tmp/ci-build/scripts/
 # Install and clean in the same layer; consumers do not need APT indexes.
 RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list.d/neon.sources \
+    && sed -i -E 's#https://(archive|security)\.ubuntu\.com/ubuntu#https://azure.archive.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/ubuntu.sources \
     && bash /tmp/ci-build/scripts/install-ci-dependencies.sh \
     && cd /tmp/ci-build \
     && sha256sum ci/Dockerfile scripts/install-ci-dependencies.sh scripts/install-actionlint.sh > /usr/local/share/ci-inputs.sha256 \

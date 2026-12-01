@@ -162,10 +162,12 @@ Both runtime jobs pin the same Linux/amd64 Ubuntu 24.04/Neon image by digest.
 [ci/Dockerfile](../ci/Dockerfile) copies signed Neon repository configuration,
 key, CA bundle and priorities into the pinned Ubuntu base, then installs explicit
 Qt/Plasma tools, Mesa and locales without a full desktop. HTTPS/APT authentication
-and failed-refresh handling remain required. PR jobs do not install dependencies
-or refresh APT. Installed versions live in `/usr/local/share/ci-packages.txt`;
-`ci-inputs.sha256` pins the recipe and installer to the checkout, so input changes
-require a new validated image and matching workflow pins in the same PR.
+and failed-refresh handling remain required. The build downloads Ubuntu packages
+from Canonical's Azure archive mirror and uses the Ubuntu archive keyring.
+Runtime jobs use the prebuilt dependencies. Installed versions live in
+`/usr/local/share/ci-packages.txt`. The `ci-inputs.sha256` file pins the recipe and
+installers to the checkout, so input changes require a new validated image and
+matching workflow pins in the same PR.
 
 Rebuild from the repository root. Add `--no-cache` to refresh packages without a
 recipe change:
