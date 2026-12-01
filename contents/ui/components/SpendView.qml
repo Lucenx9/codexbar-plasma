@@ -1008,8 +1008,8 @@ ColumnLayout {
                                 cells.length - visibleDayCount - view.heatmapTrailingSlots)
                             readonly property real monthHeaderHeight: months.length > 0
                                 ? heatmapFontMetrics.height + Kirigami.Units.smallSpacing : 0
-                            readonly property int inspectedIndex: HeatmapNavigation.indexForDay(cells,
-                                hoveredDay.length > 0 ? hoveredDay : (activeFocus ? selectedDay : view.selectedDay))
+                            readonly property string inspectedDay: hoveredDay || (activeFocus ? selectedDay : view.selectedDay)
+                            readonly property int inspectedIndex: HeatmapNavigation.indexForDay(cells, inspectedDay)
                             readonly property var inspectedCell: inspectedIndex >= 0 ? cells[inspectedIndex] : null
                             readonly property string inspectedValue: view.heatmapValue(inspectedCell)
                             readonly property string readout: inspectedCell
@@ -1048,12 +1048,13 @@ ColumnLayout {
                                 var direction = ""
                                 switch (event.key) {
                                 case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space:
-                                    selectDay(selectedDay, Qt.OtherFocusReason); event.accepted = true; return
+                                    selectDay(inspectedDay, Qt.OtherFocusReason); event.accepted = true; return
                                 case Qt.Key_Escape:
                                     if (view.selectedDay.length === 0) {
                                         event.accepted = false
                                         return
                                     }
+                                    selectedDay = inspectedDay
                                     historyChart.selectedIndex = -1
                                     hoveredDay = ""
                                     event.accepted = true
@@ -1066,7 +1067,7 @@ ColumnLayout {
                                 case Qt.Key_End: direction = "last"; break
                                 default: event.accepted = false; return
                                 }
-                                selectedDay = HeatmapNavigation.nextDay(cells, selectedDay,
+                                selectedDay = HeatmapNavigation.nextDay(cells, inspectedDay,
                                     direction, LayoutMirroring.enabled)
                                 hoveredDay = ""
                                 event.accepted = true

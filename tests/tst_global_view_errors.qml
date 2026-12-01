@@ -460,6 +460,43 @@ TestCase {
         verify(!share.enabled);
     }
 
+    function test_calendarKeysUseInspectedDay_data() {
+        return [
+            {tag: "return", key: Qt.Key_Return, expected: "2026-10-28"},
+            {tag: "space", key: Qt.Key_Space, expected: "2026-10-28"},
+            {tag: "up", key: Qt.Key_Up, expected: "2026-10-27"},
+            {tag: "escape", key: Qt.Key_Escape, expected: "2026-10-28"}
+        ];
+    }
+
+    function test_calendarKeysUseInspectedDay(data) {
+        applet.dailyPoints = Array.from({length: 30}, function(_, index) {
+            return day("2026-10-" + String(index + 1).padStart(2, "0"), index + 1);
+        });
+        var view = createView("SpendView");
+        if (!view) return;
+        view.activityExpanded = true;
+        var calendar = findChild(view, "spendHeatmap");
+        calendar.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_End);
+        keyClick(Qt.Key_Return);
+        compare(view.selectedDay, "2026-10-30");
+
+        var cell = findChild(view, "activityDay-2026-10-28");
+        verify(waitForPolish(view));
+        mouseMove(cell, cell.width / 2, cell.height / 2);
+        tryCompare(calendar, "hoveredDay", "2026-10-28");
+        keyClick(data.key);
+        mouseMove(testCase, 0, 0);
+        compare(calendar.inspectedCell.label, data.expected);
+        if (data.key === Qt.Key_Escape || data.key === Qt.Key_Up) {
+            compare(view.selectedDay, data.key === Qt.Key_Escape ? "" : "2026-10-30");
+            keyClick(Qt.Key_Return);
+        }
+        compare(view.selectedDay, data.expected);
+        testCase.forceActiveFocus(Qt.OtherFocusReason);
+    }
+
     function test_calendarEscapeClearsPinThenPropagates() {
         applet.dailyPoints = Array.from({length: 30}, function(_, index) {
             return day("2026-10-" + String(index + 1).padStart(2, "0"), index + 1);
