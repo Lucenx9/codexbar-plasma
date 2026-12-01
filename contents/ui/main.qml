@@ -56,6 +56,7 @@ PlasmoidItem {
         }
     ]
 
+    readonly property var runtimeConfig: Plasmoid.configuration
     property string commandPath: (Plasmoid.configuration.commandPath || "codexbar").trim()
     property bool cliSetupRequested: false
     readonly property bool cliSetupBusy: cliSetupRequested && managedCli.busy
@@ -1998,11 +1999,11 @@ PlasmoidItem {
 
         loading: root.loading
         usageBarsShowUsed: root.usageBarsShowUsed
-        showProvider: Plasmoid.configuration.showProviderInPanel
-        showPercent: Plasmoid.configuration.showPercentInPanel
-        showCredits: Plasmoid.configuration.showCreditsInPanel
-        showSpend: Plasmoid.configuration.showSpendInPanel === true
-        showAutoQuotaLabel: Plasmoid.configuration.showAutoQuotaLabel === true
+        showProvider: root.runtimeConfig.showProviderInPanel
+        showPercent: root.runtimeConfig.showPercentInPanel
+        showCredits: root.runtimeConfig.showCreditsInPanel
+        showSpend: root.runtimeConfig.showSpendInPanel === true
+        showAutoQuotaLabel: root.runtimeConfig.showAutoQuotaLabel === true
         numberFormat: root.costNumberFormat
     }
 
@@ -2107,8 +2108,8 @@ PlasmoidItem {
         id: identifiedTokensController
         commandPath: root.commandPath
         collectionEnabled: root.identifiedTokensEnabled
-        sshHost: Plasmoid.configuration.identifiedTokensSshHost || ""
-        historyDays: Math.max(1, Math.min(365, Number(Plasmoid.configuration.identifiedTokensHistoryDays) || 30))
+        sshHost: root.runtimeConfig.identifiedTokensSshHost || ""
+        historyDays: Math.max(1, Math.min(365, Number(root.runtimeConfig.identifiedTokensHistoryDays) || 30))
     }
 
     Controllers.SessionsController {
@@ -2123,25 +2124,25 @@ PlasmoidItem {
         id: aiInsightsController
 
         insightsEnabled: root.aiInsightsEnabled
-        provider: Plasmoid.configuration.aiInsightsProvider || "ollama"
-        model: Plasmoid.configuration.aiInsightsModel || ""
-        endpoint: Plasmoid.configuration.aiInsightsOllamaEndpoint || ""
-        zdr: Plasmoid.configuration.aiInsightsOpenRouterZdr !== false
+        provider: root.runtimeConfig.aiInsightsProvider || "ollama"
+        model: root.runtimeConfig.aiInsightsModel || ""
+        endpoint: root.runtimeConfig.aiInsightsOllamaEndpoint || ""
+        zdr: root.runtimeConfig.aiInsightsOpenRouterZdr !== false
         language: root.aiInsightsLanguage
-        intervalHours: AiInsights.intervalHours(Plasmoid.configuration.aiInsightsIntervalHours)
+        intervalHours: AiInsights.intervalHours(root.runtimeConfig.aiInsightsIntervalHours)
         snapshotText: root.aiInsightsSnapshot.text
         snapshotId: root.aiInsightsSnapshot.id
-        cacheText: root.aiInsightsEnabled ? (Plasmoid.configuration.aiInsightsCache || "") : ""
-        lastAttempt: Plasmoid.configuration.aiInsightsLastAttempt || ""
-        rateLimit: Plasmoid.configuration.aiInsightsRateLimit || ""
+        cacheText: root.aiInsightsEnabled ? (root.runtimeConfig.aiInsightsCache || "") : ""
+        lastAttempt: root.runtimeConfig.aiInsightsLastAttempt || ""
+        rateLimit: root.runtimeConfig.aiInsightsRateLimit || ""
         onAttemptStarted: function(timestamp) {
-            Plasmoid.configuration.aiInsightsLastAttempt = timestamp
+            root.runtimeConfig.aiInsightsLastAttempt = timestamp
         }
         onRateLimitStored: function(text) {
-            Plasmoid.configuration.aiInsightsRateLimit = text
+            root.runtimeConfig.aiInsightsRateLimit = text
         }
         onGenerated: function(text) {
-            Plasmoid.configuration.aiInsightsCache = text
+            root.runtimeConfig.aiInsightsCache = text
         }
     }
 
@@ -2149,16 +2150,16 @@ PlasmoidItem {
         id: managedCli
         objectName: "popupManagedCliController"
         commandPath: root.commandPath
-        automaticUpdates: Plasmoid.configuration.cliAutomaticUpdates === true
+        automaticUpdates: root.runtimeConfig.cliAutomaticUpdates === true
         onInstalled: function(path) {
             if (!root.cliSetupRequested) return
-            Plasmoid.configuration.commandPath = path
+            root.runtimeConfig.commandPath = path
             accountsController.reset()
             root.refreshNow(true)
         }
         onChanged: {
-            var revision = root.boundedConfigRevision(Plasmoid.configuration.managedCliRevision)
-            Plasmoid.configuration.managedCliRevision = revision >= 2147480000 ? 0 : revision + 1
+            var revision = root.boundedConfigRevision(root.runtimeConfig.managedCliRevision)
+            root.runtimeConfig.managedCliRevision = revision >= 2147480000 ? 0 : revision + 1
             if (activeAction === "install") return
             // A new CLI version can change which providers support accounts.
             accountsController.reset()
@@ -2168,10 +2169,10 @@ PlasmoidItem {
 
     Controllers.CliUpdateController {
         commandPath: root.commandPath
-        automaticChecks: Plasmoid.configuration.cliUpdateChecksEnabled === true
-        lastCheck: Plasmoid.configuration.cliUpdateLastCheck || ""
+        automaticChecks: root.runtimeConfig.cliUpdateChecksEnabled === true
+        lastCheck: root.runtimeConfig.cliUpdateLastCheck || ""
         onCheckedRelease: function(timestamp) {
-            Plasmoid.configuration.cliUpdateLastCheck = timestamp
+            root.runtimeConfig.cliUpdateLastCheck = timestamp
         }
         onUpdateAvailable: function(version, releaseUrl, managedSelected) {
             updateNotifications.notifyAvailableCliUpdate(version, releaseUrl, managedSelected)
@@ -2180,22 +2181,22 @@ PlasmoidItem {
 
     Controllers.WidgetUpdateController {
         id: widgetUpdater
-        updateChecksEnabled: Plasmoid.configuration.updateChecksEnabled !== false
-        autoUpdateEnabled: Plasmoid.configuration.autoUpdateEnabled === true
-        autoUpdateIntervalHours: isFinite(Number(Plasmoid.configuration.autoUpdateIntervalHours))
-            ? Math.max(1, Math.min(168, Number(Plasmoid.configuration.autoUpdateIntervalHours))) : 24
-        autoUpdateLastCheck: Plasmoid.configuration.autoUpdateLastCheck || ""
+        updateChecksEnabled: root.runtimeConfig.updateChecksEnabled !== false
+        autoUpdateEnabled: root.runtimeConfig.autoUpdateEnabled === true
+        autoUpdateIntervalHours: isFinite(Number(root.runtimeConfig.autoUpdateIntervalHours))
+            ? Math.max(1, Math.min(168, Number(root.runtimeConfig.autoUpdateIntervalHours))) : 24
+        autoUpdateLastCheck: root.runtimeConfig.autoUpdateLastCheck || ""
         initialAvailableVersion: root.restoredWidgetUpdateVersion()
 
         onStatusRecorded: function(statusText, errorText, availableVersion) {
-            Plasmoid.configuration.widgetUpdateLastStatus = statusText
-            Plasmoid.configuration.widgetUpdateLastError = errorText
-            Plasmoid.configuration.widgetUpdateAvailableVersion = availableVersion
+            root.runtimeConfig.widgetUpdateLastStatus = statusText
+            root.runtimeConfig.widgetUpdateLastError = errorText
+            root.runtimeConfig.widgetUpdateAvailableVersion = availableVersion
         }
         // Deferred: busy drops inside the controller's own completion handling.
         onBusyChanged: if (!busy) Qt.callLater(root.serviceWidgetUpdateRequest)
         onCheckSucceeded: function(timestamp) {
-            Plasmoid.configuration.autoUpdateLastCheck = timestamp
+            root.runtimeConfig.autoUpdateLastCheck = timestamp
         }
         onUpdateAvailable: function(version, assetUrl, releaseUrl) {
             root.notifyAvailableUpdate(version, assetUrl, releaseUrl)

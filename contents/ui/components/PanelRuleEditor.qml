@@ -69,7 +69,7 @@ RowLayout {
         // the current threshold instead of saving the minimum.
         valueFromText: function(text, locale) {
             try {
-                var localized = Number.fromLocaleString(locale, text)
+                const localized = Number.fromLocaleString(locale, text)
                 if (isFinite(localized)) {
                     return localized
                 }

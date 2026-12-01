@@ -622,6 +622,10 @@ Follow [Design](../DESIGN.md) for visual roles, interaction and accessibility;
 - Prefer bindings and stable delegates. Keep expensive JavaScript out of hot
   delegates, timers and callbacks; profile before optimizing. Introduce clipping,
   shaders or nested layouts only for a demonstrated visual need.
+- Use a `readonly property var` bound to `Plasmoid.configuration` where
+  `qmllint` cannot see the `KConfigPropertyMap` keys supplied by the applet's
+  config schema at runtime. Keep those keys and writes with their existing QML
+  owners.
 - External Repeater/view delegates declare `required property var modelData`
   themselves. Parent aliases do not establish scope and `qmllint` may miss it.
 - Pure names such as `build*`, `format*`, `provider*Url`, `*Rows` and `*Text`

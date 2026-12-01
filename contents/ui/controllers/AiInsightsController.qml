@@ -217,8 +217,8 @@ Item {
         function accept(sourceName, data) {
             processSource.disconnectSource(sourceName)
             if (sourceName !== activeSource) {
-                var abandonedResult = AiInsightsProtocol.processResult(data)
-                var abandoned = AiInsightsProtocol.preparedInput(data ? data["stdout"] : "",
+                const abandonedResult = AiInsightsProtocol.processResult(data)
+                const abandoned = AiInsightsProtocol.preparedInput(data ? data["stdout"] : "",
                     abandonedResult.exitCode, abandonedResult.exitStatus)
                 if (abandoned) discardInput(abandoned.request)
                 return

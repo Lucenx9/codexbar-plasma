@@ -49,8 +49,9 @@ KCM.SimpleKCM {
     property int commandSerial: 0
     readonly property bool busy: activeSource.length > 0
     readonly property url scriptUrl: Qt.resolvedUrl("../../scripts/ai-insights.py")
-    readonly property bool cacheStored: typeof Plasmoid !== "undefined" && Plasmoid.configuration
-        ? String(Plasmoid.configuration.aiInsightsCache || "").length > 0 : false
+    readonly property var runtimeConfig: typeof Plasmoid !== "undefined" ? Plasmoid.configuration : null
+    readonly property bool cacheStored: runtimeConfig
+        ? String(runtimeConfig.aiInsightsCache || "").length > 0 : false
     property bool cacheCleared: false
     // Models typed for other providers during this settings session, so
     // trying another provider and switching back keeps the earlier model.
@@ -635,7 +636,7 @@ KCM.SimpleKCM {
                 icon.name: "edit-clear-history"
                 enabled: page.cacheStored && !page.cacheCleared
                 onClicked: {
-                    Plasmoid.configuration.aiInsightsCache = ""
+                    page.runtimeConfig.aiInsightsCache = ""
                     page.cacheCleared = true
                 }
             }

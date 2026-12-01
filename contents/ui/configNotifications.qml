@@ -33,7 +33,8 @@ KCM.SimpleKCM {
     property int cfg_quotaCriticalPercent: 95
     property int cfg_quotaCriticalPercentDefault: 95
     readonly property int effectiveQuotaCriticalPercent: Math.max(cfg_quotaWarningPercent, cfg_quotaCriticalPercent)
-    readonly property bool includeStatus: Plasmoid.configuration ? Plasmoid.configuration.includeStatus === true : false
+    readonly property var runtimeConfig: Plasmoid.configuration
+    readonly property bool includeStatus: runtimeConfig ? runtimeConfig.includeStatus === true : false
 
     onCfg_quotaWarningPercentChanged: {
         if (cfg_quotaCriticalPercent < cfg_quotaWarningPercent) {
@@ -59,7 +60,7 @@ KCM.SimpleKCM {
             // schema default here would move a configured threshold silently.
             valueFromText: function(text, locale) {
                 try {
-                    var localized = Number.fromLocaleString(locale, text)
+                    const localized = Number.fromLocaleString(locale, text)
                     if (isFinite(localized)) {
                         return localized
                     }
@@ -92,7 +93,7 @@ KCM.SimpleKCM {
             }
             valueFromText: function(text, locale) {
                 try {
-                    var localized = Number.fromLocaleString(locale, text)
+                    const localized = Number.fromLocaleString(locale, text)
                     if (isFinite(localized)) {
                         return localized
                     }
