@@ -96,12 +96,12 @@ changes and delayed roster arrivals. Wait for KDE style transitions before
 fixture destruction, retaining warning failures during teardown. A coordinate
 sample before rendering cannot prove stable layout.
 
-`qml_runtime_support.py` permits one exact Qt 6.11.1 initialization diagnostic in
-cost-context/source-isolation tests:
+`qml_runtime_support.py` permits one exact initialization diagnostic on Qt
+6.11.1 and 6.12.0 in the cost-context and source-isolation tests:
 `QObject::connect(QJSEngine, QtObject): invalid nullptr parameter`.
 An empty dynamic WorkerScript reproduces it because
-[`QtObject` connects `uiLanguageChanged`](https://github.com/qt/qtdeclarative/blob/v6.11.1/src/qml/qml/qqmlbuiltinfunctions.cpp#L267)
-to [WorkerScript's null public engine](https://github.com/qt/qtdeclarative/blob/v6.11.1/src/qmlworkerscript/qquickworkerscript.cpp#L232).
+[`QtObject` connects `uiLanguageChanged`](https://github.com/qt/qtdeclarative/blob/v6.12.0/src/qml/qml/qqmlbuiltinfunctions.cpp#L268-L274)
+to [WorkerScript's null public engine](https://github.com/qt/qtdeclarative/blob/v6.12.0/src/qmlworkerscript/qquickworkerscript.cpp#L232-L248).
 The exception is version-specific and does not suppress runtime logging or weaken
 worker outcomes. Recheck it on a Qt update; cancellation exceptions remain local
 to their fixtures.
@@ -192,10 +192,11 @@ gh workflow run ci-image.yml --ref main -f revision=codex/update-ci-image
 
 It pushes the Linux/amd64 platform manifest with `docker push --platform
 linux/amd64`, excluding the index/attestation manifests. It reports the registry
-digest without updating consumers. Pin that digest in both runtime jobs and
-verify their GitHub results. A recipe PR's old image intentionally fails the
-input-hash check until replaced. Re-resolve Neon's `user` tag on every rebuild:
-KDE prunes old digests. Ordinary weekly CI validates without publishing.
+digest without updating consumers. Pin that digest in both runtime jobs, set
+`CI_REPORT_IMAGE` to its hexadecimal value, and verify the GitHub results. A
+recipe PR's old image intentionally fails the input-hash check until replaced.
+Re-resolve Neon's `user` tag on every rebuild because KDE prunes old digests.
+Ordinary weekly CI validates without publishing.
 
 Create the initial package through Actions with `GITHUB_TOKEN` so repository
 access is assigned. The source label alone does not prove access; a package
