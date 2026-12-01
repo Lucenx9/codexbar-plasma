@@ -446,11 +446,12 @@ also admits `percentOnly` for explicit resets/forecasts, without granting automa
 Percentage-only rows have no panel badge; their source limitation is explained
 once in the provider tooltip, and missing resets remain explicitly unavailable.
 
-Privacy retains at most six bounded semantic pace parts and drops prose fallbacks
-and unknown fields. QML relocalizes the parts and advances forecasts from each
-row's original receipt time. Numeric reset dates become ISO text; string reset
-validation is shared with `SubscriptionDates.mjs` on live/cache save/restore paths.
-Malformed dates must not discard healthy percentages.
+QML copies the controller's pace sequence to a JavaScript array when presenting
+a quota row. Privacy retains at most six bounded semantic pace parts and drops
+prose fallbacks and unknown fields. QML relocalizes the parts and advances
+forecasts from each row's original receipt time. Numeric reset dates become ISO
+text. Live and cached rows share string reset validation through
+`SubscriptionDates.mjs`. Malformed dates must not discard healthy percentages.
 
 `QuotaThresholds.js` supplies shared notification/bar thresholds;
 `limitResetArmThreshold` is a separate reset detector. The opaque planner memo

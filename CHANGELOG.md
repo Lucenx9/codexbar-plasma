@@ -18,6 +18,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Show reported quota forecasts in privacy mode and keep their popup countdowns
+  current.
 - Keep the Daily activity calendar's keyboard actions on the day shown in
   the readout after moving the pointer across the grid.
 - Keep the selected provider's pace or run-out forecast in its panel tooltip

@@ -975,7 +975,9 @@ PlasmoidItem {
             : (snapshot.lane === "extra" ? i18n("Extra") : rateWindowLabels.labelForLane(providerKey(providerID), snapshot.lane, snapshot.cliLabel))
         row.reset = Normalizer.boundedDisplayText(resetText({resetsAt: snapshot.resetValue,
             resetDescription: snapshot.resetDescription}, false), 500)
-        row.pace = paceSummaryPartsText(snapshot.paceParts)
+        // The controller can deliver nested lists as Qt sequences.
+        row.paceParts = Array.from(snapshot.paceParts)
+        row.pace = paceSummaryPartsText(row.paceParts)
         delete row.resetValue
         return row
     }
