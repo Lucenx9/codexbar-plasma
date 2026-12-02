@@ -774,7 +774,7 @@ class CostSectionTests(unittest.TestCase):
         // A 12:22 reset splits days, so both totals are marked as estimated.
         verify(texts.indexOf("≈ $60.00 · 6000 tokens") >= 0, texts.join(" | "));
         verify(texts.indexOf("≈ $42.00 · 4200 tokens") >= 0);
-        verify(texts.some(function(text) { return text.indexOf("≈ The history is kept per day") === 0; }));
+        verify(texts.some(function(text) { return text.indexOf("≈ The history groups usage by day") === 0; }));
 
         // Finite daily rows are still incomplete when the CLI says its local
         // history scan has not established coverage for the range.

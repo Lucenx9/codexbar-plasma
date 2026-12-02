@@ -198,8 +198,8 @@ ColumnLayout {
         objectName: "accountsAvailabilityMessage"
         visible: accountsPanel.availabilityExplained
         text: accountsPanel.availability === "unsupported"
-            ? i18n("CodexBar cannot switch accounts for this provider. Its default account is used.")
-            : i18n("No named accounts are configured. The provider's default account is used.")
+            ? i18n("CodexBar cannot switch accounts for this provider. It uses the provider's default account.")
+            : i18n("CodexBar has no named accounts configured for this provider. It uses the default account.")
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
     }

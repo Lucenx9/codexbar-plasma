@@ -554,7 +554,7 @@ ColumnLayout {
 
         PlainPlasmaLabel {
             visible: quotaWindowSection.anyEstimated
-            text: "≈ " + i18n("The history is kept per day, so a day containing a reset counts toward one week only.")
+            text: "≈ " + i18n("The history groups usage by day. The widget counts a reset day in one quota week only.")
             font: Kirigami.Theme.smallFont
             opacity: applet.secondaryTextOpacity
             wrapMode: Text.WordWrap

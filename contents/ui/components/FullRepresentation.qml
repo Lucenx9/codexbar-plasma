@@ -696,7 +696,8 @@ Item {
 
                             Layout.fillWidth: true
                             plainText: i18n("CodexBar CLI not found")
-                            plainExplanation: i18n("Could not run '%1'. Install the CLI for this widget, or set its path in Settings > Diagnostics.", applet.commandPath)
+                            plainExplanation: i18n("The widget cannot run '%1'. To install the CLI for this widget, choose '%2'. To use an existing CLI, set its path in Settings > Diagnostics.",
+                                applet.commandPath, prepareCliAction.text)
                             icon.name: "download"
                             type: Kirigami.PlaceholderMessage.Type.Actionable
                             helpfulAction: prepareCliAction
@@ -749,7 +750,7 @@ Item {
                 anchors.centerIn: parent
                 width: parent.width
                 plainText: i18n("No provider data")
-                plainExplanation: i18n("Open Providers in widget settings to enable or set up a provider.")
+                plainExplanation: i18n("Open Providers in widget settings. Enable a provider or configure one.")
                 icon.name: "view-statistics-symbolic"
                 type: Kirigami.PlaceholderMessage.Type.Actionable
                 helpfulAction: configureProvidersAction

@@ -16,6 +16,21 @@ from compile_translations import compile_catalogs
 from qml_surfaces import Surface
 
 
+def _plural_examples(catalog):
+    plural_examples = (
+        ("%1 token", "%1 tokens", (0, 1, 2, 50, 999)),
+        ("%1 request", "%1 requests", (0, 1, 2, 50, 999)),
+        ("%1 point", "%1 points", (0, 1, 2, 50, 999)),
+        ("Last %1 day", "Last %1 days", (1, 7, 30)),
+        ("%1 percentage point above expected", "%1 percentage points above expected", (1, 13)),
+        ("%1 percentage point below expected", "%1 percentage points below expected", (1, 3)),
+    )
+    return {
+        one: {count: catalog.ngettext(one, many, count) for count in counts}
+        for one, many, counts in plural_examples
+    }
+
+
 class LocalizedCliLabelTests(unittest.TestCase):
     def test_session_pace_and_count_adapters_use_each_catalog(self):
         applet = Surface("applet", ROOT)
@@ -31,17 +46,17 @@ class LocalizedCliLabelTests(unittest.TestCase):
                              for name, args in signatures.items())
         expected = {
             "en": ["Active", "Idle", "Running", "Working", "Desktop app", "Command line",
-                   "13% in deficit · Expected 30% used · Runs out in 1 hour"],
+                   "13 percentage points above expected · Expected usage so far: 30% · Usage may reach the limit in 1 hour"],
             "it": ["Attiva", "Inattiva", "In esecuzione", "Al lavoro", "Applicazione desktop",
-                   "Riga di comando", "13% oltre il previsto · Utilizzo previsto: 30% · Esaurimento previsto tra 1 ora"],
+                   "Riga di comando", "13 punti percentuali sopra il previsto · Utilizzo previsto finora: 30% · L’utilizzo potrebbe raggiungere il limite tra 1 ora"],
             "fr": ["Active", "Inactive", "En cours", "Au travail", "Application de bureau",
-                   "Ligne de commande", "13 % au-delà des prévisions · Utilisation prévue : 30 % · Épuisement prévu dans 1 heure"],
+                   "Ligne de commande", "13 points de pourcentage au-dessus de la prévision · Utilisation prévue à ce stade : 30 % · L’utilisation peut atteindre la limite dans 1 heure"],
             "de": ["Aktiv", "Inaktiv", "Wird ausgeführt", "In Bearbeitung", "Desktop-Anwendung",
-                   "Befehlszeile", "13% über dem Soll · Erwarteter Verbrauch: 30% · Voraussichtlich in 1 Stunde aufgebraucht"],
+                   "Befehlszeile", "13 Prozentpunkte über dem Soll · Derzeit erwartete Nutzung: 30 % · Die Nutzung könnte das Limit in 1 Stunde erreichen"],
             "es": ["Activa", "Inactiva", "En ejecución", "Trabajando", "Aplicación de escritorio",
-                   "Línea de comandos", "13 % por encima de lo previsto · Uso previsto: 30 % · Agotamiento previsto en 1 hora"],
+                   "Línea de comandos", "13 puntos porcentuales por encima de lo previsto · Uso previsto hasta ahora: 30 % · El uso podría alcanzar el límite en 1 hora"],
             "pt_BR": ["Ativa", "Inativa", "Em execução", "Trabalhando", "Aplicativo de desktop",
-                      "Linha de comando", "13% acima do previsto · Uso previsto: 30% · Esgotamento previsto em 1 hora"],
+                      "Linha de comando", "13 pontos percentuais acima do previsto · Uso previsto até agora: 30% · O uso pode atingir o limite em 1 hora"],
         }
         count_labels = {
             "en": [["token", "tokens"], ["request", "requests"], ["point", "points"]],
@@ -70,15 +85,7 @@ class LocalizedCliLabelTests(unittest.TestCase):
                 def plural(one, many, count):
                     return catalog.ngettext(one, many, count).replace("%1", str(count))
 
-                plural_messages = {
-                    "%1 " + unit: {count: catalog.ngettext("%1 " + unit, "%1 " + unit + "s", count)
-                                  for count in (0, 1, 2, 50, 999)}
-                    for unit in ("token", "request", "point")
-                }
-                plural_messages["Last %1 day"] = {
-                    count: catalog.ngettext("Last %1 day", "Last %1 days", count)
-                    for count in (1, 7, 30)
-                }
+                plural_messages = _plural_examples(catalog)
                 duration_rows = []
                 for seconds, unit, count in (
                     (0.1, "minute", 1), (29, "minute", 1), (89, "minute", 1),
@@ -99,8 +106,8 @@ class LocalizedCliLabelTests(unittest.TestCase):
                                   "estimated": translated("%1 (estimated)", translated("%1% %2", 95, translated("used"))),
                                   "unknown": translated("%1 (confidence unknown)", translated("%1% %2", 95, translated("used"))),
                                   "percentOnly": translated("%1% %2", 95, translated("used")),
-                                  "note": translated("Estimated usage; not a measured account quota."),
-                                  "unknownNote": translated("Usage confidence is unknown; account quota is unverified."),
+                                  "note": translated("This value is a usage estimate. It does not show a measured account quota."),
+                                  "unknownNote": translated("The widget cannot verify this usage or the account quota."),
                                   "limitedNote": "",
                               },
                               "periods": {
@@ -225,9 +232,14 @@ TestCase {
         compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "ahead", deltaPercent: 13, expectedUsedPercent: 30,
             willLastToReset: false, etaSeconds: 3600, summary: "English summary"})), row.labels[6]);
         compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "onTrack", willLastToReset: true})),
-            i18n("On pace") + " \u00b7 " + i18n("Lasts until reset"));
-        compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "behind", deltaPercent: -3})), i18n("%1% in reserve", 3));
-        compare(paceSummaryPartsText(PacePresentation.summaryParts({willLastToReset: false, etaSeconds: 0})), i18n("Runs out now"));
+            i18n("Usage is close to expected") + " \u00b7 " + i18n("The quota should last until reset"));
+        compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "behind", deltaPercent: -3})),
+            i18np("%1 percentage point below expected", "%1 percentage points below expected", 3));
+        compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "ahead", deltaPercent: 1})),
+            i18np("%1 percentage point above expected", "%1 percentage points above expected", 1));
+        compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "behind", deltaPercent: -1})),
+            i18np("%1 percentage point below expected", "%1 percentage points below expected", 1));
+        compare(paceSummaryPartsText(PacePresentation.summaryParts({willLastToReset: false, etaSeconds: 0})), i18n("Usage may reach the limit now"));
         compare(paceSummaryPartsText(PacePresentation.summaryParts({summary: "Legacy forecast"})), "Legacy forecast");
         compare(paceSummaryPartsText(PacePresentation.summaryParts(null)), "");
         privacyMode = true;

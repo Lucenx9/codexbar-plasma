@@ -1497,7 +1497,7 @@ Item {
                 if (applet.identifiedTokensLoading || applet.identifiedTokensErrorKind.length === 0) return false;
                 verifyScenario(applet.identifiedTokensSnapshot === null && applet.identifiedTokensErrorKind === "schemaMismatch",
                     "schema mismatch did not keep a distinct failure");
-                verifyScenario(hasVisibleText(popup, i18n("Unsupported identified-token schema. Use compatible codexbar versions on each selected source; this widget supports schemas 1 and 2.")),
+                verifyScenario(hasVisibleText(popup, i18n("The identified-token schema is incompatible. The widget supports schemas 1 and 2. Use a compatible codexbar version on each selected source.")),
                     "schema mismatch guidance is missing");
                 return true;
             }
@@ -1508,7 +1508,7 @@ Item {
             verifyScenario(value.requestsPartial === (scenario === "identified-partial"), "wrong identified request quality");
             verifyScenario(JSON.stringify(applet.tokenCosts) === costSnapshot && !applet.costLoading, "identified scan changed generic costs");
             verifyScenario(!/records|reports|build@host|costUSD/.test(JSON.stringify(value)), "identified result leaked wire data");
-            verifyScenario(hasVisibleText(popup, i18n("Identified requests only, not the whole account.")),
+            verifyScenario(hasVisibleText(popup, i18n("This subtotal includes only the identified requests in the available history.")),
                 "identified scope caption is missing");
             if (!value.allSourcesAvailable) {
                 verifyScenario(hasVisibleText(popup, value.localAvailable
@@ -1548,7 +1548,7 @@ Item {
                 new Date(value.endUnixMs).toISOString().replace("T", " ").slice(0, 19)) >= 0,
                 "collection details must retain the exact UTC load time");
             if (remote)
-                verifyScenario(hasVisibleText(popup, i18n("Check SSH and use the same supported codexbar version on both computers.")),
+                verifyScenario(hasVisibleText(popup, i18n("Check the SSH connection. Use the same supported codexbar version on both computers.")),
                     "SSH recovery guidance must remain available in details");
             detailsButton.clicked();
             verifyScenario(!collectionDetails.visible && !applet.identifiedTokensLoading
@@ -2554,7 +2554,7 @@ Item {
                 "notification adapter discarded confidence");
             return applet.selectedProviderID === "codex"
                 && hasVisibleText(applet.fullRepresentationItem, i18n("%1 (estimated)", i18n("%1% %2", 95, i18n("used"))))
-                && hasVisibleText(applet.fullRepresentationItem, i18n("Estimated usage; not a measured account quota."));
+                && hasVisibleText(applet.fullRepresentationItem, i18n("This value is a usage estimate. It does not show a measured account quota."));
         }
         if (scenario === "percent-only-usage" || scenario === "percent-only-pace") {
             verifyScenario(claude.rows[0].dataConfidence === "percentOnly", "limited confidence disappeared in the root adapter");
@@ -2664,9 +2664,9 @@ Item {
             if (localizationStep === 1) {
                 if (applet.selectedProviderID !== "codex")
                     return false;
-                var expectedPace = i18n("%1% in deficit", 13) + " \u00b7 "
-                    + i18n("Expected %1% used", 30) + " \u00b7 "
-                    + i18n("Runs out in %1", expected[2]);
+                var expectedPace = i18np("%1 percentage point above expected", "%1 percentage points above expected", 13) + " \u00b7 "
+                    + i18n("Expected usage so far: %1%", 30) + " \u00b7 "
+                    + i18n("Usage may reach the limit in %1", expected[2]);
                 verifyScenario(codex.rows[0].pace === expectedPace, "pace summary did not translate");
                 if (!hasText(applet.fullRepresentationItem, expectedPace))
                     return false;

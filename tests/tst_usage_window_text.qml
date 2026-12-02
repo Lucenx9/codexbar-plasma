@@ -68,7 +68,11 @@ TestCase {
             }
         ];
         var before = JSON.stringify(parts);
-        compare(subject.paceSummaryPartsText(parts), "On pace \u00b7 13% in deficit \u00b7 3% in reserve \u00b7 Expected 40% used \u00b7 Lasts until reset \u00b7 Runs out in 1 hour \u00b7 Runs out now \u00b7 Legacy <forecast>");
+        compare(subject.paceSummaryPartsText(parts), [
+            "Usage is close to expected", "13 percentage points above expected", "3 percentage points below expected",
+            "Expected usage so far: 40%", "The quota should last until reset", "Usage may reach the limit in 1 hour",
+            "Usage may reach the limit now", "Legacy <forecast>"
+        ].join(" \u00b7 "));
         compare(JSON.stringify(parts), before);
         compare(subject.paceSummaryPartsText([]), "");
     }

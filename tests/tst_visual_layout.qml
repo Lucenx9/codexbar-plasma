@@ -2855,8 +2855,13 @@ TestCase {
         for (var label of [reset, inline, pace])
             label.font.pointSize *= data.scale;
         for (var countdown of ["2g 23h", "2d 23h", "2 T. 23 Std.", "Sun 8 Nov, 23:59"]) {
-            for (var forecast of ["On pace", "In linea · Atteso 43% usato",
-                "37% in deficit · Expected 43% used · Runs out in 18 hours", ""]) {
+            for (var forecast of [
+                "Usage is close to expected",
+                "Utilizzo vicino al previsto · Utilizzo previsto finora: 43%",
+                "37 percentage points above expected · Expected usage so far: 43% · Usage may reach the limit in 18 hours",
+                "37 Prozentpunkte über dem Soll · Derzeit erwartete Nutzung: 43 % · Die Nutzung könnte das Limit in 18 Stunden erreichen",
+                ""
+            ]) {
                 row.rowData = Object.assign({}, model, {reset: countdown, pace: forecast});
                 for (var width of [240, 360, 540, 620, 240]) {
                     row.width = width;
@@ -2886,7 +2891,7 @@ TestCase {
             'import QtQuick; Item { LayoutMirroring.childrenInherit: true }', testCase);
         holder.LayoutMirroring.enabled = data.mirrored;
         var model = usageRowData();
-        model.pace = "37% in deficit · Expected 43% used · Runs out in 18 hours";
+        model.pace = "37 percentage points above expected · Expected usage so far: 43% · Usage may reach the limit in 18 hours";
         var row = createUsageRow(model, 240, holder);
         if (!row)
             return;
@@ -2898,7 +2903,7 @@ TestCase {
         for (var width of [900 * data.fontScale, 540, 240, 900 * data.fontScale]) {
             row.width = width;
             verify(waitForPolish(row));
-            if (width === 240 || (width === 540 && data.fontScale === 2)) {
+            if (width <= 540) {
                 verify(reset.mapToItem(row, 0, 0).y >= pace.mapToItem(row, 0, pace.height).y,
                     "Long forecasts and reset times must use separate rows when space is limited");
             } else {

@@ -111,6 +111,13 @@ this applet's glossary and established register when applying those guides. The
 [Lokalize handbook](https://docs.kde.org/stable_kf6/en/lokalize/lokalize/introduction.html)
 describes glossary, translation-memory and QA support for catalog maintenance.
 
+For popup messages, use short sentences, name the actor when it matters, and
+give each recovery step its own sentence. Follow the writing rules in
+[ASD-STE100 Issue 9](https://www.asd-ste100.org/about_STE.html) as guidance for
+English. Apply the same clarity principles in each translation. Preserve the
+distinctions between measured usage, estimates, and forecasts. A pace difference
+uses percentage points, with singular and plural forms as required by the locale.
+
 Install GNU gettext and Python 3 before running the commands below. Run them
 from the repository root.
 

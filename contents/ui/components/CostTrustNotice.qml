@@ -88,18 +88,18 @@ PlainNote {
             return ""
         }
         if (summary.hasUnpriced && summary.hasUnmetered) {
-            return i18n("The cost total is incomplete. Some usage has no price or metering.")
+            return i18n("The cost total is incomplete. Some usage has no price. Some usage has no cost measurement.")
         }
         if (summary.hasUnpriced) {
             return i18n("The cost total is incomplete. Some usage has no price.")
         }
         if (summary.hasUnmetered) {
-            return i18n("The cost total is incomplete. Some usage is unmetered.")
+            return i18n("The cost total is incomplete. Some usage has no cost measurement.")
         }
         if (summary.hasEstimated
                 && summary.sourceKind !== "listPrice"
                 && summary.sourceKind !== "mixed") {
-            return i18n("Some costs are estimated.")
+            return i18n("Some costs are estimates.")
         }
         return ""
     }
@@ -116,8 +116,8 @@ PlainNote {
             return ""
         }
         return i18np(
-            "%1 request in the selected range lacked final usage, so it is excluded from the displayed totals.",
-            "%1 requests in the selected range lacked final usage, so they are excluded from the displayed totals.",
+            "The totals exclude %1 request from this range because it has no final usage data.",
+            "The totals exclude %1 requests from this range because they have no final usage data.",
             count)
     }
 
@@ -127,11 +127,11 @@ PlainNote {
         }
         switch (summary.sourceKind) {
         case "listPrice":
-            return i18n("The total is estimated from public list prices.")
+            return i18n("The total uses estimates from public list prices.")
         case "vendor":
-            return i18n("The total uses costs metered by providers.")
+            return i18n("The total uses cost measurements from providers.")
         case "mixed":
-            return i18n("The total combines metered costs and public list-price estimates.")
+            return i18n("The total combines cost measurements from providers with estimates from public list prices.")
         case "unknown":
             return i18n("Could not verify the source of the cost total.")
         default:

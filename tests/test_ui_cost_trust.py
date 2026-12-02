@@ -68,7 +68,7 @@ class CostTrustNoticeTest(unittest.TestCase):
             'i18n("%1 %2"',
             'i18n("The total',
             'i18np(',
-            "lacked final usage",
+            "The totals exclude %1 request",
             "function incompleteText()",
         ):
             self.assertTrue(

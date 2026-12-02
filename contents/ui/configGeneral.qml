@@ -726,7 +726,8 @@ KCM.SimpleKCM {
             visible: identifiedTokensCheck.checked
             text: identifiedSshHostField.text.length > 0 && !IdentifiedTokens.validHost(identifiedSshHostField.text)
                 ? i18n("Enter one SSH alias or user@host without spaces or command options.")
-                : i18n("SSH runs only with the separate local + SSH button. Configure authentication and trusted host keys beforehand; no SSH prompts are shown.")
+                : i18n("The widget uses SSH only when you choose '%1' in the popup. Configure authentication and trusted host keys first. The widget shows no SSH prompts.",
+                    i18n("Load local and SSH data"))
             wrapMode: Text.WordWrap
             font: Kirigami.Theme.smallFont
             opacity: 0.7

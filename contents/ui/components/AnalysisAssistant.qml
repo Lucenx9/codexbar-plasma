@@ -17,7 +17,7 @@ ColumnLayout {
     readonly property var questions: [
         {value: "summary", text: i18n("Summarize usage")},
         {value: "changes", text: i18n("What changed this week?")},
-        {value: "headroom", text: i18n("How much headroom remains?")},
+        {value: "headroom", text: i18n("How much quota remains?")},
         {value: "investigate", text: i18n("What should I investigate?")}
     ]
 
@@ -46,7 +46,7 @@ ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
 
         PlainPlasmaLabel {
-            text: i18n("All providers: current quotas and the last 7 complete days versus the previous 7. Independent of the chart filters.")
+            text: i18n("AI Insights uses available current quotas across providers. When enough history is available, it compares spend and token usage for the last 7 complete days with the previous 7. Chart filters do not affect the analysis.")
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
@@ -130,7 +130,7 @@ ColumnLayout {
         }
         PlainPlasmaLabel {
             visible: applet.aiInsightsEnabled
-            text: i18n("Answers use data from generation time. Account names, projects, paths and prompts are never sent.")
+            text: i18n("Each answer uses the data that the widget captures when it starts to prepare the request. The widget never sends account names, projects, paths, or session prompts.")
             font: Kirigami.Theme.smallFont
             opacity: applet.secondaryTextOpacity
             Layout.fillWidth: true

@@ -33,7 +33,7 @@ ColumnLayout {
     }
 
     PlainPlasmaLabel {
-        text: section.applet.costHistoryShowsTokens ? i18n("Local token usage for the selected range.") : i18n("API-rate estimates for the selected range, not billed amounts.")
+        text: section.applet.costHistoryShowsTokens ? i18n("Local token usage for the selected range.") : i18n("The CodexBar CLI reports costs for this range. Estimated costs can differ from actual charges.")
         opacity: section.applet.secondaryTextOpacity
         wrapMode: Text.Wrap
         Layout.fillWidth: true
@@ -88,7 +88,7 @@ ColumnLayout {
 
     PlainPlasmaLabel {
         visible: section.projectData.truncated
-        text: i18n("Some projects are omitted from this list. Provider totals include the full reported range.")
+        text: i18n("This list omits some projects. Provider totals cover the full range in the reported data.")
         opacity: section.applet.secondaryTextOpacity
         wrapMode: Text.Wrap
         Layout.fillWidth: true

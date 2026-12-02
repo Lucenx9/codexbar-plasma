@@ -18,7 +18,7 @@ Rectangle {
         case "tooLarge": return i18n("codexbar response exceeded the supported size.");
         case "commandUnavailable": return i18n("Could not start identified-token collection. Check codexbar and GNU timeout.");
         case "unavailable": return i18n("No selected source supplied identified Codex data. Check local history and SSH setup.");
-        case "schemaMismatch": return i18n("Unsupported identified-token schema. Use compatible codexbar versions on each selected source; this widget supports schemas 1 and 2.");
+        case "schemaMismatch": return i18n("The identified-token schema is incompatible. The widget supports schemas 1 and 2. Use a compatible codexbar version on each selected source.");
         default: return i18n("Could not load identified Codex data. Check local history and use compatible codexbar versions on each selected source.");
         }
     }
@@ -47,7 +47,7 @@ Rectangle {
 
             PlainPlasmaLabel {
                 font: Kirigami.Theme.smallFont
-                text: i18n("Identified requests only, not the whole account.")
+                text: i18n("This subtotal includes only the identified requests in the available history.")
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 opacity: section.applet.secondaryTextOpacity
@@ -162,7 +162,7 @@ Rectangle {
                 visible: section.snapshot !== null && section.snapshot.remoteRequested
                     && !section.snapshot.remoteAvailable
                 font: Kirigami.Theme.smallFont
-                text: i18n("Check SSH and use the same supported codexbar version on both computers.")
+                text: i18n("Check the SSH connection. Use the same supported codexbar version on both computers.")
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 opacity: section.applet.secondaryTextOpacity
@@ -194,7 +194,7 @@ Rectangle {
 
             PlainPlasmaLabel {
                 visible: section.snapshot !== null && (section.snapshot.conflictCount > 0 || section.snapshot.excludedCount > 0)
-                text: section.snapshot ? i18n("Conflicts: %1; excluded: %2",
+                text: section.snapshot ? i18n("Conflicts: %1. Exclusions: %2.",
                     section.applet.usageCountText(section.snapshot.conflictCount, "requests"),
                     section.applet.usageCountText(section.snapshot.excludedCount, "requests")) : ""
                 Layout.fillWidth: true
@@ -220,7 +220,7 @@ Rectangle {
                 id: localButton
                 objectName: "identifiedLocalButton"
                 width: Math.min(implicitWidth, loadActions.width)
-                text: i18n("Load local")
+                text: i18n("Load local data")
                 Accessible.name: text
                 icon.name: "view-refresh"
                 enabled: !section.applet.identifiedTokensLoading
@@ -236,7 +236,7 @@ Rectangle {
                 id: sshButton
                 objectName: "identifiedSshButton"
                 width: Math.min(implicitWidth, loadActions.width)
-                text: i18n("Load local + SSH")
+                text: i18n("Load local and SSH data")
                 Accessible.name: text
                 icon.name: "network-connect"
                 visible: section.applet.identifiedTokensSshAvailable
