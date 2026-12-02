@@ -1088,8 +1088,8 @@ msgstr ""
 
 #: contents/ui/components/ProjectCostSection.qml
 msgid ""
-"The CodexBar CLI estimates costs for this range from API prices. Actual "
-"charges can differ."
+"The CodexBar CLI reports costs for this range. Estimated costs can differ "
+"from actual charges."
 msgstr ""
 
 #: contents/ui/components/ProjectCostSection.qml

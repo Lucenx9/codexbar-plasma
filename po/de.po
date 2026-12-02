@@ -603,12 +603,11 @@ msgstr "Projekte"
 
 #: contents/ui/components/ProjectCostSection.qml
 msgid ""
-"The CodexBar CLI estimates costs for this range from API prices. Actual "
-"charges can differ."
+"The CodexBar CLI reports costs for this range. Estimated costs can differ "
+"from actual charges."
 msgstr ""
-"Die CodexBar-CLI schätzt die Kosten für diesen Zeitraum anhand der "
-"API-Preise. Die tatsächlich in Rechnung gestellten Beträge können davon "
-"abweichen."
+"Die CodexBar-CLI meldet die Kosten für diesen Zeitraum. Geschätzte Kosten "
+"können von den tatsächlich berechneten Beträgen abweichen."
 
 #: contents/ui/components/ProjectCostSection.qml
 msgid "Local token usage for the selected range."

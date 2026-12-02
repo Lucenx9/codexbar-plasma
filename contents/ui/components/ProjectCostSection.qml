@@ -33,7 +33,7 @@ ColumnLayout {
     }
 
     PlainPlasmaLabel {
-        text: section.applet.costHistoryShowsTokens ? i18n("Local token usage for the selected range.") : i18n("The CodexBar CLI estimates costs for this range from API prices. Actual charges can differ.")
+        text: section.applet.costHistoryShowsTokens ? i18n("Local token usage for the selected range.") : i18n("The CodexBar CLI reports costs for this range. Estimated costs can differ from actual charges.")
         opacity: section.applet.secondaryTextOpacity
         wrapMode: Text.Wrap
         Layout.fillWidth: true
