@@ -44,6 +44,7 @@ TestCase {
                     property string widgetUpdateRequest: ""
                 }
             }
+            readonly property var runtimeConfig: plasmoid.configuration
             readonly property string widgetUpdateRequest: plasmoid.configuration.widgetUpdateRequest
             property string installedWidgetVersion: "0.2.47"
             // Stands in for the applet's WidgetUpdateController.

@@ -84,7 +84,7 @@ ColumnLayout {
                 accountsPanel.applet.selectAccount(accountsPanel.providerID, "")
                 accountsPanel.accountsExpanded = false
                 if (restoreFocus) {
-                    var target = accountsPanel.largeAccountList ? accountsDisclosure : reloadAccountsButton
+                    const target = accountsPanel.largeAccountList ? accountsDisclosure : reloadAccountsButton
                     if (target.visible && target.enabled) {
                         target.forceActiveFocus(reason)
                     } else {

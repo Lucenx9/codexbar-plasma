@@ -303,8 +303,8 @@ class SettingsPagesTest(unittest.TestCase):
         if "WidgetUpdateController" in general_text:
             raise AssertionError("closing settings must not be able to cut a widget update short")
         for fragment in (
-            'Plasmoid.configuration.widgetUpdateRequest = "check"',
-            'Plasmoid.configuration.widgetUpdateRequest = "install"',
+            'page.runtimeConfig.widgetUpdateRequest = "check"',
+            'page.runtimeConfig.widgetUpdateRequest = "install"',
             "Plasmoid.configuration.widgetUpdateAvailableVersion",
         ):
             if not code_contains(general_text, fragment):

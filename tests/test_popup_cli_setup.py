@@ -25,6 +25,7 @@ TestCase {
             id: root
             property alias config: configuration
             property alias controller: managedCli
+            readonly property var runtimeConfig: configuration
             property string commandPath: configuration.commandPath
             SOURCE_SETUP_PROPERTIES
             property bool commandPathFailed: true
@@ -158,8 +159,7 @@ class PopupCliSetupTests(unittest.TestCase):
         qml = qml.replace("SOURCE_FUNCTION", signature + " {" + surface.function_body("prepareCli") + "}"
                           + "\nfunction boundedConfigRevision(value) {"
                           + surface.function_body("boundedConfigRevision") + "}")
-        qml = qml.replace("SOURCE_CONTROLLER", surface.id_block("managedCli")).replace(
-            "Plasmoid.configuration", "configuration")
+        qml = qml.replace("SOURCE_CONTROLLER", surface.id_block("managedCli"))
         with tempfile.TemporaryDirectory(prefix="codexbar-popup-cli-") as directory:
             path = Path(directory)
             script = path / "managed.py"

@@ -16,6 +16,7 @@ KCM.SimpleKCM {
 
     readonly property Controls.ScrollView scrollView: contentItem as Controls.ScrollView
     readonly property real hintMaximumWidth: Math.min(Kirigami.Units.gridUnit * 24, page.availableWidth)
+    readonly property var runtimeConfig: Plasmoid.configuration
 
     // Reserve the themed scrollbar width even when initial overflow disappears.
     Binding {
@@ -849,7 +850,7 @@ KCM.SimpleKCM {
                         Accessible.name: i18n("Check for widget updates now")
                         icon.name: "view-refresh"
                         enabled: !page.widgetUpdateBusy
-                        onClicked: Plasmoid.configuration.widgetUpdateRequest = "check"
+                        onClicked: page.runtimeConfig.widgetUpdateRequest = "check"
                     }
                     Controls.Button {
                         objectName: "installWidgetUpdateButton"
@@ -857,7 +858,7 @@ KCM.SimpleKCM {
                         icon.name: "download"
                         visible: page.widgetUpdateAvailableVersion.length > 0
                         enabled: !page.widgetUpdateBusy
-                        onClicked: Plasmoid.configuration.widgetUpdateRequest = "install"
+                        onClicked: page.runtimeConfig.widgetUpdateRequest = "install"
                     }
                     Controls.BusyIndicator {
                         running: page.widgetUpdateBusy

@@ -145,7 +145,7 @@ ColumnLayout {
                     id: sessionsMetaLabelHover
                 }
 
-                PlainToolTip {
+                Components.PlainToolTip {
                     parent: sessionsMetaLabel
                     visible: sessionsMetaLabel.truncated && sessionsMetaLabelHover.hovered
                     plainText: sessionsMetaLabel.text
@@ -370,7 +370,7 @@ ColumnLayout {
 
                                     HoverHandler { id: sessionStateHover }
 
-                                    PlainToolTip {
+                                    Components.PlainToolTip {
                                         parent: sessionStateLabel
                                         visible: sessionStateLabel.truncated && sessionStateHover.hovered
                                         plainText: sessionStateLabel.text
@@ -392,7 +392,7 @@ ColumnLayout {
                                     id: sessionNameLabelHover
                                 }
 
-                                PlainToolTip {
+                                Components.PlainToolTip {
                                     parent: sessionNameLabel
                                     visible: sessionNameLabel.truncated && sessionNameLabelHover.hovered
                                     plainText: sessionNameLabel.text
@@ -421,7 +421,7 @@ ColumnLayout {
 
                                     HoverHandler { id: sessionSubtitleLabelHover }
 
-                                    PlainToolTip {
+                                    Components.PlainToolTip {
                                         parent: sessionSubtitleLabel
                                         visible: sessionSubtitleLabel.truncated && sessionSubtitleLabelHover.hovered
                                         plainText: sessionSubtitleLabel.text
@@ -442,7 +442,7 @@ ColumnLayout {
 
                                     HoverHandler { id: sessionActivityHover }
 
-                                    PlainToolTip {
+                                    Components.PlainToolTip {
                                         parent: sessionActivityLabel
                                         visible: sessionActivityLabel.truncated && sessionActivityHover.hovered
                                         plainText: sessionActivityLabel.text

@@ -120,6 +120,9 @@ TestCase {
     visible: true
     width: 540
     height: 200
+    property list<var> nativePaceParts: [
+        {kind: "expected", percent: 40}, {kind: "runsOut", seconds: 7200}
+    ]
     Component {
         id: usageComponent
         Components.ProviderUsageRow {
@@ -183,7 +186,10 @@ TestCase {
             {tag: "passed", elapsedMinutes: 150, expected: "Expected 40% used · Runs out now"},
             {tag: "private receipt", privateMode: true, elapsedMinutes: 0, expected: "Expected 40% used · Runs out in 2 hours"},
             {tag: "private later", privateMode: true, elapsedMinutes: 90, expected: "Expected 40% used · Runs out in 30 minutes"},
-            {tag: "private passed", privateMode: true, elapsedMinutes: 150, expected: "Expected 40% used · Runs out now"}
+            {tag: "private passed", privateMode: true, elapsedMinutes: 150, expected: "Expected 40% used · Runs out now"},
+            {tag: "native sequence", nativeParts: true, elapsedMinutes: 90, expected: "Expected 40% used · Runs out in 30 minutes"},
+            {tag: "private native sequence", nativeParts: true, privateMode: true, elapsedMinutes: 90,
+                expected: "Expected 40% used · Runs out in 30 minutes"}
         ];
     }
 
@@ -191,9 +197,11 @@ TestCase {
     // Its reset line counts down, so the run-out line beside it must as well.
     function test_popupRunOutFollowsTheClock(data) {
         var applet = createTemporaryObject(harness, this);
-        var row = applet.presentUsageWindow(ProviderSnapshot.windowSnapshot({usedPercent: 70}, {
+        var snapshot = ProviderSnapshot.windowSnapshot({usedPercent: 70}, {
             expectedUsedPercent: 40, willLastToReset: false, etaSeconds: 7200
-        }, true, "primary", "Session", applet.receivedAtMs, "percentOnly"), "claude");
+        }, true, "primary", "Session", applet.receivedAtMs, "percentOnly");
+        if (data.nativeParts) snapshot.paceParts = nativePaceParts;
+        var row = applet.presentUsageWindow(snapshot, "claude");
         applet.privacyMode = !!data.privateMode;
         row = applet.providerPresentation({provider: "claude", rows: [row], primaryRow: row}).rows[0];
         var view = createTemporaryObject(usageComponent, this, {clockOwner: applet, rowData: row, width: 500});
@@ -217,7 +225,7 @@ def run_qml(test, qml, name):
         result = subprocess.run(
             [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(fixture)],
             env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software"},
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True, errors="replace", timeout=30)
         test.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 

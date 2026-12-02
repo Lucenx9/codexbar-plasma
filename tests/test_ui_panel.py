@@ -250,7 +250,7 @@ class PanelTest(unittest.TestCase):
         if not code_contains(provider_tooltip_body, 'i18n("%1 - %2", line, parts.incident)'):
             raise AssertionError("panel tooltip localization must retain current incidents")
         panel_text = applet.id_block("panelText")
-        if not code_contains(panel_text, "showCredits: Plasmoid.configuration.showCreditsInPanel"):
+        if not code_contains(panel_text, "showCredits: root.runtimeConfig.showCreditsInPanel"):
             raise AssertionError("panel text must follow the configured credit visibility")
         if not code_contains(provider_tooltip_body, 'i18n("%1cr"'):
             raise AssertionError("the tooltip must report the balance the panel can surrender")

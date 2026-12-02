@@ -549,7 +549,7 @@ class AiInsightsSettingsTests(unittest.TestCase):
         # Pin the production wiring this harness mirrors: the button disables
         # through the sticky flag the moment Clear is pressed.
         self.assertIn("enabled: page.cacheStored && !page.cacheCleared", source)
-        self.assertIn('Plasmoid.configuration.aiInsightsCache = ""', source)
+        self.assertIn('page.runtimeConfig.aiInsightsCache = ""', source)
         self.assertIn("page.cacheCleared = true", source)
         # An absent handler leaves the harness without one, so the behavior,
         # not the handler's existence, decides the result.

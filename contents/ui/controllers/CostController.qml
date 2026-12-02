@@ -185,7 +185,7 @@ Item {
             switch (result.outcome) {
             case "success":
             case "partial":
-                var previous = snapshotContext === run.commandSource ? snapshot : ({});
+                const previous = snapshotContext === run.commandSource ? snapshot : ({});
                 snapshot = Normalizer.mergeCostSnapshotsAfterPartialFailure(previous, result.costs, result.failedProviders);
                 if (!isCurrent(run)) return;
                 snapshotContext = run.commandSource;
@@ -193,7 +193,7 @@ Item {
                 setScanWarning(result.outcome === "success" ? "" : (result.message.length > 0 ? result.message : i18n("Some cost data could not be refreshed.")));
                 break;
             case "commandFailed":
-                var commandError = result.message || i18n("codexbar command failed.");
+                let commandError = result.message || i18n("codexbar command failed.");
                 if (result.argumentsRejected && run.historyPeriod.length > 0) {
                     commandError = i18n("Month to date and All history need codexbar 0.67.0 or later.");
                 }

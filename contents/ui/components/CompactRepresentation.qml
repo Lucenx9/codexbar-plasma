@@ -205,10 +205,10 @@ Item {
         var extent = panelPadding + meterGroupExtent(count, verticalPanel ? meterHeight : meterWidth)
             + (needsStatusSlot(count) ? statusSlotExtent : 0)
         if (!verticalPanel && fullText.length > 0) {
-            var selectedHasMeter = selectedProvider && meterCandidates.some(function(provider) {
+            const selectedHasMeter = selectedProvider && meterCandidates.some(function(provider) {
                 return provider.provider === selectedProvider.provider
             })
-            var inlineText = groupPrimaryText && selectedHasMeter
+            const inlineText = groupPrimaryText && selectedHasMeter
             extent += inlineText ? meterSpacing + compositionWidth(0)
                 : Kirigami.Units.smallSpacing + Math.max(Kirigami.Units.gridUnit * 2, compositionWidth(0))
                     + (count > 1 || !selectedHasMeter ? meterIconSize + Kirigami.Units.smallSpacing : 0)
