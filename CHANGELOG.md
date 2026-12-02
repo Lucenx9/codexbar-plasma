@@ -12,6 +12,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Changed
 
+- Remove the **About these costs** notice from provider tabs and Usage & Spend.
+  Amounts still show pricing qualifiers, and incomplete totals keep their warning.
 - Give the Usage & Spend daily history chart a taller plot, five value
   gridlines, a middle date, provider areas that fade toward zero, and a
   separated total in the hover preview.

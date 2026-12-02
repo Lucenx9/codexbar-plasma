@@ -574,11 +574,11 @@ A retained warning remains until a successful scan.
 Selecting a day survives a refresh while that date remains available; changing
 metric or range clears it.
 
-**About these costs** expands pricing provenance, exclusions, and range
-completeness below totals. Qualifiers such as **estimated**, **partial**, and
-**approximate** remain beside amounts. Excluded incomplete requests qualify
-token totals independently of pricing. The daily chart marks the affected
-provider's cost and tokens as partial. Daily and model details show the counts.
+Amounts can be labeled **estimated**, **partial**, or **approximate**. When data
+is missing, expand **Partial data** below the totals to see the reason. Excluded
+incomplete requests qualify token totals independently of pricing. The daily chart marks the
+affected provider's cost and tokens as partial. Daily and model details show
+the counts.
 Dismissing a notice suppresses that meaning across refreshes and reopenings;
 a materially different warning appears again. Switching tabs alone does not
 dismiss it.

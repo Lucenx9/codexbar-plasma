@@ -12,9 +12,9 @@ PlainNote {
     property var noticeState: ({ key: "", dismissed: false, shouldShow: false })
 
     visible: false
-    heading: summary && (summary.valueMode === "partial" || summary.hasIncompleteHistory)
-        ? i18n("Partial data") : i18n("About these costs")
-    plainText: summaryText()
+    heading: i18n("Partial data")
+    plainText: summary && (summary.valueMode === "partial" || summary.hasIncompleteHistory)
+        ? summaryText() : ""
     type: summary && summary.level === "warning"
         ? Kirigami.MessageType.Warning
         : Kirigami.MessageType.Information

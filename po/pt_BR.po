@@ -4510,10 +4510,6 @@ msgstr[0] "É mostrado %1 dia, o mais recente. O gráfico abrange todo o períod
 msgstr[1] "Os %1 dias mais recentes são mostrados. O gráfico abrange todo o período."
 
 #: contents/ui/components/CostTrustNotice.qml
-msgid "About these costs"
-msgstr "Sobre estes custos"
-
-#: contents/ui/components/CostTrustNotice.qml
 msgid "Partial data"
 msgstr "Dados parciais"
 

@@ -539,10 +539,6 @@ msgid "Estimated from local Claude logs."
 msgstr ""
 
 #: contents/ui/components/CostTrustNotice.qml
-msgid "About these costs"
-msgstr ""
-
-#: contents/ui/components/CostTrustNotice.qml
 msgid "Partial data"
 msgstr ""
 
