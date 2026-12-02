@@ -58,7 +58,7 @@ TestCase {
                     noticeScope: "spend"
                     stateOwner: owner
                     presentationVisible: view.visible
-                    summary: ({ sourceKind: "listPrice" })
+                    summary: ({ valueMode: "partial", hasUnpriced: true })
                 }
             }
         }
@@ -71,7 +71,7 @@ TestCase {
             noticeScope: "spend"
             stateOwner: owner
             presentationVisible: true
-            summary: ({ sourceKind: "listPrice" })
+            summary: ({ valueMode: "partial", hasUnpriced: true })
         }
     }
 
@@ -108,7 +108,7 @@ TestCase {
         wait(0)
         verify(!recreated.visible)
         // A different meaning still revives the notice after an explicit dismissal.
-        recreated.summary = { sourceKind: "unknown" }
+        recreated.summary = { valueMode: "partial", hasUnmetered: true }
         tryVerify(function() { return recreated.visible })
     }
 
@@ -141,12 +141,12 @@ TestCase {
             mouseClick(details)
         }
         verify(label.visible)
-        compare(label.text, "The total is estimated from public list prices.")
+        compare(label.text, "The cost total is incomplete. Some usage has no price.")
 
-        notice.summary = { sourceKind: "listPrice" }
+        notice.summary = { valueMode: "partial", hasUnpriced: true }
         wait(0)
         verify(label.visible)
-        notice.summary = { sourceKind: "unknown" }
+        notice.summary = { valueMode: "partial", hasUnmetered: true }
         tryVerify(function() { return !label.visible })
         compare(owner.dismissals, [])
     }
@@ -202,19 +202,29 @@ TestCase {
         verify(waitForPolish(mixed))
         compare(mixed.type, Kirigami.MessageType.Warning)
         compare(findChild(mixed, "plainNoteDetailsButton").plainText, "Partial data")
+    }
 
-        var estimated = createTemporaryObject(noticeComponent, this, {
-            noticeScope: "spend-estimated",
-            summary: {sourceKind: "listPrice"}
+    function test_pricingAloneHasNoDisclosure_data() {
+        return ["unknown", "listPrice", "vendor", "mixed"].map(function(source) {
+            return { tag: source, source: source }
         })
-        tryVerify(function() { return estimated.visible })
-        verify(waitForPolish(estimated))
-        compare(findChild(estimated, "plainNoteDetailsButton").plainText, "About these costs")
+    }
+
+    function test_pricingAloneHasNoDisclosure(data) {
+        var notice = createTemporaryObject(noticeComponent, this)
+        tryVerify(function() { return notice.visible })
+        notice.summary = CostTrust.costTrustSummary([{
+            totals: {cost: 3.31, currency: "USD"},
+            trust: {sourceKind: data.source, coverage: {priced: 1, estimated: 1, unpriced: 0, unmetered: 0}}
+        }])
+        tryVerify(function() { return !notice.visible })
+        compare(notice.plainText, "")
+        compare(owner.dismissals, [])
     }
 
     function test_enlargedTranslatedDisclosureFitsNarrowWidth() {
         var notice = createTemporaryObject(noticeComponent, this, {
-            width: 240, heading: "Informationen zu diesen Kosten"
+            width: 240, heading: "Unvollständige Daten"
         })
         tryVerify(function() { return notice.visible })
         verify(waitForPolish(notice))
@@ -229,7 +239,7 @@ TestCase {
         verify(waitForPolish(notice))
         verify(findChild(notice, "plainNoteLabel").visible)
         verify(details.mapToItem(notice, details.width, 0).x <= notice.width)
-        compare(details.Accessible.name, "Informationen zu diesen Kosten")
+        compare(details.Accessible.name, "Unvollständige Daten")
     }
 
     function test_hidingAncestorsPreservesTheNotice_data() {
