@@ -574,9 +574,9 @@ A retained warning remains until a successful scan.
 Selecting a day survives a refresh while that date remains available; changing
 metric or range clears it.
 
-**Estimated** and **approximate** appear beside amounts. When data is missing,
-expand **Partial data** below the totals to see the reason. Excluded incomplete
-requests qualify token totals independently of pricing. The daily chart marks the
+Amounts can be labeled **estimated**, **partial**, or **approximate**. When data
+is missing, expand **Partial data** below the totals to see the reason. Excluded
+incomplete requests qualify token totals independently of pricing. The daily chart marks the
 affected provider's cost and tokens as partial. Daily and model details show
 the counts.
 Dismissing a notice suppresses that meaning across refreshes and reopenings;
