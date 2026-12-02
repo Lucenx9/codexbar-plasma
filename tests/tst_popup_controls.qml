@@ -1002,7 +1002,7 @@ TestCase {
         applet.accountNotice = "none";
         tryCompare(panel, "visible", true);
         compare(message.visible, true);
-        verify(message.text.indexOf("No named accounts") === 0);
+        verify(message.text.indexOf("CodexBar has no named accounts configured for this provider.") === 0);
         compare(reload.enabled, true);
         // A still-selected account is not the default account.
         applet.selectedAccountKey = "work";

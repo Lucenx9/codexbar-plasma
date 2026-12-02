@@ -104,7 +104,7 @@ TestCase {
         verify(window.text.indexOf("2026-11-08 22:40:00") >= 0);
         verify(visibleText(section, "Sources requested: this computer + SSH"));
         verify(visibleText(section, "Separate from spend totals."));
-        verify(visibleText(section, "Check SSH and use the same supported codexbar version on both computers."));
+        verify(visibleText(section, "Check the SSH connection. Use the same supported codexbar version on both computers."));
         verify(button.Accessible.checked);
         button.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);

@@ -144,11 +144,11 @@ msgstr "O modelo se recusou a responder."
 
 #: contents/ui/components/AiInsightsMessages.qml
 msgid ""
-"The model ran out of room for its answer, often while reasoning. Try a model "
-"without reasoning."
+"The model reached the maximum response length. Reasoning often uses some of "
+"the available space. Try a model without reasoning."
 msgstr ""
-"O modelo ficou sem espaço para a resposta, muitas vezes enquanto "
-"raciocinava. Tente um modelo sem raciocínio."
+"O modelo atingiu o tamanho máximo da resposta. O raciocínio costuma ocupar "
+"parte do espaço disponível. Experimente um modelo sem raciocínio."
 
 #: contents/ui/components/AiInsightsMessages.qml
 msgid "The model returned an answer in an unexpected format."
@@ -198,48 +198,54 @@ msgid "The local history scan is incomplete."
 msgstr "A verificação do histórico local está incompleta."
 
 #: contents/ui/components/CostTrustNotice.qml
-msgid "The cost total is incomplete. Some usage has no price or metering."
+msgid ""
+"The cost total is incomplete. Some usage has no price. Some usage has no "
+"cost measurement."
 msgstr ""
-"O custo total está incompleto. Parte do uso não tem preço ou não é medida."
+"O custo total está incompleto. Parte do uso não tem preço. Parte do uso não "
+"tem um custo medido."
 
 #: contents/ui/components/CostTrustNotice.qml
 msgid "The cost total is incomplete. Some usage has no price."
 msgstr "O custo total está incompleto. Parte do uso não tem preço."
 
 #: contents/ui/components/CostTrustNotice.qml
-msgid "The cost total is incomplete. Some usage is unmetered."
-msgstr "O custo total está incompleto. Parte do uso não é medida."
+msgid "The cost total is incomplete. Some usage has no cost measurement."
+msgstr "O custo total está incompleto. Parte do uso não tem um custo medido."
 
 #: contents/ui/components/CostTrustNotice.qml
-msgid "Some costs are estimated."
-msgstr "Alguns custos são estimados."
+msgid "Some costs are estimates."
+msgstr "Alguns custos são estimativas."
 
 #: contents/ui/components/CostTrustNotice.qml
 msgid ""
-"%1 request in the selected range lacked final usage, so it is excluded from "
-"the displayed totals."
+"The totals exclude %1 request from this range because it has no final usage "
+"data."
 msgid_plural ""
-"%1 requests in the selected range lacked final usage, so they are excluded "
-"from the displayed totals."
+"The totals exclude %1 requests from this range because they have no final "
+"usage data."
 msgstr[0] ""
-"%1 solicitação no intervalo selecionado não tem uso final, portanto está "
-"excluída dos totais exibidos."
+"Os totais excluem %1 requisição deste intervalo porque faltam os dados "
+"finais de uso."
 msgstr[1] ""
-"%1 solicitações no intervalo selecionado não têm uso final, portanto estão "
-"excluídas dos totais exibidos."
+"Os totais excluem %1 requisições deste intervalo porque faltam os dados "
+"finais de uso."
 
 #: contents/ui/components/CostTrustNotice.qml
-msgid "The total is estimated from public list prices."
-msgstr "O total é estimado com base em preços de tabela públicos."
+msgid "The total uses estimates from public list prices."
+msgstr "O total usa estimativas com base nos preços públicos de tabela."
 
 #: contents/ui/components/CostTrustNotice.qml
-msgid "The total uses costs metered by providers."
-msgstr "O total usa os custos medidos pelos provedores."
+msgid "The total uses cost measurements from providers."
+msgstr "O total usa os custos que os provedores medem."
 
 #: contents/ui/components/CostTrustNotice.qml
-msgid "The total combines metered costs and public list-price estimates."
+msgid ""
+"The total combines cost measurements from providers with estimates from "
+"public list prices."
 msgstr ""
-"O total combina custos medidos e estimativas de preços de tabela públicos."
+"O total combina os custos que os provedores medem com estimativas baseadas "
+"nos preços públicos de tabela."
 
 #: contents/ui/components/CostTrustNotice.qml
 msgid "Could not verify the source of the cost total."
@@ -318,21 +324,21 @@ msgstr "Instalar e usar a CLI"
 
 #: contents/ui/components/FullRepresentation.qml
 msgid ""
-"Could not run '%1'. Install the CLI for this widget, or set its path in "
-"Settings > Diagnostics."
+"The widget cannot run '%1'. To install the CLI for this widget, choose '%2'. "
+"To use an existing CLI, set its path in Settings > Diagnostics."
 msgstr ""
-"Não foi possível executar '%1'. Instale a CLI para este widget ou informe o "
-"caminho em Configurações > Diagnóstico."
+"O widget não consegue executar “%1”. Para instalar a CLI para este widget, "
+"escolha “%2”. Para usar uma CLI já instalada, indique o caminho em "
+"Configurações > Diagnóstico."
 
 #: contents/ui/components/FullRepresentation.qml
 msgid "No provider data"
 msgstr "Sem dados dos provedores"
 
 #: contents/ui/components/FullRepresentation.qml
-msgid "Open Providers in widget settings to enable or set up a provider."
+msgid "Open Providers in widget settings. Enable a provider or configure one."
 msgstr ""
-"Abra Provedores nas configurações do widget para ativar ou configurar um "
-"provedor."
+"Abra Provedores nas configurações do widget. Ative ou configure um provedor."
 
 #: contents/ui/components/FullRepresentation.qml
 #: contents/ui/components/ProviderHeader.qml contents/ui/configGeneral.qml
@@ -586,10 +592,12 @@ msgid "Projects"
 msgstr "Projetos"
 
 #: contents/ui/components/ProjectCostSection.qml
-msgid "API-rate estimates for the selected range, not billed amounts."
+msgid ""
+"The CodexBar CLI estimates costs for this range from API prices. Actual "
+"charges can differ."
 msgstr ""
-"Estimativas com base nas tarifas da API para o intervalo selecionado, não "
-"valores faturados."
+"A CLI do CodexBar estima os custos deste intervalo com base nos preços da "
+"API. Os valores cobrados podem ser diferentes."
 
 #: contents/ui/components/ProjectCostSection.qml
 msgid "Local token usage for the selected range."
@@ -597,11 +605,11 @@ msgstr "Uso local de tokens no intervalo selecionado."
 
 #: contents/ui/components/ProjectCostSection.qml
 msgid ""
-"Some projects are omitted from this list. Provider totals include the full "
-"reported range."
+"This list omits some projects. Provider totals cover the full range in the "
+"reported data."
 msgstr ""
-"Alguns projetos foram omitidos desta lista. Os totais dos provedores incluem "
-"todo o intervalo informado."
+"Esta lista omite alguns projetos. Os totais dos provedores abrangem todo o "
+"intervalo dos dados informados."
 
 #: contents/ui/components/ProviderAccountsPanel.qml
 msgid "Accounts"
@@ -616,12 +624,20 @@ msgid "Reload accounts"
 msgstr "Recarregar contas"
 
 #: contents/ui/components/ProviderAccountsPanel.qml
-msgid "CodexBar cannot switch accounts for this provider. Its default account is used."
-msgstr "O CodexBar não pode trocar de conta para este provedor. É usada a conta padrão dele."
+msgid ""
+"CodexBar cannot switch accounts for this provider. It uses the provider's "
+"default account."
+msgstr ""
+"O CodexBar não pode trocar de conta para este provedor. Usa a conta padrão "
+"do provedor."
 
 #: contents/ui/components/ProviderAccountsPanel.qml
-msgid "No named accounts are configured. The provider's default account is used."
-msgstr "Nenhuma conta nomeada está configurada. É usada a conta padrão do provedor."
+msgid ""
+"CodexBar has no named accounts configured for this provider. It uses the "
+"default account."
+msgstr ""
+"O CodexBar não tem contas com nome configuradas para este provedor. Usa a "
+"conta padrão."
 
 #: contents/ui/components/ProviderConfigRow.qml
 msgid "%1 - CodexBar default"
@@ -635,8 +651,8 @@ msgstr "Ativar %1"
 #: contents/ui/components/ProviderCostSection.qml
 msgid "%1 incomplete request excluded"
 msgid_plural "%1 incomplete requests excluded"
-msgstr[0] "%1 solicitação incompleta excluída"
-msgstr[1] "%1 solicitações incompletas excluídas"
+msgstr[0] "%1 requisição incompleta excluída"
+msgstr[1] "%1 requisições incompletas excluídas"
 
 #: contents/ui/components/AnalysisSummary.qml
 #: contents/ui/components/CostMetricToggle.qml
@@ -723,11 +739,11 @@ msgstr "Semanas de cota"
 
 #: contents/ui/components/ProviderCostSection.qml
 msgid ""
-"The history is kept per day, so a day containing a reset counts toward one "
+"The history groups usage by day. The widget counts a reset day in one quota "
 "week only."
 msgstr ""
-"O histórico é diário, então um dia que contém uma redefinição conta para "
-"apenas uma semana."
+"O histórico agrupa o uso por dia. O widget conta o dia da redefinição em uma"
+" única semana de cota."
 
 #: contents/ui/components/ProviderCostSection.qml
 msgid "Cost history"
@@ -3066,7 +3082,7 @@ msgstr "Atualizado às %1"
 
 #: contents/ui/main.qml scripts/smoke/Capture.qml
 msgid "Showing last known usage"
-msgstr "Exibindo os últimos dados válidos"
+msgstr "Últimos dados de uso disponíveis"
 
 #: contents/ui/main.qml
 msgid "Cached usage has expired. Refresh to try again."
@@ -3074,11 +3090,11 @@ msgstr "Os dados de uso em cache expiraram. Atualize para tentar novamente."
 
 #: contents/ui/main.qml
 msgid "Last known usage, just now"
-msgstr "Último dado válido, agora mesmo"
+msgstr "Últimos dados de uso: agora mesmo"
 
 #: contents/ui/main.qml
 msgid "Last known usage, %1 ago"
-msgstr "Último dado válido, há %1"
+msgstr "Últimos dados de uso: há %1"
 
 #: contents/ui/components/SessionLabels.qml
 msgid "Session %1"
@@ -3377,35 +3393,37 @@ msgid "Maint."
 msgstr "Manut."
 
 #: contents/ui/components/UsageWindowText.qml
-msgid "On pace"
-msgstr "No ritmo previsto"
+msgid "Usage is close to expected"
+msgstr "Uso próximo do previsto"
+
+#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
+msgid "%1 percentage point above expected"
+msgid_plural "%1 percentage points above expected"
+msgstr[0] "%1 ponto percentual acima do previsto"
+msgstr[1] "%1 pontos percentuais acima do previsto"
+
+#: contents/ui/components/UsageWindowText.qml
+msgid "%1 percentage point below expected"
+msgid_plural "%1 percentage points below expected"
+msgstr[0] "%1 ponto percentual abaixo do previsto"
+msgstr[1] "%1 pontos percentuais abaixo do previsto"
 
 #: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
 #, kde-format
-msgid "%1% in deficit"
-msgstr "%1% acima do previsto"
+msgid "Expected usage so far: %1%"
+msgstr "Uso previsto até agora: %1%"
 
 #: contents/ui/components/UsageWindowText.qml
-#, kde-format
-msgid "%1% in reserve"
-msgstr "%1% de reserva"
+msgid "The quota should last until reset"
+msgstr "A cota deve durar até a redefinição"
+
+#: contents/ui/components/UsageWindowText.qml
+msgid "Usage may reach the limit now"
+msgstr "O uso pode atingir o limite agora"
 
 #: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
-#, kde-format
-msgid "Expected %1% used"
-msgstr "Uso previsto: %1%"
-
-#: contents/ui/components/UsageWindowText.qml
-msgid "Lasts until reset"
-msgstr "Suficiente até a redefinição"
-
-#: contents/ui/components/UsageWindowText.qml
-msgid "Runs out now"
-msgstr "Esgotamento previsto agora"
-
-#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
-msgid "Runs out in %1"
-msgstr "Esgotamento previsto em %1"
+msgid "Usage may reach the limit in %1"
+msgstr "O uso pode atingir o limite em %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 status issue"
@@ -3691,12 +3709,15 @@ msgid "%1 (confidence unknown)"
 msgstr "%1 (confiabilidade desconhecida)"
 
 #: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
-msgid "Estimated usage; not a measured account quota."
-msgstr "Uso estimado; não é uma cota medida da conta."
+msgid ""
+"This value is a usage estimate. It does not show a measured account quota."
+msgstr ""
+"Este valor é uma estimativa de uso. Ele não indica uma medição da cota da "
+"conta."
 
 #: contents/ui/components/UsageWindowText.qml
-msgid "Usage confidence is unknown; account quota is unverified."
-msgstr "A confiabilidade do uso é desconhecida; a cota da conta não foi verificada."
+msgid "The widget cannot verify this usage or the account quota."
+msgstr "O widget não pode verificar este uso nem a cota da conta."
 
 #: contents/ui/main.qml
 msgid "Plan renews on %1"
@@ -3772,13 +3793,18 @@ msgstr "Não foi possível iniciar a coleta dos tokens identificados. Verifique 
 msgid ""
 "No selected source supplied identified Codex data. Check local history and "
 "SSH setup."
-msgstr "Nenhuma fonte selecionada forneceu dados identificados do Codex. Verifique o histórico local e a configuração SSH."
+msgstr ""
+"Nenhuma origem selecionada forneceu dados identificados do Codex. Verifique "
+"o histórico local e a configuração do SSH."
 
 #: contents/ui/components/IdentifiedTokensSection.qml
 msgid ""
 "Could not load identified Codex data. Check local history and use compatible "
 "codexbar versions on each selected source."
-msgstr "Não foi possível carregar os dados identificados do Codex. Verifique o histórico local e use versões compatíveis do codexbar em cada fonte selecionada."
+msgstr ""
+"Não foi possível carregar os dados identificados do Codex. Verifique o "
+"histórico local. Use uma versão compatível do codexbar em cada origem "
+"selecionada."
 
 #: contents/ui/components/IdentifiedTokensSection.qml
 msgid "Identified Codex tokens"
@@ -3798,19 +3824,19 @@ msgstr "Intervalo UTC: de %1 a %2"
 
 #: contents/ui/components/IdentifiedTokensSection.qml
 msgid "Source requested: this computer"
-msgstr "Fonte solicitada: este computador"
+msgstr "Origem solicitada: este computador"
 
 #: contents/ui/components/IdentifiedTokensSection.qml
 msgid "Sources requested: this computer + SSH"
-msgstr "Fontes solicitadas: este computador + SSH"
+msgstr "Origens solicitadas: este computador e SSH"
 
 #: contents/ui/components/IdentifiedTokensSection.qml scripts/smoke/Capture.qml
 msgid "Some requests could not be included. This subtotal is partial."
-msgstr "Algumas solicitações não puderam ser incluídas. Este subtotal é parcial."
+msgstr "O subtotal é parcial porque não inclui todas as requisições."
 
 #: contents/ui/components/IdentifiedTokensSection.qml
-msgid "Conflicts: %1; excluded: %2"
-msgstr "Conflitos: %1; excluídas: %2"
+msgid "Conflicts: %1. Exclusions: %2."
+msgstr "Conflitos: %1. Exclusões: %2."
 
 #: contents/ui/configGeneral.qml
 msgid "Show identified Codex token subtotal"
@@ -3834,9 +3860,12 @@ msgstr "Digite um alias SSH ou usuário@host sem espaços nem opções de comand
 
 #: contents/ui/configGeneral.qml
 msgid ""
-"SSH runs only with the separate local + SSH button. Configure authentication "
-"and trusted host keys beforehand; no SSH prompts are shown."
-msgstr "SSH só é executado pelo botão separado local + SSH. Configure antes a autenticação e as chaves de host confiáveis; nenhum prompt SSH é exibido."
+"The widget uses SSH only when you choose '%1' in the popup. Configure "
+"authentication and trusted host keys first. The widget shows no SSH prompts."
+msgstr ""
+"O widget usa SSH apenas ao escolher “%1” na janela pop-up. Configure "
+"primeiro a autenticação e as chaves de host confiáveis. O widget não exibe "
+"prompts de SSH."
 
 #: contents/ui/config/ProviderDescriptorField.qml
 msgid "Set %1"
@@ -3890,9 +3919,12 @@ msgstr "Crítico a partir de %1%"
 
 #: contents/ui/components/IdentifiedTokensSection.qml scripts/smoke/Capture.qml
 msgid ""
-"Unsupported identified-token schema. Use compatible codexbar versions on "
-"each selected source; this widget supports schemas 1 and 2."
-msgstr "Esquema de tokens identificados não suportado. Use versões compatíveis do codexbar em cada fonte selecionada; este widget suporta os esquemas 1 e 2."
+"The identified-token schema is incompatible. The widget supports schemas 1 "
+"and 2. Use a compatible codexbar version on each selected source."
+msgstr ""
+"O esquema de tokens identificados é incompatível. O widget aceita os "
+"esquemas 1 e 2. Use uma versão compatível do codexbar em cada origem "
+"selecionada."
 
 #: contents/ui/components/IdentifiedTokensSection.qml
 msgid "API-price estimate unavailable: %1 without a price."
@@ -4205,8 +4237,11 @@ msgid "%1 %2"
 msgstr "%1 %2"
 
 #: contents/ui/components/IdentifiedTokensSection.qml scripts/smoke/Capture.qml
-msgid "Identified requests only, not the whole account."
-msgstr "Apenas solicitações identificadas, não a conta inteira."
+msgid ""
+"This subtotal includes only the identified requests in the available history."
+msgstr ""
+"O subtotal inclui apenas as requisições identificadas no histórico "
+"disponível."
 
 #: contents/ui/components/IdentifiedTokensSection.qml scripts/smoke/Capture.qml
 msgid "API-price estimate: %1."
@@ -4222,8 +4257,11 @@ msgstr "Separada dos totais de gastos."
 
 #: contents/ui/components/IdentifiedTokensSection.qml scripts/smoke/Capture.qml
 msgid ""
-"Check SSH and use the same supported codexbar version on both computers."
-msgstr "Verifique o SSH e use a mesma versão compatível do codexbar nos dois computadores."
+"Check the SSH connection. Use the same supported codexbar version on both "
+"computers."
+msgstr ""
+"Verifique a conexão SSH. Use a mesma versão compatível do codexbar nos dois "
+"computadores."
 
 #: contents/ui/components/IdentifiedTokensSection.qml scripts/smoke/Capture.qml
 msgid "Local data unavailable. Showing SSH data only."
@@ -4234,12 +4272,13 @@ msgid "SSH unavailable. Showing local data only."
 msgstr "SSH indisponível. Exibindo apenas os dados locais."
 
 #: contents/ui/components/IdentifiedTokensSection.qml
-msgid "Load local"
-msgstr "Carregar local"
+msgid "Load local data"
+msgstr "Carregar dados locais"
 
 #: contents/ui/components/IdentifiedTokensSection.qml
-msgid "Load local + SSH"
-msgstr "Carregar local + SSH"
+#: contents/ui/configGeneral.qml
+msgid "Load local and SSH data"
+msgstr "Carregar dados locais e via SSH"
 
 #: contents/ui/components/IdentifiedTokensSection.qml scripts/smoke/Capture.qml
 msgid "%1 UTC day"
@@ -4330,8 +4369,8 @@ msgid "What changed this week?"
 msgstr "O que mudou nesta semana?"
 
 #: contents/ui/components/AnalysisAssistant.qml
-msgid "How much headroom remains?"
-msgstr "Quanto ainda está disponível?"
+msgid "How much quota remains?"
+msgstr "Quanto resta da cota?"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid "What should I investigate?"
@@ -4339,11 +4378,14 @@ msgstr "O que devo investigar?"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid ""
-"All providers: current quotas and the last 7 complete days versus the "
-"previous 7. Independent of the chart filters."
+"AI Insights uses available current quotas across providers. When enough "
+"history is available, it compares spend and token usage for the last 7 "
+"complete days with the previous 7. Chart filters do not affect the analysis."
 msgstr ""
-"Todos os provedores: cotas atuais e últimos 7 dias completos em comparação "
-"com os 7 anteriores. Independente dos filtros do gráfico."
+"O recurso Insights de IA usa as cotas atuais disponíveis de todos os "
+"provedores. Se houver histórico suficiente, compara os gastos e o uso de "
+"tokens dos últimos 7 dias completos com os 7 anteriores. Os filtros do "
+"gráfico não afetam a análise."
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid "Analysis question"
@@ -4351,11 +4393,13 @@ msgstr "Pergunta de análise"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid ""
-"Answers use data from generation time. Account names, projects, paths and "
-"prompts are never sent."
+"Each answer uses the data that the widget captures when it starts to prepare "
+"the request. The widget never sends account names, projects, paths, or "
+"session prompts."
 msgstr ""
-"As respostas usam os dados do momento da geração. Nomes de contas, projetos, "
-"caminhos e prompts nunca são enviados."
+"Cada resposta usa os dados que o widget captura quando começa a preparar a "
+"solicitação. O widget nunca envia nomes de contas, projetos, caminhos nem "
+"prompts das sessões."
 
 #: contents/ui/components/AnalysisSummary.qml
 msgid "%1×"
@@ -4374,12 +4418,12 @@ msgid "Local history and optional AI analysis"
 msgstr "Histórico local e análise de IA opcional"
 
 #: contents/ui/components/SpendView.qml
-msgid "Compact analysis"
-msgstr "Reduzir análise"
+msgid "Use compact view"
+msgstr "Usar visualização compacta"
 
 #: contents/ui/components/SpendView.qml
-msgid "Expand analysis"
-msgstr "Expandir análise"
+msgid "Use wide view"
+msgstr "Usar visualização ampla"
 
 #: contents/ui/components/SpendView.qml
 msgid "Provider filter"
@@ -4456,8 +4500,10 @@ msgstr ""
 #~ msgstr "Sobre esta análise"
 
 #: contents/ui/components/AnalysisSummary.qml
-msgid "Requires 14 complete days and a refresh today. Today is excluded."
-msgstr "Requer 14 dias completos e uma atualização de hoje. O dia de hoje é excluído."
+msgid "The comparison needs a refresh today and 14 complete days before today."
+msgstr ""
+"A comparação exige uma atualização hoje e os 14 dias completos anteriores a "
+"hoje."
 
 #: contents/ui/components/SpendView.qml
 msgid "No history for this provider"
@@ -4472,8 +4518,12 @@ msgid "Show all providers"
 msgstr "Mostrar todos os provedores"
 
 #: contents/ui/components/SpendView.qml
-msgid "Arrow keys inspect days. Enter selects a day; Escape clears the selection."
-msgstr "Use as setas para consultar os dias, Enter para selecionar um dia e Esc para limpar a seleção."
+msgid ""
+"Use the arrow keys to inspect days. Press Enter to select a day. Press "
+"Escape to clear the selection."
+msgstr ""
+"Use as teclas de seta para consultar os dias. Pressione Enter para "
+"selecionar um dia. Pressione Esc para limpar a seleção."
 
 #: contents/ui/components/AnalysisModels.qml
 msgid "Show more models"

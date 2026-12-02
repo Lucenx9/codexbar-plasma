@@ -36,9 +36,9 @@ QtObject {
         if (!row || !row.hasPercent) return "";
         switch (Normalizer.usageConfidence(row.dataConfidence)) {
         case "estimated":
-            return i18n("Estimated usage; not a measured account quota.");
+            return i18n("This value is a usage estimate. It does not show a measured account quota.");
         case "unknown":
-            return i18n("Usage confidence is unknown; account quota is unverified.");
+            return i18n("The widget cannot verify this usage or the account quota.");
         default:
             return "";
         }
@@ -79,22 +79,22 @@ QtObject {
             var part = parts[i];
             switch (part.kind) {
             case "onTrack":
-                labels.push(i18n("On pace"));
+                labels.push(i18n("Usage is close to expected"));
                 break;
             case "deficit":
-                labels.push(i18n("%1% in deficit", part.percent));
+                labels.push(i18np("%1 percentage point above expected", "%1 percentage points above expected", part.percent));
                 break;
             case "reserve":
-                labels.push(i18n("%1% in reserve", part.percent));
+                labels.push(i18np("%1 percentage point below expected", "%1 percentage points below expected", part.percent));
                 break;
             case "expected":
-                labels.push(i18n("Expected %1% used", part.percent));
+                labels.push(i18n("Expected usage so far: %1%", part.percent));
                 break;
             case "lasts":
-                labels.push(i18n("Lasts until reset"));
+                labels.push(i18n("The quota should last until reset"));
                 break;
             case "runsOut":
-                labels.push(part.seconds === 0 ? i18n("Runs out now") : i18n("Runs out in %1", root.paceEtaText(part.seconds)));
+                labels.push(part.seconds === 0 ? i18n("Usage may reach the limit now") : i18n("Usage may reach the limit in %1", root.paceEtaText(part.seconds)));
                 break;
             case "fallback":
                 labels.push(part.text);

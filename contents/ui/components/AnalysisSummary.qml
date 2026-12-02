@@ -32,7 +32,7 @@ GridLayout {
     rowSpacing: Kirigami.Units.smallSpacing
     visible: totals !== null
 
-    readonly property string comparisonHelp: i18n("Requires 14 complete days and a refresh today. Today is excluded.")
+    readonly property string comparisonHelp: i18n("The comparison needs a refresh today and 14 complete days before today.")
     readonly property var metrics: [
         {label: CostCurrency.spendHasMixedCostCurrencies(costs)
             ? i18n("Cost (%1 subtotal)", summary.totals ? summary.totals.currency : "") : i18n("Cost"),

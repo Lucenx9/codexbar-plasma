@@ -237,7 +237,7 @@ ColumnLayout {
             visible: view.applet.costUsageEnabled !== false
             objectName: "analysisExpandButton"
             icon.name: view.expandedView ? "view-restore" : "view-fullscreen"
-            Accessible.name: view.expandedView ? i18n("Compact analysis") : i18n("Expand analysis")
+            Accessible.name: view.expandedView ? i18n("Use compact view") : i18n("Use wide view")
             onClicked: view.expandedView = !view.expandedView
             PlainToolTip { visible: expandButton.hovered || expandButton.visualFocus; plainText: expandButton.Accessible.name }
         }
@@ -1020,7 +1020,7 @@ ColumnLayout {
                             Accessible.role: Accessible.Graphic
                             Accessible.name: readout.length > 0
                                 ? i18n("%1: %2", i18n("Daily activity"), readout) : i18n("Daily activity")
-                            Accessible.description: i18n("Arrow keys inspect days. Enter selects a day; Escape clears the selection.")
+                            Accessible.description: i18n("Use the arrow keys to inspect days. Press Enter to select a day. Press Escape to clear the selection.")
 
                             function selectDay(day, reason) {
                                 var index = CostChart.uniqueCostDayIndex(historyChart.points, day)

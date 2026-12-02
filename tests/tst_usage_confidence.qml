@@ -68,7 +68,7 @@ TestCase {
         compare(text.percentText(row, false), "5% left (estimated)");
         compare(panelText.displayText(row, "percent", "", ""), "95% used (estimated)");
         compare(panelText.displayText(row, "both", "", ""), "95% used (estimated)");
-        compare(text.confidenceText(row), "Estimated usage; not a measured account quota.");
+        compare(text.confidenceText(row), "This value is a usage estimate. It does not show a measured account quota.");
         row.dataConfidence = "unknown";
         compare(text.percentText(row, true), "95% used (confidence unknown)");
         verify(text.confidenceText(row).length > 0);
@@ -135,7 +135,7 @@ TestCase {
         verify(row.paceKnown);
         compare(row.pacePercent, 43);
         compare(row.paceEtaSeconds, 64800);
-        compare(text.paceSummaryPartsText(row.paceParts), "37% in deficit · Expected 43% used · Runs out in 18 hours");
+        compare(text.paceSummaryPartsText(row.paceParts), "37 percentage points above expected · Expected usage so far: 43% · Usage may reach the limit in 18 hours");
         compare(panelText.paceText(row), "43% used, behind pace");
         for (var mode of ["pace", "resetTime", "runOut"])
             compare(PanelDisplay.rowForMode(item.rows, mode), row);

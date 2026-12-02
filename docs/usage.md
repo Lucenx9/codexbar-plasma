@@ -196,8 +196,8 @@ Hidden items summary and keeps the list open.
 
 **Usage & Spend** combines local history across providers. Select a provider,
 **Cost** or **Tokens**, and a range: 7, 30, or 90 days, **Month to date**, or
-**All history**. Currencies stay separate. **Expand analysis** places chart and
-provider totals side by side; **Compact analysis** restores the stacked view.
+**All history**. Currencies stay separate. **Use wide view** places chart and
+provider totals side by side; **Use compact view** restores the stacked view.
 
 Hover or use arrow keys on a chart to inspect a day. Click or use keyboard
 selection on a measured day, including zero, to pin it for provider/model
@@ -475,9 +475,9 @@ ends at load time; **Show details** reveals exact dates and requested sources.
 This window does not follow the cost chart range. Opening the section or
 refreshing ordinary history never starts an identified scan or SSH.
 
-- **Load local** scans only this computer, even when an SSH host is saved.
+- **Load local data** scans only this computer, even when an SSH host is saved.
 - To include another computer, enter one SSH alias or `user@host` in **Optional
-  SSH host**, apply settings, and choose **Load local + SSH**. Configure SSH
+  SSH host**, apply settings, and choose **Load local and SSH data**. Configure SSH
   authentication and trusted host keys externally first. Batch SSH uses strict
   host-key checking; the widget cannot prompt for passwords or accept unknown
   keys. The field accepts a single bounded host, without spaces or command options.
@@ -787,7 +787,7 @@ service, and hides saved answers.
    separately from CodexBar CLI credentials, and never in widget settings.
    **Remove** deletes it; no plain-text fallback exists.
 3. Open **Usage & Spend → AI Insights**, choose **Summarize usage**, **What changed
-   this week?**, **How much headroom remains?**, or **What should I investigate?**,
+   this week?**, **How much quota remains?**, or **What should I investigate?**,
    then **Generate analysis**. A widget fixed to one provider shows the enabled
    assistant on that provider page.
 
