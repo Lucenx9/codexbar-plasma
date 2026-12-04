@@ -324,11 +324,10 @@ msgstr "Instalar e usar a CLI"
 
 #: contents/ui/components/FullRepresentation.qml
 msgid ""
-"The widget cannot run '%1'. To install the CLI for this widget, choose '%2'. "
-"To use an existing CLI, set its path in Settings > Diagnostics."
+"Cannot run '%1'. Install the CLI or set an existing CLI path in Settings > "
+"Diagnostics."
 msgstr ""
-"O widget não consegue executar “%1”. Para instalar a CLI para este widget, "
-"escolha “%2”. Para usar uma CLI já instalada, indique o caminho em "
+"Não é possível executar “%1”. Instale a CLI ou indique o caminho em "
 "Configurações > Diagnóstico."
 
 #: contents/ui/components/FullRepresentation.qml
@@ -3408,22 +3407,22 @@ msgid_plural "%1 percentage points below expected"
 msgstr[0] "%1 ponto percentual abaixo do previsto"
 msgstr[1] "%1 pontos percentuais abaixo do previsto"
 
-#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
+#: contents/ui/components/UsageWindowText.qml
 #, kde-format
-msgid "Expected usage so far: %1%"
-msgstr "Uso previsto até agora: %1%"
+msgid "Expected so far: %1%"
+msgstr "Previsto até agora: %1%"
 
 #: contents/ui/components/UsageWindowText.qml
-msgid "The quota should last until reset"
-msgstr "A cota deve durar até a redefinição"
+msgid "Should last until reset"
+msgstr "Deve durar até a redefinição"
 
 #: contents/ui/components/UsageWindowText.qml
-msgid "Usage may reach the limit now"
-msgstr "O uso pode atingir o limite agora"
+msgid "Limit expected now"
+msgstr "Esgotamento previsto agora"
 
-#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
-msgid "Usage may reach the limit in %1"
-msgstr "O uso pode atingir o limite em %1"
+#: contents/ui/components/UsageWindowText.qml
+msgid "Limit expected in %1"
+msgstr "Esgotamento previsto em %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 status issue"
@@ -4378,14 +4377,13 @@ msgstr "O que devo investigar?"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid ""
-"AI Insights uses available current quotas across providers. When enough "
-"history is available, it compares spend and token usage for the last 7 "
-"complete days with the previous 7. Chart filters do not affect the analysis."
+"Uses current quotas across providers when available. With enough history, "
+"compares spend and tokens for the last 7 full days with the prior 7. Ignores "
+"chart filters."
 msgstr ""
-"O recurso Insights de IA usa as cotas atuais disponíveis de todos os "
-"provedores. Se houver histórico suficiente, compara os gastos e o uso de "
-"tokens dos últimos 7 dias completos com os 7 anteriores. Os filtros do "
-"gráfico não afetam a análise."
+"Insights de IA usa as cotas atuais disponíveis de todos os provedores. Com "
+"histórico suficiente, compara gastos e tokens dos últimos 7 dias completos "
+"com os 7 anteriores. Ignora os filtros do gráfico."
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid "Analysis question"
@@ -4393,13 +4391,11 @@ msgstr "Pergunta de análise"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid ""
-"Each answer uses the data that the widget captures when it starts to prepare "
-"the request. The widget never sends account names, projects, paths, or "
-"session prompts."
+"Answers use data from the start of request preparation. The widget never "
+"sends account names, projects, paths, or session prompts."
 msgstr ""
-"Cada resposta usa os dados que o widget captura quando começa a preparar a "
-"solicitação. O widget nunca envia nomes de contas, projetos, caminhos nem "
-"prompts das sessões."
+"As respostas usam dados do início da preparação da solicitação. O widget "
+"não envia nomes de contas, projetos, caminhos nem prompts das sessões."
 
 #: contents/ui/components/AnalysisSummary.qml
 msgid "%1×"

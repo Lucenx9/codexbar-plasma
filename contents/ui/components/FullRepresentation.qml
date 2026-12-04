@@ -696,8 +696,7 @@ Item {
 
                             Layout.fillWidth: true
                             plainText: i18n("CodexBar CLI not found")
-                            plainExplanation: i18n("The widget cannot run '%1'. To install the CLI for this widget, choose '%2'. To use an existing CLI, set its path in Settings > Diagnostics.",
-                                applet.commandPath, prepareCliAction.text)
+                            plainExplanation: i18n("Cannot run '%1'. Install the CLI or set an existing CLI path in Settings > Diagnostics.", applet.commandPath)
                             icon.name: "download"
                             type: Kirigami.PlaceholderMessage.Type.Actionable
                             helpfulAction: prepareCliAction

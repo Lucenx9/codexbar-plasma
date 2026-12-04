@@ -2665,8 +2665,8 @@ Item {
                 if (applet.selectedProviderID !== "codex")
                     return false;
                 var expectedPace = i18np("%1 percentage point above expected", "%1 percentage points above expected", 13) + " \u00b7 "
-                    + i18n("Expected usage so far: %1%", 30) + " \u00b7 "
-                    + i18n("Usage may reach the limit in %1", expected[2]);
+                    + i18n("Expected so far: %1%", 30) + " \u00b7 "
+                    + i18n("Limit expected in %1", expected[2]);
                 verifyScenario(codex.rows[0].pace === expectedPace, "pace summary did not translate");
                 if (!hasText(applet.fullRepresentationItem, expectedPace))
                     return false;

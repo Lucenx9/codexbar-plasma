@@ -70,8 +70,8 @@ TestCase {
         var before = JSON.stringify(parts);
         compare(subject.paceSummaryPartsText(parts), [
             "Usage is close to expected", "13 percentage points above expected", "3 percentage points below expected",
-            "Expected usage so far: 40%", "The quota should last until reset", "Usage may reach the limit in 1 hour",
-            "Usage may reach the limit now", "Legacy <forecast>"
+            "Expected so far: 40%", "Should last until reset", "Limit expected in 1 hour",
+            "Limit expected now", "Legacy <forecast>"
         ].join(" \u00b7 "));
         compare(JSON.stringify(parts), before);
         compare(subject.paceSummaryPartsText([]), "");

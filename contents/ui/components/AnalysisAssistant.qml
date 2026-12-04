@@ -46,7 +46,7 @@ ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
 
         PlainPlasmaLabel {
-            text: i18n("AI Insights uses available current quotas across providers. When enough history is available, it compares spend and token usage for the last 7 complete days with the previous 7. Chart filters do not affect the analysis.")
+            text: i18n("Uses current quotas across providers when available. With enough history, compares spend and tokens for the last 7 full days with the prior 7. Ignores chart filters.")
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
@@ -130,7 +130,7 @@ ColumnLayout {
         }
         PlainPlasmaLabel {
             visible: applet.aiInsightsEnabled
-            text: i18n("Each answer uses the data that the widget captures when it starts to prepare the request. The widget never sends account names, projects, paths, or session prompts.")
+            text: i18n("Answers use data from the start of request preparation. The widget never sends account names, projects, paths, or session prompts.")
             font: Kirigami.Theme.smallFont
             opacity: applet.secondaryTextOpacity
             Layout.fillWidth: true

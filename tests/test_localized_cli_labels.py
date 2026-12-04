@@ -46,17 +46,17 @@ class LocalizedCliLabelTests(unittest.TestCase):
                              for name, args in signatures.items())
         expected = {
             "en": ["Active", "Idle", "Running", "Working", "Desktop app", "Command line",
-                   "13 percentage points above expected · Expected usage so far: 30% · Usage may reach the limit in 1 hour"],
+                   "13 percentage points above expected · Expected so far: 30% · Limit expected in 1 hour"],
             "it": ["Attiva", "Inattiva", "In esecuzione", "Al lavoro", "Applicazione desktop",
-                   "Riga di comando", "13 punti percentuali sopra il previsto · Utilizzo previsto finora: 30% · L’utilizzo potrebbe raggiungere il limite tra 1 ora"],
+                   "Riga di comando", "13 punti percentuali sopra il previsto · Previsto finora: 30% · Esaurimento previsto tra 1 ora"],
             "fr": ["Active", "Inactive", "En cours", "Au travail", "Application de bureau",
-                   "Ligne de commande", "13 points de pourcentage au-dessus de la prévision · Utilisation prévue à ce stade : 30 % · L’utilisation peut atteindre la limite dans 1 heure"],
+                   "Ligne de commande", "13 points de pourcentage au-dessus de la prévision · Prévu à ce stade : 30 % · Épuisement prévu dans 1 heure"],
             "de": ["Aktiv", "Inaktiv", "Wird ausgeführt", "In Bearbeitung", "Desktop-Anwendung",
-                   "Befehlszeile", "13 Prozentpunkte über dem Soll · Derzeit erwartete Nutzung: 30 % · Die Nutzung könnte das Limit in 1 Stunde erreichen"],
+                   "Befehlszeile", "13 Prozentpunkte über dem Soll · Erwartet bis jetzt: 30 % · Limit in 1 Stunde erwartet"],
             "es": ["Activa", "Inactiva", "En ejecución", "Trabajando", "Aplicación de escritorio",
-                   "Línea de comandos", "13 puntos porcentuales por encima de lo previsto · Uso previsto hasta ahora: 30 % · El uso podría alcanzar el límite en 1 hora"],
+                   "Línea de comandos", "13 puntos porcentuales por encima de lo previsto · Previsto hasta ahora: 30 % · Agotamiento previsto en 1 hora"],
             "pt_BR": ["Ativa", "Inativa", "Em execução", "Trabalhando", "Aplicativo de desktop",
-                      "Linha de comando", "13 pontos percentuais acima do previsto · Uso previsto até agora: 30% · O uso pode atingir o limite em 1 hora"],
+                      "Linha de comando", "13 pontos percentuais acima do previsto · Previsto até agora: 30% · Esgotamento previsto em 1 hora"],
         }
         count_labels = {
             "en": [["token", "tokens"], ["request", "requests"], ["point", "points"]],
@@ -232,14 +232,14 @@ TestCase {
         compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "ahead", deltaPercent: 13, expectedUsedPercent: 30,
             willLastToReset: false, etaSeconds: 3600, summary: "English summary"})), row.labels[6]);
         compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "onTrack", willLastToReset: true})),
-            i18n("Usage is close to expected") + " \u00b7 " + i18n("The quota should last until reset"));
+            i18n("Usage is close to expected") + " \u00b7 " + i18n("Should last until reset"));
         compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "behind", deltaPercent: -3})),
             i18np("%1 percentage point below expected", "%1 percentage points below expected", 3));
         compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "ahead", deltaPercent: 1})),
             i18np("%1 percentage point above expected", "%1 percentage points above expected", 1));
         compare(paceSummaryPartsText(PacePresentation.summaryParts({stage: "behind", deltaPercent: -1})),
             i18np("%1 percentage point below expected", "%1 percentage points below expected", 1));
-        compare(paceSummaryPartsText(PacePresentation.summaryParts({willLastToReset: false, etaSeconds: 0})), i18n("Usage may reach the limit now"));
+        compare(paceSummaryPartsText(PacePresentation.summaryParts({willLastToReset: false, etaSeconds: 0})), i18n("Limit expected now"));
         compare(paceSummaryPartsText(PacePresentation.summaryParts({summary: "Legacy forecast"})), "Legacy forecast");
         compare(paceSummaryPartsText(PacePresentation.summaryParts(null)), "");
         privacyMode = true;
