@@ -8,16 +8,16 @@ TestCase {
     readonly property double hourMs: 60 * 60 * 1000
 
     function test_missingCommandClearsEvenForAForcedRefresh() {
-        compare(CostRefreshPolicy.refreshAction(false, true, true, 0, hourMs), "clear")
+        compare(CostRefreshPolicy.refreshAction(false, true, true, CostRefreshPolicy.scanAttempt(0), hourMs), "clear")
     }
 
     function test_firstAutomaticRefreshStartsImmediately() {
-        compare(CostRefreshPolicy.refreshAction(true, false, false, -1, 0), "start")
+        compare(CostRefreshPolicy.refreshAction(true, false, false, null, 0), "start")
     }
 
     function test_automaticRefreshWaitsForTheHourlyBoundary() {
-        compare(CostRefreshPolicy.refreshAction(true, false, false, 0, hourMs - 1), "keep")
-        compare(CostRefreshPolicy.refreshAction(true, false, false, 0, hourMs), "start")
+        compare(CostRefreshPolicy.refreshAction(true, false, false, CostRefreshPolicy.scanAttempt(0), hourMs - 1), "keep")
+        compare(CostRefreshPolicy.refreshAction(true, false, false, CostRefreshPolicy.scanAttempt(0), hourMs), "start")
     }
 
     // The controller's repeating timer starts before the first scan records
@@ -29,7 +29,7 @@ TestCase {
         var attemptMs = 5
         var startedMs = -1
         for (var tickMs = checkMs; tickMs <= 3 * hourMs && startedMs < 0; tickMs += checkMs) {
-            if (CostRefreshPolicy.refreshAction(true, false, false, attemptMs, tickMs) === "start")
+            if (CostRefreshPolicy.refreshAction(true, false, false, CostRefreshPolicy.scanAttempt(attemptMs), tickMs) === "start")
                 startedMs = tickMs
         }
         verify(startedMs > 0)
@@ -37,19 +37,19 @@ TestCase {
     }
 
     function test_automaticRefreshNeverReplacesAnActiveScan() {
-        compare(CostRefreshPolicy.refreshAction(true, true, false, 0, hourMs), "keep")
+        compare(CostRefreshPolicy.refreshAction(true, true, false, CostRefreshPolicy.scanAttempt(0), hourMs), "keep")
     }
 
     function test_forcedRefreshMayReplaceAnActiveScan() {
-        compare(CostRefreshPolicy.refreshAction(true, true, true, 0, 1), "start")
+        compare(CostRefreshPolicy.refreshAction(true, true, true, CostRefreshPolicy.scanAttempt(0), 1), "start")
     }
 
     function test_clockRollbackReestablishesTheHourlyBaseline() {
-        compare(CostRefreshPolicy.refreshAction(true, false, false, hourMs, 0), "start")
+        compare(CostRefreshPolicy.refreshAction(true, false, false, CostRefreshPolicy.scanAttempt(hourMs), 0), "start")
     }
 
     function test_invalidClockKeepsTheCurrentState() {
-        compare(CostRefreshPolicy.refreshAction(true, false, false, 0, NaN), "keep")
+        compare(CostRefreshPolicy.refreshAction(true, false, false, CostRefreshPolicy.scanAttempt(0), NaN), "keep")
     }
 
     function test_bucketDayGroupsOneLocalDay() {
@@ -70,25 +70,34 @@ TestCase {
         var now = new Date()
         var evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 55, 0, 0).getTime()
         var nextMorning = evening + 10 * 60 * 1000
-        verify(CostRefreshPolicy.isNewBucketDay(evening, nextMorning))
-        verify(!CostRefreshPolicy.isNewBucketDay(evening, evening + 2 * 60 * 1000))
-        verify(!CostRefreshPolicy.isNewBucketDay(-1, nextMorning))
-        verify(!CostRefreshPolicy.isNewBucketDay(evening, NaN))
-        verify(!CostRefreshPolicy.isNewBucketDay(nextMorning, evening))
+        var attempt = CostRefreshPolicy.scanAttempt(evening)
+        verify(CostRefreshPolicy.isNewBucketDay(attempt, nextMorning))
+        verify(!CostRefreshPolicy.isNewBucketDay(attempt, evening + 2 * 60 * 1000))
+        verify(!CostRefreshPolicy.isNewBucketDay(null, nextMorning))
+        verify(!CostRefreshPolicy.isNewBucketDay(attempt, NaN))
     }
 
     function test_dayChangeRefreshesEvenWithinTheHour() {
         var now = new Date()
         var evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 55, 0, 0).getTime()
         var nextMorning = evening + 10 * 60 * 1000
-        compare(CostRefreshPolicy.refreshAction(true, false, false, evening, nextMorning), "start")
+        compare(CostRefreshPolicy.refreshAction(true, false, false, CostRefreshPolicy.scanAttempt(evening), nextMorning), "start")
+    }
+
+    function test_timeZoneChangeMovesTheLocalDayWithinTheHour() {
+        var now = new Date(2026, 11, 4, 0, 31).getTime()
+        var attempt = now - 60 * 1000
+        // The previous time zone could have been on either side of the date line.
+        compare(CostRefreshPolicy.refreshAction(true, false, false, { atMs: attempt, day: "2026-12-03" }, now), "start")
+        compare(CostRefreshPolicy.refreshAction(true, false, false, { atMs: attempt, day: "2026-12-05" }, now), "start")
+        compare(CostRefreshPolicy.refreshAction(true, false, false, CostRefreshPolicy.scanAttempt(attempt), now), "keep")
     }
 
     function test_dayChangeNeverReplacesAnActiveScan() {
         var now = new Date()
         var evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 55, 0, 0).getTime()
         var nextMorning = evening + 10 * 60 * 1000
-        compare(CostRefreshPolicy.refreshAction(true, true, false, evening, nextMorning), "keep")
-        compare(CostRefreshPolicy.refreshAction(false, true, true, evening, nextMorning), "clear")
+        compare(CostRefreshPolicy.refreshAction(true, true, false, CostRefreshPolicy.scanAttempt(evening), nextMorning), "keep")
+        compare(CostRefreshPolicy.refreshAction(false, true, true, CostRefreshPolicy.scanAttempt(evening), nextMorning), "clear")
     }
 }

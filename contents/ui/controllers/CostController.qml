@@ -46,7 +46,7 @@ Item {
         property var snapshot: ({})
         property string snapshotContext: ""
         property var scanWarnings: ({})
-        property double lastAttemptAtMs: -1
+        property var lastAttempt: null
         property int serial: 0
         property var currentRun: null
         property bool running: false
@@ -117,7 +117,7 @@ Item {
 
         function requestRefresh(force) {
             var nowMs = Date.now();
-            var action = CostRefreshPolicy.refreshAction(commandSource.length > 0, controller.loading, force === true, lastAttemptAtMs, nowMs);
+            var action = CostRefreshPolicy.refreshAction(commandSource.length > 0, controller.loading, force === true, lastAttempt, nowMs);
             if (action === CostRefreshPolicy.keepAction) {
                 return false;
             }
@@ -130,7 +130,7 @@ Item {
                 snapshotContext = "";
                 return false;
             }
-            lastAttemptAtMs = nowMs;
+            lastAttempt = CostRefreshPolicy.scanAttempt(nowMs);
             var run = {
                 serial: serial,
                 historyDays: controller.historyDays,
@@ -255,7 +255,7 @@ Item {
         repeat: true
         running: controller.active
         onTriggered: {
-            if (CostRefreshPolicy.isNewBucketDay(lifecycle.lastAttemptAtMs, Date.now())) {
+            if (CostRefreshPolicy.isNewBucketDay(lifecycle.lastAttempt, Date.now())) {
                 lifecycle.refreshVisible();
             }
         }

@@ -29,23 +29,18 @@ function bucketDayForMs(nowMs) {
         + "-" + padDayPart(date.getDate())
 }
 
-// True only when two valid timestamps fall on different local days with a
-// forward clock. Rollbacks and invalid input stay false: the hourly baseline
-// already restarts on rollback, and invalid clocks keep the current state.
-function isNewBucketDay(lastAttemptAtMs, nowMs) {
-    var previous = Number(lastAttemptAtMs)
-    var now = Number(nowMs)
-    if (!isFinite(previous) || previous < 0 || !isFinite(now) || now < 0
-            || now < previous) {
-        return false
-    }
-    var previousDay = bucketDayForMs(previous)
-    var currentDay = bucketDayForMs(now)
-    return previousDay.length > 0 && currentDay.length > 0
-        && previousDay !== currentDay
+function scanAttempt(atMs) {
+    return { atMs: atMs, day: bucketDayForMs(atMs) }
 }
 
-function refreshAction(commandAvailable, loading, forced, lastAttemptAtMs, nowMs) {
+// Keep the day observed when the scan started. Reinterpreting its timestamp
+// in the current time zone can move both dates to the same calendar day.
+function isNewBucketDay(lastAttempt, nowMs) {
+    var currentDay = bucketDayForMs(nowMs)
+    return !!lastAttempt && currentDay.length > 0 && lastAttempt.day !== currentDay
+}
+
+function refreshAction(commandAvailable, loading, forced, lastAttempt, nowMs) {
     if (commandAvailable !== true) {
         return clearAction
     }
@@ -61,14 +56,13 @@ function refreshAction(commandAvailable, loading, forced, lastAttemptAtMs, nowMs
         return keepAction
     }
 
-    var previous = Number(lastAttemptAtMs)
-    if (typeof lastAttemptAtMs !== "number" || !isFinite(previous)
-            || previous < 0 || now < previous) {
+    var previous = lastAttempt?.atMs
+    if (!Number.isFinite(previous) || previous < 0 || now < previous) {
         return startAction
     }
     // A calendar-day change makes the snapshot stale even within the hour.
     // Loading already returned keep above, so an active scan is never replaced.
-    if (isNewBucketDay(previous, now)) {
+    if (isNewBucketDay(lastAttempt, now)) {
         return startAction
     }
     return now - previous >= automaticRefreshIntervalMs ? startAction : keepAction

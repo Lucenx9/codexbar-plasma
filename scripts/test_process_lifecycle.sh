@@ -537,7 +537,7 @@ require_all(
     ("CliProcess {", "WorkerScript {", 'source: "../CostWorker.mjs"',
      "onCompleted:", "onTimedOut:", "Loading cost data timed out. Try again.",
      "interval: CostRefreshPolicy.automaticRefreshCheckIntervalMs", "running: lifecycle.commandSource.length > 0",
-     "running: controller.active", "CostRefreshPolicy.isNewBucketDay(lifecycle.lastAttemptAtMs, Date.now())",
+     "running: controller.active", "CostRefreshPolicy.isNewBucketDay(lifecycle.lastAttempt, Date.now())",
      "snapshotContext === lifecycle.commandSource", "Qt.callLater(refreshChangedSource)"),
     "cost must adapt the shared process and retain refresh and context policies",
 )

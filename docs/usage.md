@@ -457,9 +457,9 @@ contracts and verified Linux setup limits.
 
 With local history enabled, the widget scans at startup and about once per hour,
 even while the popup is closed. Opening Usage & Spend refreshes stale history,
-and leaving it open across midnight refreshes for the new day. Its refresh
-button requests a scan immediately. Quota refreshes and Sessions scans are
-independent. Changing metric, provider filter, or inspected day reuses loaded data.
+and a change of local date triggers a new scan, including after a time zone
+change. Its refresh button requests a scan immediately. Quota refreshes and
+Sessions scans are independent. Changing metric, provider filter, or inspected day reuses loaded data.
 
 ### Identified Codex token subtotal
 

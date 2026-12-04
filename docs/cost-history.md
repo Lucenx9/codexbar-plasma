@@ -183,7 +183,9 @@ coverage bound, including model breakdowns without amounts. A fully incomplete
 day omits `totalCost` and `totalTokens`, so it remains unknown. Any day with excluded
 requests qualifies a combined daily subtotal when another provider supplies a
 measurement for that metric and currency, including days with only token data.
-This also applies in privacy mode.
+When one daily record reports amounts and a sibling reports only exclusions,
+the measured day retains the largest reported exclusion count. The provider
+line and selected-day details show the partial measurement in privacy mode too.
 
 `normalizeCostProjects` retains bounded names and optional amounts, preserving
 unknown values and duplicate names while discarding paths and nested source

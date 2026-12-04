@@ -211,6 +211,31 @@ TestCase {
         }
     }
 
+    function test_providerDayRetainsExcludedRequestsFromSiblingRecord_data() {
+        return [{tag: "only-sibling", measuredCount: 0, expected: 3},
+            {tag: "repeated", measuredCount: 3, expected: 3},
+            {tag: "already-higher", measuredCount: 4, expected: 4}]
+    }
+
+    function test_providerDayRetainsExcludedRequestsFromSiblingRecord(data) {
+        var date = "2026-11-13"
+        var cost = CostResponse.normalizeSnapshot({provider: "codex", updatedAt: date,
+            daily: [{date: date, incompleteRequestCount: 2},
+                {date: date, totalCost: 2, totalTokens: 100, incompleteRequestCount: data.measuredCount},
+                {date: date, incompleteRequestCount: 3}]}, 1)
+        for (var privacy of [false, true]) {
+            var snapshot = Privacy.cost(cost, privacy)
+            for (var tokens of [false, true]) {
+                var points = Analysis.dailyPoints(null, [snapshot], tokens)
+                var providerPoint = Analysis.providerLines(null, [snapshot], points, tokens)[0].points[0]
+                compare(points[0].partial, true)
+                compare(providerPoint.value, tokens ? 100 : 2)
+                compare(providerPoint.partial, true)
+            }
+            compare(Analysis.dayCosts([snapshot], date)[0].trust.incompleteRequests, data.expected)
+        }
+    }
+
     function test_partialDayDependsOnTheSelectedMetric() {
         var first = snapshot("claude", "USD", 1, 0)
         var second = snapshot("codex", "USD", 0, 0)
