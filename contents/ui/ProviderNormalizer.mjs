@@ -932,11 +932,26 @@ export function selectedCostDays(items, currency, options, modelSources) {
             continue
         }
         var blockedDate = parsedCalendarDateKey(label)
-        if (blockedDate) blockedDateKeys[blockedDate.key] = true
+        if (blockedDate) {
+            blockedDateKeys[blockedDate.key] = Math.max(blockedDateKeys[blockedDate.key] || 0,
+                normalizedIncompleteRequestCount(item.incompleteRequestCount))
+        }
     }
     result = canFill ? fillMissingCostDays(result, currency, selection, blockedDateKeys)
         : costHistoryRowsWithinWindow(result, selection.window)
-    return boundedCostDays(result, historyDays)
+    var days = boundedCostDays(result, historyDays)
+    applySiblingExclusions(days, blockedDateKeys)
+    return days
+}
+
+function applySiblingExclusions(days, blockedDateKeys) {
+    // A sibling can report the same day's exclusions without any amounts.
+    // Daily counts may overlap, so retain the largest one.
+    for (var day of days) {
+        if (hasOwnKey(blockedDateKeys, day.label)) {
+            day.incompleteRequests = Math.max(day.incompleteRequests, blockedDateKeys[day.label])
+        }
+    }
 }
 
 export function normalizeCostDaily(items, currency, options) {

@@ -22,6 +22,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Refresh cost history when changing time zones moves the local date forward
+  or backward, even within an hour of the previous scan.
 - Show reported quota forecasts in privacy mode and keep their popup countdowns
   current.
 - Keep the Daily activity calendar's keyboard actions on the day shown in
@@ -29,7 +31,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Keep the selected provider's pace or run-out forecast in its panel tooltip
   and accessible description when the quota name is hidden.
 - Mark daily cost and token amounts for each provider as partial in the
-  Usage & Spend chart when the scan excluded requests for that day.
+  Usage & Spend chart when the scan excluded requests for that day, including
+  exclusions reported in a separate record for the same provider and date.
 - Keep the focused copy action visible when tabbing through a long Sessions list.
 - Keep dates with duplicate usage records unavailable in Usage & Spend when
   only one of the records fits in the daily history window.
