@@ -181,15 +181,15 @@ TestCase {
 
     function test_popupRunOutFollowsTheClock_data() {
         return [
-            {tag: "at receipt", elapsedMinutes: 0, expected: "Expected usage so far: 40% · Usage may reach the limit in 2 hours"},
-            {tag: "later", elapsedMinutes: 90, expected: "Expected usage so far: 40% · Usage may reach the limit in 30 minutes"},
-            {tag: "passed", elapsedMinutes: 150, expected: "Expected usage so far: 40% · Usage may reach the limit now"},
-            {tag: "private receipt", privateMode: true, elapsedMinutes: 0, expected: "Expected usage so far: 40% · Usage may reach the limit in 2 hours"},
-            {tag: "private later", privateMode: true, elapsedMinutes: 90, expected: "Expected usage so far: 40% · Usage may reach the limit in 30 minutes"},
-            {tag: "private passed", privateMode: true, elapsedMinutes: 150, expected: "Expected usage so far: 40% · Usage may reach the limit now"},
-            {tag: "native sequence", nativeParts: true, elapsedMinutes: 90, expected: "Expected usage so far: 40% · Usage may reach the limit in 30 minutes"},
+            {tag: "at receipt", elapsedMinutes: 0, expected: "Expected so far: 40% · Limit expected in 2 hours"},
+            {tag: "later", elapsedMinutes: 90, expected: "Expected so far: 40% · Limit expected in 30 minutes"},
+            {tag: "passed", elapsedMinutes: 150, expected: "Expected so far: 40% · Limit expected now"},
+            {tag: "private receipt", privateMode: true, elapsedMinutes: 0, expected: "Expected so far: 40% · Limit expected in 2 hours"},
+            {tag: "private later", privateMode: true, elapsedMinutes: 90, expected: "Expected so far: 40% · Limit expected in 30 minutes"},
+            {tag: "private passed", privateMode: true, elapsedMinutes: 150, expected: "Expected so far: 40% · Limit expected now"},
+            {tag: "native sequence", nativeParts: true, elapsedMinutes: 90, expected: "Expected so far: 40% · Limit expected in 30 minutes"},
             {tag: "private native sequence", nativeParts: true, privateMode: true, elapsedMinutes: 90,
-                expected: "Expected usage so far: 40% · Usage may reach the limit in 30 minutes"}
+                expected: "Expected so far: 40% · Limit expected in 30 minutes"}
         ];
     }
 
@@ -210,7 +210,7 @@ TestCase {
         view.rowData = row;
         var label = findItem(view, "usagePaceLabel");
         verify(label !== null);
-        compare(label.text, "Expected usage so far: 40% · Usage may reach the limit in 2 hours");
+        compare(label.text, "Expected so far: 40% · Limit expected in 2 hours");
         applet.panelClockMs = applet.receivedAtMs + data.elapsedMinutes * 60000;
         compare(label.text, data.expected);
     }

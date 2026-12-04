@@ -329,12 +329,11 @@ msgstr "Installer et utiliser la CLI"
 
 #: contents/ui/components/FullRepresentation.qml
 msgid ""
-"The widget cannot run '%1'. To install the CLI for this widget, choose '%2'. "
-"To use an existing CLI, set its path in Settings > Diagnostics."
+"Cannot run '%1'. Install the CLI or set an existing CLI path in Settings > "
+"Diagnostics."
 msgstr ""
-"Le widget ne peut pas exécuter « %1 ». Pour installer la CLI pour ce widget,"
-" choisissez « %2 ». Pour utiliser une CLI déjà installée, indiquez son "
-"chemin dans Réglages > Diagnostic."
+"Impossible d’exécuter « %1 ». Installez la CLI ou indiquez son chemin dans "
+"Réglages > Diagnostic."
 
 #: contents/ui/components/FullRepresentation.qml
 msgid "No provider data"
@@ -3438,22 +3437,22 @@ msgid_plural "%1 percentage points below expected"
 msgstr[0] "%1 point de pourcentage au-dessous de la prévision"
 msgstr[1] "%1 points de pourcentage au-dessous de la prévision"
 
-#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
+#: contents/ui/components/UsageWindowText.qml
 #, kde-format
-msgid "Expected usage so far: %1%"
-msgstr "Utilisation prévue à ce stade : %1 %"
+msgid "Expected so far: %1%"
+msgstr "Prévu à ce stade : %1 %"
 
 #: contents/ui/components/UsageWindowText.qml
-msgid "The quota should last until reset"
-msgstr "Le quota devrait suffire jusqu’à sa réinitialisation"
+msgid "Should last until reset"
+msgstr "Devrait suffire jusqu’à la réinitialisation"
 
 #: contents/ui/components/UsageWindowText.qml
-msgid "Usage may reach the limit now"
-msgstr "L’utilisation peut atteindre la limite maintenant"
+msgid "Limit expected now"
+msgstr "Épuisement prévu maintenant"
 
-#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
-msgid "Usage may reach the limit in %1"
-msgstr "L’utilisation peut atteindre la limite dans %1"
+#: contents/ui/components/UsageWindowText.qml
+msgid "Limit expected in %1"
+msgstr "Épuisement prévu dans %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 status issue"
@@ -4409,14 +4408,13 @@ msgstr "Que devrais-je examiner ?"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid ""
-"AI Insights uses available current quotas across providers. When enough "
-"history is available, it compares spend and token usage for the last 7 "
-"complete days with the previous 7. Chart filters do not affect the analysis."
+"Uses current quotas across providers when available. With enough history, "
+"compares spend and tokens for the last 7 full days with the prior 7. Ignores "
+"chart filters."
 msgstr ""
-"Les Analyses IA utilisent les quotas actuels disponibles pour tous les "
-"fournisseurs. Si l’historique contient assez de données, elles comparent les"
-" dépenses et les jetons des 7 derniers jours complets à ceux des 7 jours "
-"précédents. Les filtres du graphique n’affectent pas l’analyse."
+"Utilise les quotas actuels disponibles de tous les fournisseurs. Si les "
+"données suffisent, compare les dépenses et les jetons des 7 derniers jours "
+"complets aux 7 précédents. Ignore les filtres du graphique."
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid "Analysis question"
@@ -4424,13 +4422,12 @@ msgstr "Question d’analyse"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid ""
-"Each answer uses the data that the widget captures when it starts to prepare "
-"the request. The widget never sends account names, projects, paths, or "
-"session prompts."
+"Answers use data from the start of request preparation. The widget never "
+"sends account names, projects, paths, or session prompts."
 msgstr ""
-"Chaque réponse utilise les données que le widget recueille au début de la "
-"préparation de la requête. Le widget n’envoie jamais les noms de comptes, "
-"les projets, les chemins ni les instructions des sessions."
+"Les réponses utilisent les données du début de la préparation de la requête. "
+"Le widget n’envoie ni noms de comptes, ni projets, ni chemins, ni "
+"instructions des sessions."
 
 #: contents/ui/components/AnalysisSummary.qml
 msgid "%1×"

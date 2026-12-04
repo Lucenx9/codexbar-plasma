@@ -2857,9 +2857,9 @@ TestCase {
         for (var countdown of ["2g 23h", "2d 23h", "2 T. 23 Std.", "Sun 8 Nov, 23:59"]) {
             for (var forecast of [
                 "Usage is close to expected",
-                "Utilizzo vicino al previsto · Utilizzo previsto finora: 43%",
-                "37 percentage points above expected · Expected usage so far: 43% · Usage may reach the limit in 18 hours",
-                "37 Prozentpunkte über dem Soll · Derzeit erwartete Nutzung: 43 % · Die Nutzung könnte das Limit in 18 Stunden erreichen",
+                "Utilizzo vicino al previsto · Previsto finora: 43%",
+                "37 percentage points above expected · Expected so far: 43% · Limit expected in 18 hours",
+                "37 Prozentpunkte über dem Soll · Erwartet bis jetzt: 43 % · Limit in 18 Stunden erwartet",
                 ""
             ]) {
                 row.rowData = Object.assign({}, model, {reset: countdown, pace: forecast});
@@ -2891,7 +2891,7 @@ TestCase {
             'import QtQuick; Item { LayoutMirroring.childrenInherit: true }', testCase);
         holder.LayoutMirroring.enabled = data.mirrored;
         var model = usageRowData();
-        model.pace = "37 percentage points above expected · Expected usage so far: 43% · Usage may reach the limit in 18 hours";
+        model.pace = "37 percentage points above expected · Expected so far: 43% · Limit expected in 18 hours";
         var row = createUsageRow(model, 240, holder);
         if (!row)
             return;
@@ -2903,12 +2903,18 @@ TestCase {
         for (var width of [900 * data.fontScale, 540, 240, 900 * data.fontScale]) {
             row.width = width;
             verify(waitForPolish(row));
-            if (width <= 540) {
-                verify(reset.mapToItem(row, 0, 0).y >= pace.mapToItem(row, 0, pace.height).y,
+            var paceOrigin = pace.mapToItem(row, 0, 0);
+            var resetOrigin = reset.mapToItem(row, 0, 0);
+            var resetBelowPace = resetOrigin.y >= paceOrigin.y + pace.height;
+            if (width === 240 || (width === 540 && data.fontScale === 2)) {
+                verify(resetBelowPace,
                     "Long forecasts and reset times must use separate rows when space is limited");
-            } else {
-                fuzzyCompare(pace.mapToItem(row, 0, 0).y, reset.mapToItem(row, 0, 0).y, 1);
+            } else if (width > 540) {
+                fuzzyCompare(paceOrigin.y, resetOrigin.y, 1);
             }
+            verify(resetBelowPace || resetOrigin.x >= paceOrigin.x + pace.width - 1
+                || paceOrigin.x >= resetOrigin.x + reset.width - 1,
+                "Forecast and reset text must not overlap");
             for (var label of [pace, reset]) {
                 verify(label.width > 0);
                 verify(label.mapToItem(row, 0, 0).x >= -1);

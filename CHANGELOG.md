@@ -18,7 +18,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   gridlines, a middle date, provider areas that fade toward zero, and a
   separated total in the hover preview.
 - Clarify quota forecasts, cost estimates, and recovery instructions in the
-  popup in English and all five translations.
+  popup in English and all five translations. Shorten forecast, AI Insights,
+  and CLI setup text to fit the compact popup.
 
 ### Fixed
 

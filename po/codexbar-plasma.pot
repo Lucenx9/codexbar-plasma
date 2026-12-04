@@ -139,9 +139,9 @@ msgstr ""
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid ""
-"AI Insights uses available current quotas across providers. When enough "
-"history is available, it compares spend and token usage for the last 7 "
-"complete days with the previous 7. Chart filters do not affect the analysis."
+"Uses current quotas across providers when available. With enough history, "
+"compares spend and tokens for the last 7 full days with the prior 7. Ignores "
+"chart filters."
 msgstr ""
 
 #: contents/ui/components/AnalysisAssistant.qml
@@ -191,9 +191,8 @@ msgstr ""
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid ""
-"Each answer uses the data that the widget captures when it starts to prepare "
-"the request. The widget never sends account names, projects, paths, or "
-"session prompts."
+"Answers use data from the start of request preparation. The widget never "
+"sends account names, projects, paths, or session prompts."
 msgstr ""
 
 #: contents/ui/components/AnalysisModels.qml
@@ -644,8 +643,8 @@ msgstr ""
 
 #: contents/ui/components/FullRepresentation.qml
 msgid ""
-"The widget cannot run '%1'. To install the CLI for this widget, choose '%2'. "
-"To use an existing CLI, set its path in Settings > Diagnostics."
+"Cannot run '%1'. Install the CLI or set an existing CLI path in Settings > "
+"Diagnostics."
 msgstr ""
 
 #: contents/ui/components/FullRepresentation.qml
@@ -2280,19 +2279,19 @@ msgstr[1] ""
 
 #: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
 #, kde-format
-msgid "Expected usage so far: %1%"
+msgid "Expected so far: %1%"
 msgstr ""
 
 #: contents/ui/components/UsageWindowText.qml
-msgid "The quota should last until reset"
+msgid "Should last until reset"
 msgstr ""
 
 #: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
-msgid "Usage may reach the limit in %1"
+msgid "Limit expected in %1"
 msgstr ""
 
 #: contents/ui/components/UsageWindowText.qml
-msgid "Usage may reach the limit now"
+msgid "Limit expected now"
 msgstr ""
 
 #: contents/ui/config/ProviderDescriptorField.qml

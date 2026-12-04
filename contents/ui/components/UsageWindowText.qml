@@ -88,13 +88,13 @@ QtObject {
                 labels.push(i18np("%1 percentage point below expected", "%1 percentage points below expected", part.percent));
                 break;
             case "expected":
-                labels.push(i18n("Expected usage so far: %1%", part.percent));
+                labels.push(i18n("Expected so far: %1%", part.percent));
                 break;
             case "lasts":
-                labels.push(i18n("The quota should last until reset"));
+                labels.push(i18n("Should last until reset"));
                 break;
             case "runsOut":
-                labels.push(part.seconds === 0 ? i18n("Usage may reach the limit now") : i18n("Usage may reach the limit in %1", root.paceEtaText(part.seconds)));
+                labels.push(part.seconds === 0 ? i18n("Limit expected now") : i18n("Limit expected in %1", root.paceEtaText(part.seconds)));
                 break;
             case "fallback":
                 labels.push(part.text);
