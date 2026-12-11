@@ -645,7 +645,7 @@ msgstr ""
 "Il utilise le compte par défaut."
 
 #: contents/ui/components/ProviderConfigRow.qml
-msgid "%1 - CodexBar default"
+msgid "%1 - enabled by default in CodexBar"
 msgstr "%1 - activé par défaut dans CodexBar"
 
 #: contents/ui/components/ProviderConfigRow.qml
@@ -1955,8 +1955,8 @@ msgid "Check for widget updates"
 msgstr "Rechercher les mises à jour du widget"
 
 #: contents/ui/configGeneral.qml
-msgid "Check every (hours):"
-msgstr "Vérifier toutes les (heures) :"
+msgid "Check interval (hours):"
+msgstr "Intervalle de vérification (heures) :"
 
 #: contents/ui/configGeneral.qml
 msgid "Notify when a widget update is available"
@@ -2030,13 +2030,14 @@ msgstr "Utiliser la CLI gérée"
 
 #: contents/ui/configGeneral.qml
 msgid ""
-"The selected %1 %2 keeps working outside the widget. Installing creates a "
-"second private copy and switches the widget to it; updates through the "
-"original method will no longer affect the widget."
+"The CLI at %1 (version %2) will keep working. Installation creates a private "
+"copy now. Select Apply or OK to use it in the widget. Updates to the "
+"original CLI will not update this copy."
 msgstr ""
-"Le %1 %2 sélectionné continue de fonctionner hors du widget. L'installation "
-"crée une seconde copie privée et y fait passer le widget ; les mises à jour "
-"via la méthode d'origine n'affecteront plus le widget."
+"La CLI dans %1 (version %2) continuera de fonctionner. L’installation crée "
+"immédiatement une copie privée. Sélectionnez Appliquer ou OK pour l’utiliser "
+"dans le widget. Les mises à jour de la CLI d’origine ne s’appliqueront pas "
+"à cette copie."
 
 #: contents/ui/configGeneral.qml
 msgid "Install second copy"
@@ -2322,11 +2323,12 @@ msgstr "Automatique"
 
 #: contents/ui/configPanel.qml
 msgid ""
-"Automatic shows primary and secondary quotas. Select a quota for one "
-"capsule. Missing quotas stay hidden."
+"Automatic shows the primary and secondary quotas. Select a specific quota to "
+"show only that one. Missing quotas stay hidden."
 msgstr ""
-"Automatique affiche les quotas principal et secondaire. Choisissez un quota "
-"pour une seule capsule. Les quotas absents restent masqués."
+"Le mode Automatique affiche les quotas principal et secondaire. Pour "
+"afficher un seul quota, sélectionnez-le dans la liste. Les quotas "
+"indisponibles restent masqués."
 
 #: contents/ui/configPanel.qml
 msgid "Element order:"
@@ -2349,8 +2351,8 @@ msgid ""
 "The default order groups text with its provider's meters. Custom orders "
 "place them separately."
 msgstr ""
-"L’ordre par défaut regroupe le texte avec les indicateurs de son "
-"fournisseur. Les ordres personnalisés les placent séparément."
+"L’ordre par défaut regroupe le texte et les jauges du fournisseur. Un ordre "
+"personnalisé permet de les placer séparément."
 
 #: contents/ui/configPanel.qml
 msgid "Panel visibility"
@@ -2366,13 +2368,14 @@ msgstr "Afficher chaque jauge :"
 
 #: contents/ui/configPanel.qml
 msgid ""
-"A provider meter appears when either displayed quota matches its condition. "
-"The text condition also applies to the provider name and credits. Missing "
-"data does not satisfy a condition."
+"A provider’s meters appear if any displayed quota meets the condition. The "
+"text condition also applies to the provider name, credits, and spend budget. "
+"Missing data cannot satisfy a condition."
 msgstr ""
-"Une jauge de fournisseur apparaît lorsque l’un des quotas affichés remplit "
-"sa condition. La condition du texte s’applique aussi au nom du fournisseur "
-"et aux crédits. Les données manquantes ne remplissent aucune condition."
+"Les jauges d’un fournisseur s’affichent si au moins un quota affiché remplit "
+"la condition. La condition du texte s’applique aussi au nom du fournisseur, "
+"aux crédits et au budget de dépenses. Les données manquantes ne remplissent "
+"aucune condition."
 
 #: contents/ui/configPanel.qml
 msgid "Auto-select highest-usage provider"
@@ -2801,9 +2804,8 @@ msgid ""
 "Managed by this widget. Choose “Use managed CLI” in General to enable "
 "updates and rollback."
 msgstr ""
-"Cette CLI est gérée par ce composant graphique. Choisissez « Utiliser la CLI "
-"gérée » dans Général pour activer les mises à jour et la restauration de la "
-"version précédente."
+"Ce widget gère cette CLI. Choisissez « Utiliser la CLI gérée » dans Général "
+"pour activer les mises à jour et la restauration de la version précédente."
 
 #: contents/ui/controllers/CliUpdateController.qml
 msgid ""
@@ -2822,16 +2824,16 @@ msgstr ""
 "précédente dans Général."
 
 #: contents/ui/controllers/CliUpdateController.qml
-msgid "Managed by Homebrew. Update through Homebrew."
-msgstr "Géré par Homebrew. Mettez à jour via Homebrew."
+msgid "Use Homebrew to update this CLI."
+msgstr "Utilisez Homebrew pour mettre à jour cette CLI."
 
 #: contents/ui/controllers/CliUpdateController.qml
 msgid ""
-"Managed by %1. Update through your package manager; its version may lag "
-"behind upstream."
+"%1 manages this CLI. Use your package manager to update it. The latest "
+"release may not be available there yet."
 msgstr ""
-"Géré par %1. Mettez à jour via votre gestionnaire de paquets ; sa version "
-"peut être antérieure à la version officielle."
+"Cette CLI est gérée par %1. Utilisez votre gestionnaire de paquets pour la "
+"mettre à jour. La dernière version peut ne pas y être encore disponible."
 
 #: contents/ui/controllers/CliUpdateController.qml
 msgid "External installation. Update using your original installation method."
@@ -3459,8 +3461,8 @@ msgid "%1 status issue"
 msgstr "Incident de service chez %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
-msgid "%1 is %2% used"
-msgstr "%1 est utilisé à %2 %"
+msgid "%1: %2% used"
+msgstr "%1 : utilisation à %2 %"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 quota critical"
@@ -3476,15 +3478,15 @@ msgstr "Avertissement de rythme de %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 may run out in %2"
-msgstr "%1 risque d'être épuisé dans %2"
+msgstr "%1 : épuisement possible dans %2"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 limit reset"
 msgstr "Limite de %1 réinitialisée"
 
 #: contents/ui/components/ProviderNotificationText.qml
-msgid "%1 is back to %2% used"
-msgstr "%1 est revenu à %2 % d'utilisation"
+msgid "%1: back to %2% used"
+msgstr "%1 : retour à %2 % d’utilisation"
 
 #: contents/ui/controllers/UpdateNotificationsController.qml
 msgid "Usage or status changed. Open CodexBar for details."
@@ -3911,7 +3913,7 @@ msgstr "La source fournit les pourcentages d’utilisation ; certains détails p
 
 #: contents/ui/main.qml scripts/smoke/Capture.qml
 msgid "Reset unavailable"
-msgstr "Réinitialisation indisponible"
+msgstr "Heure de réinitialisation indisponible"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid "Generated %1"
@@ -4601,7 +4603,7 @@ msgstr "Coût (sous-total en %1)"
 
 #: contents/ui/configPanel.qml
 msgid "Meter shape:"
-msgstr "Forme des indicateurs :"
+msgstr "Forme des jauges :"
 
 #: contents/ui/configPanel.qml
 msgid "Capsules"

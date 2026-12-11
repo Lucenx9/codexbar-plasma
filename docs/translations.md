@@ -59,8 +59,13 @@ settings. French uses "jetons" for usage tokens and "fournisseur" for providers;
 German uses "Anbieter" for providers. French, Spanish, and Brazilian Portuguese
 use the feminine form for CLI, including update labels and instructions.
 References to settings pages and source choices must match their translated
-labels exactly. The provider-list suffix "CodexBar default" describes a provider
-enabled by default, not a default account.
+labels exactly. The provider-list suffix "enabled by default in CodexBar"
+describes the initial setting. The switch shows whether the provider is
+currently enabled.
+
+Quota notifications insert a translated quota label such as "Session" or
+"Requests". Choose wording that works with any gender or number. In the panel
+settings, the quota selector applies to both capsules and rings.
 
 Translate labels against their displayed values. "Code review remaining" labels
 a remaining quota percentage, and "Included plan" labels usage included in a

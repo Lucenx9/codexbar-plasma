@@ -1122,7 +1122,7 @@ msgid ""
 msgstr ""
 
 #: contents/ui/components/ProviderConfigRow.qml
-msgid "%1 - CodexBar default"
+msgid "%1 - enabled by default in CodexBar"
 msgstr ""
 
 #: contents/ui/components/ProviderConfigRow.qml
@@ -1700,7 +1700,7 @@ msgid "%1 status issue"
 msgstr ""
 
 #: contents/ui/components/ProviderNotificationText.qml
-msgid "%1 is %2% used"
+msgid "%1: %2% used"
 msgstr ""
 
 #: contents/ui/components/ProviderNotificationText.qml
@@ -1724,7 +1724,7 @@ msgid "%1 limit reset"
 msgstr ""
 
 #: contents/ui/components/ProviderNotificationText.qml
-msgid "%1 is back to %2% used"
+msgid "%1: back to %2% used"
 msgstr ""
 
 #: contents/ui/components/ProviderUsageRow.qml
@@ -2835,7 +2835,7 @@ msgid "Check for widget updates"
 msgstr ""
 
 #: contents/ui/configGeneral.qml
-msgid "Check every (hours):"
+msgid "Check interval (hours):"
 msgstr ""
 
 #: contents/ui/configGeneral.qml
@@ -2925,9 +2925,9 @@ msgstr ""
 
 #: contents/ui/configGeneral.qml
 msgid ""
-"The selected %1 %2 keeps working outside the widget. Installing creates a "
-"second private copy and switches the widget to it; updates through the "
-"original method will no longer affect the widget."
+"The CLI at %1 (version %2) will keep working. Installation creates a private "
+"copy now. Select Apply or OK to use it in the widget. Updates to the "
+"original CLI will not update this copy."
 msgstr ""
 
 #: contents/ui/configGeneral.qml
@@ -3252,8 +3252,8 @@ msgstr ""
 
 #: contents/ui/configPanel.qml
 msgid ""
-"Automatic shows primary and secondary quotas. Select a quota for one "
-"capsule. Missing quotas stay hidden."
+"Automatic shows the primary and secondary quotas. Select a specific quota to "
+"show only that one. Missing quotas stay hidden."
 msgstr ""
 
 #: contents/ui/configPanel.qml
@@ -3292,9 +3292,9 @@ msgstr ""
 
 #: contents/ui/configPanel.qml
 msgid ""
-"A provider meter appears when either displayed quota matches its condition. "
-"The text condition also applies to the provider name and credits. Missing "
-"data does not satisfy a condition."
+"A provider’s meters appear if any displayed quota meets the condition. The "
+"text condition also applies to the provider name, credits, and spend budget. "
+"Missing data cannot satisfy a condition."
 msgstr ""
 
 #: contents/ui/configPanel.qml
@@ -3934,13 +3934,13 @@ msgid ""
 msgstr ""
 
 #: contents/ui/controllers/CliUpdateController.qml
-msgid "Managed by Homebrew. Update through Homebrew."
+msgid "Use Homebrew to update this CLI."
 msgstr ""
 
 #: contents/ui/controllers/CliUpdateController.qml
 msgid ""
-"Managed by %1. Update through your package manager; its version may lag "
-"behind upstream."
+"%1 manages this CLI. Use your package manager to update it. The latest "
+"release may not be available there yet."
 msgstr ""
 
 #: contents/ui/controllers/CliUpdateController.qml

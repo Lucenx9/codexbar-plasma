@@ -37,9 +37,9 @@ Item {
                 ? i18n("Managed by this widget. Install updates or restore the previous version in Managed CLI below.")
                 : i18n("Managed by this widget. Install updates or restore the previous version in General.")
         if (result.manager === "homebrew")
-            return i18n("Managed by Homebrew. Update through Homebrew.")
+            return i18n("Use Homebrew to update this CLI.")
         if (result.manager !== "external")
-            return i18n("Managed by %1. Update through your package manager; its version may lag behind upstream.", result.manager)
+            return i18n("%1 manages this CLI. Use your package manager to update it. The latest release may not be available there yet.", result.manager)
         return i18n("External installation. Update using your original installation method.")
     }
     readonly property string statusText: {

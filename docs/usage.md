@@ -79,8 +79,9 @@ its caption when several windows are available; it never changes selection.
 Visibility conditions can apply independently to text and each provider's
 meters: always, minimum percent used, reset within a chosen number of minutes,
 or forecast exhaustion before reset. Either displayed quota can keep a meter
-pair visible. Missing or unverified data cannot satisfy a condition; valid
-reset conditions update each minute.
+pair visible. The text condition covers usage text, the provider name, credits,
+and the spend budget. Missing or unverified data cannot satisfy a condition.
+Valid reset conditions update each minute.
 
 **Auto-select highest-usage provider** selects the highest measured consumption.
 An incident breaks equal-consumption ties, followed by saved provider order.

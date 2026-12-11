@@ -156,6 +156,7 @@ TestCase {
         verify(confirmLabel.visible);
         verify(confirmLabel.text.indexOf("/usr/bin/codexbar") >= 0);
         verify(confirmLabel.text.indexOf("0.60.4") >= 0);
+        verify(confirmLabel.text.includes("Apply") && confirmLabel.text.includes("OK"));
         verify(!managed.busy);
         var cancelButton = findChild(page, "cancelManagedInstallButton");
         cancelButton.clicked();
@@ -1078,7 +1079,7 @@ TestCase {
             {tag: "history-days", source: "configGeneral.qml", control: "costHistoryDaysSpin", label: "History window (days):"},
             {tag: "identified-days", source: "configGeneral.qml", control: "identifiedDaysSpin", label: "Identified window (days):"},
             {tag: "ssh-host", source: "configGeneral.qml", control: "identifiedSshHostField", label: "Optional SSH host:"},
-            {tag: "update-hours", source: "configGeneral.qml", control: "autoUpdateIntervalHoursSpin", label: "Check every (hours):"},
+            {tag: "update-hours", source: "configGeneral.qml", control: "autoUpdateIntervalHoursSpin", label: "Check interval (hours):"},
             {tag: "panel-text", source: "configPanel.qml", control: "panelTextMode", label: "Text format: Percent used", nextLabel: "Text format: Pace", key: Qt.Key_Down},
             {tag: "panel-quota", source: "configPanel.qml", control: "panelQuotaCombo", label: "Panel quota: Automatic", nextLabel: "Panel quota: Primary", key: Qt.Key_Down},
             {tag: "quota-warning", source: "configNotifications.qml", control: "quotaWarningPercentSpin", label: "Quota warning (% used):"},

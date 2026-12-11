@@ -649,8 +649,8 @@ msgstr ""
 "CodexBar verwendet das Standardkonto."
 
 #: contents/ui/components/ProviderConfigRow.qml
-msgid "%1 - CodexBar default"
-msgstr "%1 - CodexBar-Standard"
+msgid "%1 - enabled by default in CodexBar"
+msgstr "%1 - CodexBar-Standard: aktiv"
 
 #: contents/ui/components/ProviderConfigRow.qml
 msgid "Enable %1"
@@ -1953,7 +1953,7 @@ msgid "Check for widget updates"
 msgstr "Nach Aktualisierungen des Miniprogramms suchen"
 
 #: contents/ui/configGeneral.qml
-msgid "Check every (hours):"
+msgid "Check interval (hours):"
 msgstr "Prüfintervall (Stunden):"
 
 #: contents/ui/configGeneral.qml
@@ -2025,10 +2025,14 @@ msgstr "Verwaltete CLI verwenden"
 
 #: contents/ui/configGeneral.qml
 msgid ""
-"The selected %1 %2 keeps working outside the widget. Installing creates a "
-"second private copy and switches the widget to it; updates through the "
-"original method will no longer affect the widget."
-msgstr "Das ausgewählte %1 %2 funktioniert außerhalb des Miniprogramms weiterhin. Die Installation erstellt eine zweite private Kopie und stellt das Miniprogramm darauf um; Aktualisierungen über die ursprüngliche Methode wirken sich danach nicht mehr auf das Miniprogramm aus."
+"The CLI at %1 (version %2) will keep working. Installation creates a private "
+"copy now. Select Apply or OK to use it in the widget. Updates to the "
+"original CLI will not update this copy."
+msgstr ""
+"Die CLI unter %1 (Version %2) funktioniert weiterhin. Die Installation "
+"erstellt sofort eine private Kopie. Wählen Sie „Anwenden“ oder „OK“, um sie "
+"im Miniprogramm zu verwenden. Updates der ursprünglichen CLI wirken sich "
+"nicht auf diese Kopie aus."
 
 #: contents/ui/configGeneral.qml
 msgid "Install second copy"
@@ -2313,11 +2317,12 @@ msgstr "Automatisch"
 
 #: contents/ui/configPanel.qml
 msgid ""
-"Automatic shows primary and secondary quotas. Select a quota for one "
-"capsule. Missing quotas stay hidden."
+"Automatic shows the primary and secondary quotas. Select a specific quota to "
+"show only that one. Missing quotas stay hidden."
 msgstr ""
-"Automatisch zeigt primäres und sekundäres Kontingent. Wählen Sie ein "
-"Kontingent für eine Kapsel. Fehlende Kontingente bleiben verborgen."
+"„Automatisch“ zeigt das primäre und das sekundäre Kontingent an. Wählen Sie "
+"ein bestimmtes Kontingent, um nur dieses anzuzeigen. Fehlende Kontingente "
+"bleiben ausgeblendet."
 
 #: contents/ui/configPanel.qml
 msgid "Element order:"
@@ -2357,13 +2362,14 @@ msgstr "Jede Anzeige einblenden:"
 
 #: contents/ui/configPanel.qml
 msgid ""
-"A provider meter appears when either displayed quota matches its condition. "
-"The text condition also applies to the provider name and credits. Missing "
-"data does not satisfy a condition."
+"A provider’s meters appear if any displayed quota meets the condition. The "
+"text condition also applies to the provider name, credits, and spend budget. "
+"Missing data cannot satisfy a condition."
 msgstr ""
-"Eine Anbieteranzeige erscheint, wenn eines der angezeigten Kontingente die "
-"Bedingung erfüllt. Die Textbedingung gilt auch für den Anbieternamen und das "
-"Guthaben. Fehlende Daten erfüllen keine Bedingung."
+"Die Anzeigen eines Anbieters erscheinen, wenn mindestens eines der "
+"angezeigten Kontingente die Bedingung erfüllt. Die Textbedingung gilt auch "
+"für den Anbieternamen, das Guthaben und das Ausgabenbudget. Fehlende Daten "
+"erfüllen keine Bedingung."
 
 #: contents/ui/configPanel.qml
 msgid "Auto-select highest-usage provider"
@@ -2802,16 +2808,17 @@ msgid ""
 msgstr "Von diesem Miniprogramm verwaltet. Unter Allgemein können Sie Aktualisierungen installieren oder die vorherige Version wiederherstellen."
 
 #: contents/ui/controllers/CliUpdateController.qml
-msgid "Managed by Homebrew. Update through Homebrew."
-msgstr "Von Homebrew verwaltet. Über Homebrew aktualisieren."
+msgid "Use Homebrew to update this CLI."
+msgstr "Aktualisieren Sie diese CLI über Homebrew."
 
 #: contents/ui/controllers/CliUpdateController.qml
 msgid ""
-"Managed by %1. Update through your package manager; its version may lag "
-"behind upstream."
+"%1 manages this CLI. Use your package manager to update it. The latest "
+"release may not be available there yet."
 msgstr ""
-"Von %1 verwaltet. Über die Paketverwaltung aktualisieren; deren Version kann "
-"hinter der offiziellen Version liegen."
+"Diese CLI wird von %1 verwaltet. Aktualisieren Sie sie über die "
+"Paketverwaltung. Die neueste Version ist dort möglicherweise noch nicht "
+"verfügbar."
 
 #: contents/ui/controllers/CliUpdateController.qml
 msgid "External installation. Update using your original installation method."
@@ -3452,8 +3459,8 @@ msgid "%1 status issue"
 msgstr "Störung bei %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
-msgid "%1 is %2% used"
-msgstr "%1 ist zu %2% genutzt"
+msgid "%1: %2% used"
+msgstr "%1: %2 % verbraucht"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 quota critical"
@@ -3469,15 +3476,15 @@ msgstr "Verbrauchswarnung bei %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 may run out in %2"
-msgstr "%1 könnte in %2 erschöpft sein"
+msgstr "%1: Kontingent möglicherweise in %2 erschöpft"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 limit reset"
 msgstr "Limit bei %1 zurückgesetzt"
 
 #: contents/ui/components/ProviderNotificationText.qml
-msgid "%1 is back to %2% used"
-msgstr "%1 ist wieder zu %2% genutzt"
+msgid "%1: back to %2% used"
+msgstr "%1: wieder %2 % verbraucht"
 
 #: contents/ui/controllers/UpdateNotificationsController.qml
 msgid "Usage or status changed. Open CodexBar for details."
@@ -3487,7 +3494,7 @@ msgstr ""
 
 #: contents/ui/controllers/UpdateNotificationsController.qml
 msgid "CodexBar widget update available"
-msgstr "CodexBar-Aktualisierung verfügbar"
+msgstr "Aktualisierung für das CodexBar-Miniprogramm verfügbar"
 
 #: contents/ui/controllers/UpdateNotificationsController.qml
 msgid "Version %1 is available."
@@ -3499,7 +3506,7 @@ msgstr "Eine neue Version des Miniprogramms ist verfügbar."
 
 #: contents/ui/controllers/UpdateNotificationsController.qml
 msgid "CodexBar widget update installed"
-msgstr "CodexBar-Aktualisierung installiert"
+msgstr "Aktualisierung für das CodexBar-Miniprogramm installiert"
 
 #: contents/ui/controllers/UpdateNotificationsController.qml
 msgid "Version %1 was installed. %2"
@@ -4051,7 +4058,7 @@ msgstr "Übermittelte Daten"
 
 #: contents/ui/configAiInsights.qml
 msgid "None saved"
-msgstr "Keine gespeichert"
+msgstr "Keiner gespeichert"
 
 #: contents/ui/configDiagnostics.qml contents/ui/configGeneral.qml
 msgid "CodexBar CLI"
@@ -4358,7 +4365,7 @@ msgstr "Ausgabenbudget"
 
 #: contents/ui/configPanel.qml
 msgid "Additional panel text is hidden"
-msgstr "Zusätzlicher Paneltext ist ausgeblendet"
+msgstr "Zusätzlicher Leistentext ist ausgeblendet"
 
 #: contents/ui/configPanel.qml
 msgid "Appears only with a monetary budget. Prepaid balances are excluded."
