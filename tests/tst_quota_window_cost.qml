@@ -183,6 +183,20 @@ TestCase {
         compare(QuotaWindowCost.windows(rows, local(2026, 9, 23), weekMinutes, local(2026, 9, 22, 12)).length, 0);
     }
 
+    function test_duplicateBeyondDailyLimitStillRefusesTheSplit() {
+        var source = history(2026, 9, 16, 7).map(function(row) {
+            return {date: row.label, totalCost: row.cost, totalTokens: row.tokens};
+        });
+        source.unshift({date: source[0].date, totalCost: 99, totalTokens: 9900});
+        var daily = Normalizer.normalizeCostDaily(source, "USD", {days: 7, updatedAt: "2026-09-22"});
+        compare(daily.length, 7);
+        verify(daily.some(function(row) { return row.ambiguousDate === true; }));
+        for (var privacy of [false, true]) {
+            var cost = Privacy.cost({provider: "codex", daily: daily}, privacy);
+            compare(QuotaWindowCost.windows(cost.daily, local(2026, 9, 23), weekMinutes, local(2026, 9, 22, 12)), []);
+        }
+    }
+
     function test_overflowingSumIsUnknownNotInfinite() {
         var rows = history(2026, 9, 16, 7);
         rows[0].cost = Number.MAX_VALUE;
