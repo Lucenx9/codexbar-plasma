@@ -762,7 +762,7 @@ KCM.SimpleKCM {
                 Layout.fillWidth: true
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 24
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 24
-                text: i18n("Automatic shows primary and secondary quotas. Select a quota for one capsule. Missing quotas stay hidden.")
+                text: i18n("Automatic shows the primary and secondary quotas. Select a specific quota to show only that one. Missing quotas stay hidden.")
                 font: Kirigami.Theme.smallFont
                 opacity: 0.7
                 wrapMode: Text.WordWrap
@@ -891,7 +891,7 @@ KCM.SimpleKCM {
                 Layout.fillWidth: true
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 24
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 24
-                text: i18n("A provider meter appears when either displayed quota matches its condition. The text condition also applies to the provider name and credits. Missing data does not satisfy a condition.")
+                text: i18n("A provider’s meters appear if any displayed quota meets the condition. The text condition also applies to the provider name, credits, and spend budget. Missing data cannot satisfy a condition.")
                 font: Kirigami.Theme.smallFont
                 opacity: 0.7
                 wrapMode: Text.WordWrap

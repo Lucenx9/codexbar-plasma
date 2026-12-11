@@ -262,9 +262,9 @@ TestCase {
         compare(sentNotifications.map(function(value) { return value.urgency; }), [
             "low", "critical", "normal", "low"
         ]);
-        compare(sentNotifications[1].body, "Session is 96% used");
+        compare(sentNotifications[1].body, "Session: 96% used");
         compare(sentNotifications[2].body, "Session may run out in 1 hour");
-        compare(sentNotifications[3].body, "Session is back to 96% used");
+        compare(sentNotifications[3].body, "Session: back to 96% used");
     }
     function test_statusWithoutUsageRowsAndPrivacyStaySupported() {
         var item = quotaItem(85, "major");

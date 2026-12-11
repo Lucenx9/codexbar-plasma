@@ -1127,7 +1127,7 @@ class CostSectionTests(unittest.TestCase):
         });
         compare(historyMsgs.length, 1);
         compare(historyMsgs[0].text,
-            "No daily cost history for this range. Try Tokens for token history.");
+            "No daily cost data for this period. Select Tokens to check usage.");
         fakeApplet.costHistoryShowsTokens = true;
         tryVerify(function() {
             return historyMsgs[0].text

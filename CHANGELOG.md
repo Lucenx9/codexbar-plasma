@@ -23,6 +23,11 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Clarify which quotas appear with rings or capsules, when the panel hides
+  the spend budget, and when the widget starts using a newly installed CLI.
+  Correct provider labels, update instructions, and quota notifications
+  across all five translations. Clarify missing reset times and daily cost
+  data in the popup.
 - Hide **Quota weeks** when a history limit leaves only one of two measurements
   for the same date, preventing misleading weekly cost and token totals.
 - Refresh cost history when changing time zones moves the local date forward

@@ -2563,7 +2563,7 @@ Item {
             var claudeObservation = applet.notificationObservations().filter(function(item) { return item.providerID === "claude"; })[0];
             verifyScenario(claudeObservation.rows[0].dataConfidence === "percentOnly",
                 "notification adapter discarded limited confidence");
-            verifyScenario(applet.resetTextForRow(claude.rows[0]) === i18n("Reset unavailable") && applet.resetTextForRow(claude.rows[1]).length > 0,
+            verifyScenario(applet.resetTextForRow(claude.rows[0]) === i18n("Reset time unavailable") && applet.resetTextForRow(claude.rows[1]).length > 0,
                 "reported weekly reset disappeared or missing session reset was not explained");
             if (scenario === "percent-only-pace") {
                 verifyScenario(applet.paceMarkerPercent(claude.rows[1]) === 43,
@@ -2588,7 +2588,7 @@ Item {
             return applet.selectedProviderID === "claude"
                 && hasVisibleText(applet.fullRepresentationItem, i18n("%1% %2", 0, i18n("used")))
                 && hasVisibleText(applet.fullRepresentationItem, i18n("%1% %2", scenario === "percent-only-pace" ? 80 : 100, i18n("used")))
-                && hasVisibleText(applet.fullRepresentationItem, i18n("Reset unavailable"))
+                && hasVisibleText(applet.fullRepresentationItem, i18n("Reset time unavailable"))
                 && namedItems(applet.fullRepresentationItem, "usageConfidenceLabel").every(function(item) { return !item.visible; });
         }
         if (scenario === "popup-content")
@@ -2718,7 +2718,8 @@ Item {
             return applet.selectedProviderID === "codex" && !applet.accountLoadingForProvider("codex") && applet.accountOptionsForProvider("codex").length === 2 && codex.account.length > 50;
         if (scenario === "monthly-allowance") {
             return applet.selectedProviderID === "codex"
-                && hasVisibleText(applet.fullRepresentationItem, "4.00% per day until reset");
+                && hasVisibleText(applet.fullRepresentationItem,
+                    i18n("%1% per day until reset", (4).toLocaleString(Qt.locale(), "f", 2)));
         }
         if (scenario.indexOf("provider-header") === 0)
             return applet.selectedProviderID === "codex" && codex.hasIncident;

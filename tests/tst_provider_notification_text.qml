@@ -13,10 +13,10 @@ TestCase {
         return [
             {tag: "status", kind: "status", severity: "major", title: "Codex status issue", body: "Service <unavailable>", urgency: "critical"},
             {tag: "status-unknown", kind: "status", severity: "unknown", title: "Codex status issue", body: "Service <unavailable>", urgency: "low"},
-            {tag: "quota-critical", kind: "quota", severity: "major", title: "Codex quota critical", body: "Weekly is 96% used. Resets 2h", urgency: "critical"},
-            {tag: "quota-warning", kind: "quota", severity: "minor", title: "Codex quota warning", body: "Weekly is 96% used. Resets 2h", urgency: "normal"},
+            {tag: "quota-critical", kind: "quota", severity: "major", title: "Codex quota critical", body: "Weekly: 96% used. Resets 2h", urgency: "critical"},
+            {tag: "quota-warning", kind: "quota", severity: "minor", title: "Codex quota warning", body: "Weekly: 96% used. Resets 2h", urgency: "normal"},
             {tag: "pace", kind: "pace", severity: "", title: "Codex pace warning", body: "Weekly may run out in 1 hour", urgency: "normal"},
-            {tag: "reset", kind: "reset", severity: "", title: "Codex limit reset", body: "Weekly is back to 96% used", urgency: "low"}
+            {tag: "reset", kind: "reset", severity: "", title: "Codex limit reset", body: "Weekly: back to 96% used", urgency: "low"}
         ]
     }
     function test_messages(data) {
@@ -44,11 +44,11 @@ TestCase {
     }
     function test_emptyResetAndZeroArePreserved() {
         var item = {title: "Future provider"}
-        var row = {label: "Unknown lane", usedPercent: 0}
+        var row = {label: "Requests", usedPercent: 0}
         compare(subject.message({kind: "quota", severity: "critical"}, item, row, "", ""), {
-            title: "Future provider quota warning", body: "Unknown lane is 0% used", urgency: "critical"
+            title: "Future provider quota warning", body: "Requests: 0% used", urgency: "critical"
         })
-        compare(subject.message({kind: "reset"}, item, row, "", "").body, "Unknown lane is back to 0% used")
+        compare(subject.message({kind: "reset"}, item, row, "", "").body, "Requests: back to 0% used")
     }
     function test_urgency_data() {
         return [

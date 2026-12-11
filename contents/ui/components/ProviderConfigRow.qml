@@ -104,7 +104,7 @@ Controls.ItemDelegate {
                 id: providerSubtitle
 
                 text: providerRow.providerData.defaultEnabled
-                    ? i18n("%1 - CodexBar default", providerRow.providerData.provider)
+                    ? i18n("%1 - enabled by default in CodexBar", providerRow.providerData.provider)
                     : providerRow.providerData.provider
                 elide: Text.ElideRight
                 color: providerRow.highlighted ? providerRow.selectedSecondaryForeground
