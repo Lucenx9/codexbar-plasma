@@ -268,7 +268,9 @@ msgid "No baseline"
 msgstr ""
 
 #: contents/ui/components/AnalysisSummary.qml
-msgid "The comparison needs a refresh today and 14 complete days before today."
+msgid ""
+"The comparison requires the previous 14 full days of history and a refresh "
+"today."
 msgstr ""
 
 #: contents/ui/components/AnalysisSummary.qml
@@ -2126,7 +2128,7 @@ msgid "No daily token history is available for this range."
 msgstr ""
 
 #: contents/ui/components/SpendView.qml
-msgid "No daily cost history for this range. Try Tokens for token history."
+msgid "No daily cost data for this period. Select Tokens to check usage."
 msgstr ""
 
 #: contents/ui/components/SpendView.qml
@@ -2239,7 +2241,7 @@ msgstr ""
 msgid "Less than %1% per day until reset"
 msgstr ""
 
-#: contents/ui/components/UsageWindowText.qml
+#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
 #, kde-format
 msgid "%1% per day until reset"
 msgstr ""
@@ -4422,5 +4424,5 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: contents/ui/main.qml scripts/smoke/Capture.qml
-msgid "Reset unavailable"
+msgid "Reset time unavailable"
 msgstr ""

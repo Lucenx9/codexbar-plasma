@@ -152,7 +152,7 @@ Estimated quota percentages say **estimated** and show a `~` badge on panel
 meters. Unknown confidence shows `?` and an unverified-quota label.
 Percentage-only sources show plain percentages and explain their limitation
 once in the tooltip. Explicit CLI resets and pace forecasts remain available
-for those sources; absent resets read **Reset unavailable**.
+for those sources; absent resets read **Reset time unavailable**.
 
 These incomplete readings do not drive quota warning colors, threshold
 markers, quota/pace/reset notifications, consumption-based provider ranking,

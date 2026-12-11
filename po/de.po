@@ -1499,8 +1499,10 @@ msgid "No daily token history is available for this range."
 msgstr "Für diesen Zeitraum ist kein täglicher Tokenverlauf verfügbar."
 
 #: contents/ui/components/SpendView.qml
-msgid "No daily cost history for this range. Try Tokens for token history."
-msgstr "Kein täglicher Kostenverlauf für diesen Zeitraum. Wählen Sie Tokens für den Tokenverlauf."
+msgid "No daily cost data for this period. Select Tokens to check usage."
+msgstr ""
+"Keine Tageskosten für diesen Zeitraum verfügbar. Wählen Sie „Tokens“, um die "
+"Nutzung zu prüfen."
 
 #: contents/ui/components/SpendView.qml
 msgid "No local token or cost history"
@@ -3912,7 +3914,7 @@ msgid "The source provides usage percentages; some details may be unavailable."
 msgstr "Die Quelle liefert Nutzungsprozentsätze; einige Details sind möglicherweise nicht verfügbar."
 
 #: contents/ui/main.qml scripts/smoke/Capture.qml
-msgid "Reset unavailable"
+msgid "Reset time unavailable"
 msgstr "Zurücksetzzeit nicht verfügbar"
 
 #: contents/ui/components/AnalysisAssistant.qml
@@ -4379,7 +4381,7 @@ msgstr "Verbleibendes Monatskontingent pro Tag anzeigen"
 msgid "Less than %1% per day until reset"
 msgstr "Weniger als %1 % pro Tag bis zum Zurücksetzen"
 
-#: contents/ui/components/UsageWindowText.qml
+#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
 msgid "%1% per day until reset"
 msgstr "%1 % pro Tag bis zum Zurücksetzen"
 
@@ -4527,10 +4529,12 @@ msgstr ""
 #~ msgstr "Über diese Analyse"
 
 #: contents/ui/components/AnalysisSummary.qml
-msgid "The comparison needs a refresh today and 14 complete days before today."
+msgid ""
+"The comparison requires the previous 14 full days of history and a refresh "
+"today."
 msgstr ""
-"Der Vergleich benötigt eine Aktualisierung von heute und 14 vollständige "
-"Tage vor heute."
+"Der Vergleich erfordert den Verlauf der letzten 14 vollständigen Tage und "
+"eine Aktualisierung am heutigen Tag."
 
 #: contents/ui/components/SpendView.qml
 msgid "No history for this provider"

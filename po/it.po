@@ -745,8 +745,8 @@ msgid ""
 "The history groups usage by day. The widget counts a reset day in one quota "
 "week only."
 msgstr ""
-"La cronologia raggruppa l’utilizzo per giorno. Il widget conta il giorno del"
-" ripristino in una sola settimana della quota."
+"I consumi sono raggruppati per giorno. Il giorno del ripristino rientra in "
+"una sola settimana di quota."
 
 #: contents/ui/components/ProviderCostSection.qml
 msgid "Cost history"
@@ -1492,8 +1492,10 @@ msgstr ""
 "Nessuna cronologia giornaliera dei token disponibile per questo periodo."
 
 #: contents/ui/components/SpendView.qml
-msgid "No daily cost history for this range. Try Tokens for token history."
-msgstr "Nessuna cronologia giornaliera dei costi per questo periodo. Prova Token per la cronologia dei token."
+msgid "No daily cost data for this period. Select Tokens to check usage."
+msgstr ""
+"Nessun dato sui costi giornalieri per questo periodo. Seleziona «Token» per "
+"verificare i consumi."
 
 #: contents/ui/components/SpendView.qml
 msgid "No local token or cost history"
@@ -3895,7 +3897,7 @@ msgstr ""
 "non essere disponibili."
 
 #: contents/ui/main.qml scripts/smoke/Capture.qml
-msgid "Reset unavailable"
+msgid "Reset time unavailable"
 msgstr "Ora del ripristino non disponibile"
 
 #: contents/ui/components/AnalysisAssistant.qml
@@ -4364,7 +4366,7 @@ msgstr "Mostra la quota mensile rimanente al giorno"
 msgid "Less than %1% per day until reset"
 msgstr "Meno del %1% al giorno fino al ripristino"
 
-#: contents/ui/components/UsageWindowText.qml
+#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
 msgid "%1% per day until reset"
 msgstr "%1% al giorno fino al ripristino"
 
@@ -4375,7 +4377,7 @@ msgstr "Informazione"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid "Summarize usage"
-msgstr "Riepiloga utilizzo"
+msgstr "Riepiloga l’utilizzo"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid "What changed this week?"
@@ -4512,10 +4514,10 @@ msgstr ""
 #~ msgstr "Informazioni sull'analisi"
 
 #: contents/ui/components/AnalysisSummary.qml
-msgid "The comparison needs a refresh today and 14 complete days before today."
-msgstr ""
-"Il confronto richiede un aggiornamento oggi e 14 giorni completi prima di "
-"oggi."
+msgid ""
+"The comparison requires the previous 14 full days of history and a refresh "
+"today."
+msgstr "Servono dati aggiornati oggi sui 14 giorni completi precedenti."
 
 #: contents/ui/components/SpendView.qml
 msgid "No history for this provider"

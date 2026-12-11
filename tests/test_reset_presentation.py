@@ -69,7 +69,7 @@ class ResetPresentationTests(unittest.TestCase):
                                   {"offset": 172800000, "expected": plural("%1d", 2)},
                                   {"offset": 90000000, "expected": text("%1d %2h", 1, 1)}],
                               "hour": plural("%1h", 1), "minutes": plural("%1 min", 59),
-                              "unavailable": text("Reset unavailable"),
+                              "unavailable": text("Reset time unavailable"),
                               "resetTemplate": catalog.gettext("Resets %1")})
             qml = '''import QtQuick
 import QtTest

@@ -1487,10 +1487,10 @@ msgid "No daily token history is available for this range."
 msgstr "No hay historial diario de tokens para este período."
 
 #: contents/ui/components/SpendView.qml
-msgid "No daily cost history for this range. Try Tokens for token history."
+msgid "No daily cost data for this period. Select Tokens to check usage."
 msgstr ""
-"No hay historial diario de costes para este período. Seleccione Tokens para "
-"consultar el historial diario de tokens."
+"No hay datos de costes diarios para este período. Seleccione «Tokens» para "
+"consultar el uso."
 
 #: contents/ui/components/SpendView.qml
 msgid "No local token or cost history"
@@ -3902,7 +3902,7 @@ msgid "The source provides usage percentages; some details may be unavailable."
 msgstr "La fuente proporciona los porcentajes de uso; algunos detalles pueden no estar disponibles."
 
 #: contents/ui/main.qml scripts/smoke/Capture.qml
-msgid "Reset unavailable"
+msgid "Reset time unavailable"
 msgstr "Hora de restablecimiento no disponible"
 
 #: contents/ui/components/AnalysisAssistant.qml
@@ -4371,7 +4371,7 @@ msgstr "Mostrar la cuota mensual restante por día"
 msgid "Less than %1% per day until reset"
 msgstr "Menos del %1 % al día hasta el restablecimiento"
 
-#: contents/ui/components/UsageWindowText.qml
+#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
 msgid "%1% per day until reset"
 msgstr "%1 % al día hasta el restablecimiento"
 
@@ -4520,10 +4520,12 @@ msgstr ""
 #~ msgstr "Acerca de este análisis"
 
 #: contents/ui/components/AnalysisSummary.qml
-msgid "The comparison needs a refresh today and 14 complete days before today."
+msgid ""
+"The comparison requires the previous 14 full days of history and a refresh "
+"today."
 msgstr ""
-"La comparación requiere una actualización hoy y los 14 días completos "
-"anteriores a hoy."
+"La comparación requiere el historial de los 14 días completos anteriores y "
+"una actualización de hoy."
 
 #: contents/ui/components/SpendView.qml
 msgid "No history for this provider"

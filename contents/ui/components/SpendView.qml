@@ -567,7 +567,7 @@ ColumnLayout {
                     PlainPlasmaLabel {
                         text: view.applet.costHistoryShowsTokens
                             ? i18n("No daily token history is available for this range.")
-                            : i18n("No daily cost history for this range. Try Tokens for token history.")
+                            : i18n("No daily cost data for this period. Select Tokens to check usage.")
                         font: Kirigami.Theme.smallFont
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap

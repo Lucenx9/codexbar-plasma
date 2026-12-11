@@ -1952,7 +1952,7 @@ PlasmoidItem {
         var fallback = String(row.reset || "")
         return fallback.length === 0 && row.hasPercent
             && Normalizer.usageConfidence(row.dataConfidence) === "percentOnly"
-            ? i18n("Reset unavailable") : resetLabel(fallback)
+            ? i18n("Reset time unavailable") : resetLabel(fallback)
     }
 
     // Credit balances are plain counts, so they share the popup's grouped,
