@@ -562,7 +562,9 @@ supplies token-only history. The verified Linux CLI rejects Cursor cost queries.
 - **Quota weeks** groups daily history by the provider's live weekly reset,
   covering the current week and up to three earlier ones inside the scanned
   range. Daily boundaries make totals approximate (`≈`). Missing days, excluded
-  requests, or incomplete scan coverage produce **at least** totals.
+  requests, or incomplete scan coverage produce **at least** totals. The widget
+  hides **Quota weeks** if a date has duplicate measurements, even when the
+  history limit leaves only one of them visible.
 - Project totals are ranked by the selected metric within the same range.
   They do not change global totals, and project paths are excluded.
 

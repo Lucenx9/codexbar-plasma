@@ -23,6 +23,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Hide **Quota weeks** when a history limit leaves only one of two measurements
+  for the same date, preventing misleading weekly cost and token totals.
 - Refresh cost history when changing time zones moves the local date forward
   or backward, even within an hour of the previous scan.
 - Show reported quota forecasts in privacy mode and keep their popup countdowns
