@@ -381,6 +381,18 @@ TestCase {
         }
     }
 
+    function test_zeroSpendProvidersDoNotChangeTheComparisonBoundary() {
+        var costs = [snapshot("codex", "USD", 0, 0),
+            snapshot("claude", "USD", 0, 0), snapshot("pi", "USD", 0, 0)]
+        costs[0].daily[1].cost = 4.000000000000007
+        costs[0].daily[8].cost = 1
+        var individual = Analysis.comparison([costs[0]], false, now)
+        var combined = Analysis.comparison(costs, false, now)
+        compare(individual.changeMultiple, 4)
+        compare(combined.changeMultiple, individual.changeMultiple)
+        verify(combined.changePercent === undefined)
+    }
+
     function test_weeklyHalfPercentRoundsUpForDisplay() {
         var cost = snapshot("codex", "USD", 100.5, 100)
         compare(Analysis.comparison([cost], false, now).changePercent, 1)

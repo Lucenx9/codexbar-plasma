@@ -133,7 +133,10 @@ function comparePeriods(periods, currency, showsTokens) {
     var current = periods.reduce(function(sum, period) { return sum + period.last7Days }, 0)
     var previous = periods.reduce(function(sum, period) { return sum + period.previous7Days }, 0)
     if (!isFinite(current) || !isFinite(previous)) return null
-    var change = Snapshot.periodChange(current, previous, !showsTokens, periods.length)
+    var contributingProviders = periods.filter(function(period) {
+        return Math.max(period.last7Days, period.previous7Days) > 0
+    }).length
+    var change = Snapshot.periodChange(current, previous, !showsTokens, contributingProviders)
     return Object.assign({current: current, previous: previous, currency: currency,
         estimated: periods.some(function(period) { return period.estimated === true }),
         providers: periods.length}, change ? {[change.key]: change.value} : {})
