@@ -9,6 +9,7 @@ Item {
     required property string label
     property bool busy: false
     property string iconName: "view-refresh"
+    readonly property alias focusControl: refreshButton
 
     signal requested
 
