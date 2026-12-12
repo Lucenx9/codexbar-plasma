@@ -1,6 +1,7 @@
 import * as Guards from "./Guards.mjs";
 import * as Normalizer from "./ProviderNormalizer.mjs";
 import * as CostAmounts from "./CostAmounts.mjs";
+import * as CostTrust from "./CostTrust.mjs";
 import * as AnalysisAmounts from "./AnalysisAmounts.mjs";
 
 // Cost chart geometry, point selection, and calendar heatmap layout.
@@ -126,21 +127,33 @@ export function paintRoundedTopBar(context, bounds, radius) {
     context.fill()
 }
 
+// Both metrics share the same calendar identity, including dates for which
+// only the other metric has a measurement.
+function uniqueCalendarDays(points) {
+    var unique = new Map()
+    for (var point of points) {
+        var date = calendarDate(point)
+        if (date) unique.set(date.key, !unique.has(date.key) && point.ambiguousDate !== true)
+    }
+    return unique
+}
+
 export function chartPoints(fmt, points, showsTokens) {
     var result = []
     if (!Array.isArray(points)) {
         return result
     }
+    var unique = uniqueCalendarDays(points)
     for (var i = 0; i < points.length; i++) {
         var point = points[i]
-        if (!CostAmounts.hasMetricValue(point, showsTokens)) {
-            continue
-        }
+        if (!CostAmounts.hasMetricValue(point, showsTokens)) continue
+        if (unique.get(point.label) === false) continue
         var value = Math.max(0, CostAmounts.metricValue(point, showsTokens))
         result.push({
             label: CostAmounts.boundedText(point.label, 120),
             sourceIndex: i,
             value: value,
+            partial: CostTrust.acceptedIncompleteRequests(point) > 0,
             displayValue: AnalysisAmounts.metricText(fmt, value, point.currency, showsTokens)
         })
     }
