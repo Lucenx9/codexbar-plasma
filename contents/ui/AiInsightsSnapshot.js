@@ -113,14 +113,16 @@ function periodTotals(byDate, now, metric) {
     return {sums: sums, incomplete: incomplete}
 }
 
-function periodChange(current, previous, isSpend) {
+function periodChange(current, previous, isSpend, providerCount = 1) {
     if (!(previous > 0)) return null
     var relativeChange = (current - previous) / previous
     var percent = relativeChange * 100
     if (!finite(percent)) return null
-    // Allow for error accumulated while summing cost decimals. Token counts
-    // retain their exact threshold comparison.
-    var tolerance = isSpend ? Math.max(current, previous) * Number.EPSILON * comparisonDays : 0
+    // Include rounding from the daily spend sums and from combining provider
+    // totals. Token comparisons use no decimal tolerance.
+    var tolerance = isSpend
+        ? Math.max(current, previous) * Number.EPSILON * (comparisonDays + providerCount - 1)
+        : 0
     var significantChange = Math.abs(relativeChange) >= changeSignalPercent / 100 - tolerance / previous
     if (current <= previous * 4 + tolerance) {
         var rounded = Math.round(percent)

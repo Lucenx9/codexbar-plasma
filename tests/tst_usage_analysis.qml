@@ -365,6 +365,22 @@ TestCase {
         verify(comparison.changeMultiple === undefined)
     }
 
+    function test_spendQuadruplingIsIndependentOfProviderOrder() {
+        var costs = [snapshot("codex", "USD", 0.01, 0.02),
+            snapshot("claude", "USD", 0, 0), snapshot("pi", "USD", 0, 0)]
+        costs[0].daily[1].cost = 16.60
+        costs[0].daily[8].cost = 4.01
+        for (var i = 1; i < costs.length; i++) {
+            costs[i].daily[1].cost = 0.01
+            costs[i].daily[8].cost = 0.02
+        }
+        for (var order of [costs, costs.slice().reverse()]) {
+            var comparison = Analysis.comparison(order, false, now)
+            compare(comparison.changePercent, 300)
+            verify(comparison.changeMultiple === undefined)
+        }
+    }
+
     function test_weeklyHalfPercentRoundsUpForDisplay() {
         var cost = snapshot("codex", "USD", 100.5, 100)
         compare(Analysis.comparison([cost], false, now).changePercent, 1)
