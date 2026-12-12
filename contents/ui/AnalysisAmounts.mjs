@@ -5,17 +5,58 @@ function subcentText(format, value, currency, lowerBound) {
     if (lowerBound !== true)
         return "< " + Amounts.amountString(format, 0.01, currency)
     // Partial sums are lower bounds; an upper-bound label cannot describe them.
-    var code = typeof currency === "string" ? currency.trim() : ""
-    var text = String(Number(value.toPrecision(15))).replace(".", Amounts.resolvedFormat(format).decimal)
-    return Amounts.currencyPrefix(code) + text
+    var cleaned = Number(value.toPrecision(15))
+    var text = String(cleaned < 0.01 ? cleaned : value).replace(".", Amounts.resolvedFormat(format).decimal)
+    return Amounts.currencyPrefix(currency) + text
+}
+
+function decimalCent(whole, cents) {
+    var adjustedWhole = whole + Math.floor(cents / 100)
+    var adjustedCents = (100 + cents) % 100
+    return Number(adjustedWhole.toFixed(0) + "." + ("0" + adjustedCents).slice(-2))
+}
+
+function matchesDecimalCents(value) {
+    // Preserve decimal cents decoded from JSON while adjacent cents are
+    // distinguishable as Numbers.
+    var rounded = value.toFixed(2)
+    if (Number(rounded) !== value) return false
+    var parts = rounded.split(".").map(Number)
+    return decimalCent(parts[0], parts[1] - 1) < value
+        && decimalCent(parts[0], parts[1] + 1) > value
+}
+
+function scientificLowerBound(format, value, currency) {
+    var parts = value.toExponential(20).split("e")
+    // Keep 17 significant digits. If the rounded tail is zero, verify that
+    // the value lies on that decimal step before displaying it as exact.
+    var step = Math.pow(10, Number(parts[1]) - 16)
+    if (!/[1-9]/.test(parts[0].slice(18)) && (!Number.isSafeInteger(step) || value % step !== 0))
+        parts = (value * (1 - Number.EPSILON)).toExponential(20).split("e")
+    var mantissa = parts[0].slice(0, 18).replace(/\.?0+$/, "")
+        .replace(".", Amounts.resolvedFormat(format).decimal)
+    return Amounts.currencyPrefix(currency) + mantissa + "e" + parts[1]
+}
+
+function centLowerBound(format, value, currency) {
+    // At 1e21 toFixed switches to scientific notation.
+    if (value >= 1e21) return scientificLowerBound(format, value, currency)
+    if (matchesDecimalCents(value)) return Amounts.amountString(format, value, currency)
+    // Truncate the decimal representation before formatting. Parsing a
+    // rounded decimal back to a Number can lose the rounding at large values.
+    var fraction = value.toFixed(20).split(".")[1]
+    var whole = Amounts.amountString(format, Math.floor(value), currency)
+    return whole.slice(0, -2) + fraction.slice(0, 2)
 }
 
 // Keep positive sub-cent measurements distinct from zero without changing
 // the precision of provider-detail balances or aggregate arithmetic.
 export function amountText(format, value, currency, lowerBound) {
-    if (currency !== "Quota" && Guards.isFiniteNumber(value) && value > 0 && value < 0.01)
-        return subcentText(format, value, currency, lowerBound)
-    return Amounts.amountString(format, value, currency)
+    var code = typeof currency === "string" ? currency.trim() : ""
+    if (code === "Quota" || !Guards.isFiniteNumber(value) || value <= 0)
+        return Amounts.amountString(format, value, code)
+    if (value < 0.01) return subcentText(format, value, code, lowerBound)
+    return lowerBound === true ? centLowerBound(format, value, code) : Amounts.amountString(format, value, code)
 }
 
 export function metricText(format, value, currency, showsTokens) {

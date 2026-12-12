@@ -176,8 +176,8 @@ QtObject {
         return i18n("%1: %2", label, costValue)
     }
 
-    function usageCountText(value, unit) {
-        var text = CostAmounts.tokenCountString(value, root.numberFormat)
+    function usageCountText(value, unit, roundDown) {
+        var text = CostAmounts.tokenCountString(value, root.numberFormat, roundDown)
         var count = Number(text)
         // Compact counts such as 1K keep their own translation. Only the small
         // displayed integers go through KI18n's integer plural argument.

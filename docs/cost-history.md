@@ -161,8 +161,9 @@ the pricing notice was dismissed. Unpriced costs alone do not make measured
 tokens partial. Today uses only the matching day's exclusion count; stale-day
 suppression applies after midnight, including in privacy mode. Quota-week
 subtotals remain partial for stale trailing days, a last day scanned before
-today, or days with excluded requests. New usage quotas cannot establish missing
-cost history.
+today, or days with excluded requests. Partial quota-week amounts round down
+when shown in cents or compact token units and preserve positive sub-cent
+bounds. New usage quotas cannot establish missing cost history.
 
 Money notices and totals use one currency. Foreign-currency snapshots with
 finite costs are excluded from that pricing notice, though their tokens can
