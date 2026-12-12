@@ -10,6 +10,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+## 0.2.60 - 2026-12-12
+
 ### Changed
 
 - Remove the **About these costs** notice from provider tabs and Usage & Spend.
@@ -44,8 +46,9 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   Usage & Spend chart when the scan excluded requests for that day, including
   exclusions reported in a separate record for the same provider and date.
 - Keep the focused copy action visible when tabbing through a long Sessions list.
-- Keep dates with duplicate usage records unavailable in Usage & Spend when
-  only one of the records fits in the daily history window.
+- Keep dates with duplicate usage records unavailable in Usage & Spend and
+  AI Insights weekly comparisons when only one record fits in the daily
+  history window.
 - Refresh quotas after reconnecting when an earlier refresh already failed
   because of a connection error.
 - Show command-path setup guidance when the path is unset after a CLI launch
@@ -53,18 +56,22 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Scroll provider tabs to keep controls visible when moving keyboard focus with
   Tab or Shift+Tab.
 - Keep the keyboard-focused popup tab visible when automatic provider selection
-  changes during a refresh.
+  changes during a refresh, and bring tabs into view when activated with
+  assistive technology.
 
 - Omit ambiguous dates in the provider's cost and token chart and mark daily
   chart amounts as partial when the scan excluded requests.
 - Preserve keyboard focus while reloading accounts and move focus to the
   provider header when an account change closes Provider actions.
 
-- Apply the 25% threshold for AI Insights weekly spend and token signals to
-  the measured change, and express increases above 300% as multiples.
+- Apply the 25% threshold for AI Insights weekly spend and token signals before
+  rounding. Show weekly increases above 300% as multiples in AI Insights and
+  Usage & Spend.
 
 - Keep partial quota-week cost and token totals from rounding above the
   amounts the widget can verify.
+
+[Full diff](https://github.com/Lucenx9/codexbar-plasma/compare/v0.2.59...v0.2.60)
 
 ## 0.2.59 - 2026-11-28
 
