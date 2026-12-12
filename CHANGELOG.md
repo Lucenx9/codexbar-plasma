@@ -48,6 +48,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   only one of the records fits in the daily history window.
 - Refresh quotas after reconnecting when an earlier refresh already failed
   because of a connection error.
+- Show command-path setup guidance when the path is unset after a CLI launch
+  failure.
 - Scroll provider tabs to keep controls visible when moving keyboard focus with
   Tab or Shift+Tab.
 
