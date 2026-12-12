@@ -264,6 +264,9 @@ TestCase {
         compare(o.failures.length, 1);
         verify(o.subject.errorText.length > 0);
         compare(o.subject.lastCompletedAtMs, -1);
+        o.subject.commandPath = "";
+        tryVerify(function() { return o.failures.length === 2; });
+        verify(!o.subject.loading && !o.subject.commandPathFailed);
     }
     function test_scopedLaunchErrorKeepsOtherProviderResults() {
         var o = create("partial-launch-error", {provider: "both"});

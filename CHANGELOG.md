@@ -36,6 +36,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   current.
 - Keep the Daily activity calendar's keyboard actions on the day shown in
   the readout after moving the pointer across the grid.
+- Preserve keyboard focus and clicks on panel meters during value-only quota
+  refreshes.
 - Keep the selected provider's pace or run-out forecast in its panel tooltip
   and accessible description when the quota name is hidden.
 - Mark daily cost and token amounts for each provider as partial in the
@@ -46,8 +48,17 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   only one of the records fits in the daily history window.
 - Refresh quotas after reconnecting when an earlier refresh already failed
   because of a connection error.
+- Show command-path setup guidance when the path is unset after a CLI launch
+  failure.
 - Scroll provider tabs to keep controls visible when moving keyboard focus with
   Tab or Shift+Tab.
+- Keep the keyboard-focused popup tab visible when automatic provider selection
+  changes during a refresh.
+
+- Omit ambiguous dates in the provider's cost and token chart and mark daily
+  chart amounts as partial when the scan excluded requests.
+- Preserve keyboard focus while reloading accounts and move focus to the
+  provider header when an account change closes Provider actions.
 
 - Keep partial quota-week cost and token totals from rounding above the
   amounts the widget can verify.

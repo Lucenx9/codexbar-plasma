@@ -8,6 +8,7 @@ RowLayout {
 
     required property var applet
     required property var providerData
+    readonly property alias refreshControl: providerRefreshButton
     readonly property bool hasAccount: providerData
         && providerData.account && providerData.account.length > 0
     readonly property bool hasPlan: providerData

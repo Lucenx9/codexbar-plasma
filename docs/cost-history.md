@@ -119,9 +119,11 @@ for the provider and range, independent of that picker. Usage labels cannot
 establish account attribution.
 
 A pin identifies a calendar date, never `sourceIndex`. Refreshes retain it as
-rows move; a missing or ambiguous date clears it. Month-to-date and All-history
-ranges retain their identity as the day count grows. Metric and day selection
-operate on loaded data without CLI calls.
+rows move; a missing or ambiguous date clears it. The provider chart omits
+ambiguous dates and marks measured amounts as partial when the scan excluded
+requests for that day. Month-to-date and All-history ranges retain their identity
+as the day count grows. Metric and day selection operate on loaded data without
+CLI calls.
 
 In provider details, provider, account, or range changes clear the pin and
 expanded period details, including when cached data is reused. Metric changes
