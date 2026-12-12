@@ -40,7 +40,7 @@ class LocalizedCliLabelTests(unittest.TestCase):
         signatures = {"capitalize": "value",
                       "paceSummaryPartsText": "parts",
                       "paceEtaText": "seconds",
-                      "usageCountText": "value, unit",
+                      "usageCountText": "value, unit, roundDown",
                       "dashboardPartText": "part"}
         adapters = "\n".join(f"function {name}({args}) {{ {applet.function_body(name)} }}"
                              for name, args in signatures.items())

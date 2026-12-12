@@ -5,17 +5,25 @@ function subcentText(format, value, currency, lowerBound) {
     if (lowerBound !== true)
         return "< " + Amounts.amountString(format, 0.01, currency)
     // Partial sums are lower bounds; an upper-bound label cannot describe them.
-    var code = typeof currency === "string" ? currency.trim() : ""
     var text = String(Number(value.toPrecision(15))).replace(".", Amounts.resolvedFormat(format).decimal)
-    return Amounts.currencyPrefix(code) + text
+    return Amounts.currencyPrefix(currency) + text
+}
+
+function matchesDecimalCents(value) {
+    // Preserve decimal cents decoded from JSON while adjacent cents are
+    // distinguishable as Numbers.
+    return value * Number.EPSILON < 0.01 && Number(value.toFixed(2)) === value
 }
 
 function centLowerBound(format, value, currency) {
+    // At 1e21 toFixed switches to scientific notation.
+    if (value >= 1e21 || matchesDecimalCents(value))
+        return Amounts.amountString(format, value, currency)
     // Truncate the decimal representation before formatting. Parsing a
     // rounded decimal back to a Number can lose the rounding at large values.
     var fraction = value.toFixed(20).split(".")[1]
     var whole = Amounts.amountString(format, Math.floor(value), currency)
-    return fraction ? whole.slice(0, -2) + fraction.slice(0, 2) : whole
+    return whole.slice(0, -2) + fraction.slice(0, 2)
 }
 
 // Keep positive sub-cent measurements distinct from zero without changing

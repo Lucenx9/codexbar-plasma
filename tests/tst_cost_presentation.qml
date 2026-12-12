@@ -536,6 +536,8 @@ TestCase {
         compare(CostAmounts.tokenCountString(999999, null, true), "999K")
         compare(CostAmounts.tokenCountString(1799.9999999999998, null, true), "1.7K")
         compare(CostAmounts.tokenCountString(8600000000999999488, null, true), "8600000000B")
+        compare(CostAmounts.tokenCountString(2419474952707744789954560, null, true), "2419474952707744B")
+        compare(CostAmounts.tokenCountString(1e25, null, true), "9999999999999998B")
     }
 
     // The regression this guards: a marker or bar drawn against the wrong
@@ -1034,10 +1036,14 @@ TestCase {
         compare(AnalysisAmounts.amountText(CostAmounts.numberFormat(".", ","), 0.0001 + 0.0002, "EUR", true), "EUR 0,0003")
         compare(AnalysisAmounts.amountText(fmt, 0.002, "USD", false), "< $0.01")
         compare(AnalysisAmounts.amountText(fmt, 0.016, "USD", true), "$0.01")
+        compare(AnalysisAmounts.amountText(fmt, 0.02999999999999, "USD", true), "$0.02")
+        compare(AnalysisAmounts.amountText(fmt, 0.03, "USD", true), "$0.03")
+        compare(AnalysisAmounts.amountText(fmt, 1.2, "USD", true), "$1.20")
         compare(AnalysisAmounts.amountText(fmt, 1.25, "USD", true), "$1.25")
         compare(AnalysisAmounts.amountText(fmt, 100000000000000.015625, "USD", true), "$100,000,000,000,000.01")
         compare(AnalysisAmounts.amountText(fmt, 80000000000000.125, "USD", true), "$80,000,000,000,000.12")
         compare(AnalysisAmounts.amountText(CostAmounts.numberFormat(".", ","), 1234.567, "EUR", true), "EUR 1.234,56")
+        compare(AnalysisAmounts.amountText(fmt, 1.001e21, "USD", true), "$1.001e+21")
     }
 
     // A snapshot answered for a different window must not be summed into the

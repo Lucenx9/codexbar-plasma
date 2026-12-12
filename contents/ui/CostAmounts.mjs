@@ -68,13 +68,24 @@ export function scaledTokenCount(value, fmt) {
     return Number(value).toFixed(1).replace(/\.0$/, "").replace(".", resolvedFormat(fmt).decimal)
 }
 
+function lowerBoundSteps(value, increment) {
+    var steps = value / increment
+    var wholeSteps = Math.floor(steps)
+    // When adjacent integer steps cannot be represented, leave a margin for
+    // rounding in the division and in the printed decimal.
+    if (steps > Number.MAX_SAFE_INTEGER)
+        return Math.floor(steps * (1 - Number.EPSILON))
+    // If division reached the next step from below, the original remainder
+    // still identifies the lost fraction.
+    if (steps === wholeSteps && value % increment >= increment / 2) wholeSteps--
+    return wholeSteps
+}
+
 function tokenUnits(value, unit, roundDown) {
     var scaled = value / unit
     if (!roundDown) return scaled
-    // Quantize the original total. Scaling before flooring can round a value
-    // on either side of the display increment to the same scaled number.
     var increment = scaled >= 10 ? unit : unit / 10
-    return Math.round((value - value % increment) / increment) * (increment / unit)
+    return lowerBoundSteps(value, increment) * (increment / unit)
 }
 
 // Credit balances are plain counts: a whole balance keeps no fractional part,
