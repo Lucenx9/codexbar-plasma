@@ -566,7 +566,8 @@ Item {
             columnSpacing: compactRoot.providerSpacing
 
             Repeater {
-                model: compactRoot.meterCandidates
+                // Keep focus and pointer presses on the same meter while its readings update.
+                model: compactRoot.meterCandidates.map(function(provider) { return provider.provider })
 
                 delegate: Item {
                     id: compactMeter
@@ -574,6 +575,7 @@ Item {
 
                     required property var modelData
                     required property int index
+                    modelData: compactRoot.meterCandidates[index] || ({provider: "", title: ""})
                     visible: index < compactRoot.visibleMeterCount
                     enabled: visible
                     readonly property bool showsPrimaryText: compactRoot.inlinePrimaryText

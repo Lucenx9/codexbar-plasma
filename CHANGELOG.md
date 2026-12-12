@@ -36,6 +36,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   current.
 - Keep the Daily activity calendar's keyboard actions on the day shown in
   the readout after moving the pointer across the grid.
+- Preserve keyboard focus and clicks on panel meters during value-only quota
+  refreshes.
 - Keep the selected provider's pace or run-out forecast in its panel tooltip
   and accessible description when the quota name is hidden.
 - Mark daily cost and token amounts for each provider as partial in the
