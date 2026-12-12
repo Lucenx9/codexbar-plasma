@@ -106,7 +106,8 @@ back inside before release restores its pressed feedback.
 
 - Left and Right move focus between tabs and wrap at either end. Home and End
   select the first and last focus position. Enter or Space opens the focused tab.
-  Arrow direction follows visual order in right-to-left layouts.
+  Arrow direction follows visual order in right-to-left layouts. Automatic
+  provider selection keeps the keyboard-focused tab visible during refresh.
 - Use the scroll buttons or roll the mouse wheel over the tab strip to reveal
   overflowing tabs. At either end, keyboard focus moves from the scroll button
   to the button that scrolls back. Full labels and values appear in tooltips when abbreviated;

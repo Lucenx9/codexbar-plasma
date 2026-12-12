@@ -121,7 +121,9 @@ Item {
             return;
         }
         selectedTab = item;
-        ensureVisible(item);
+        // An automatic selection can change while the user is browsing tabs.
+        var target = navigationTab;
+        ensureVisible(target && target.keyboardFocusVisible ? target : item);
     }
 
     function revealFocusedOrSelectedTab() {
