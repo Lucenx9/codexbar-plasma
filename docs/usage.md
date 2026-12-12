@@ -51,7 +51,8 @@ popup. Click elsewhere in the widget to close an open popup or use another
 provider's indicator to switch to it. Hover a provider icon for its tooltip or
 hover elsewhere for the panel roster. If every meter is hidden, the identity
 icon remains available. With no panel provider selected, the widget icon
-toggles the popup without changing its tab.
+toggles the popup without changing its tab. Quota refreshes preserve focus and
+in-progress clicks when provider eligibility and order stay the same.
 
 Panel text stays with its provider's meters in the default order. When space
 runs out, less important text disappears first; usage and the identifying name
