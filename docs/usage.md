@@ -400,7 +400,7 @@ This table calls out provider-specific requirements; other supported single-key
 actions appear directly in settings. Exa and Cosmic AI need additional key/project
 IDs; FLORA needs a workspace ID; Future AGI needs both `FI_API_KEY` and
 `FI_SECRET_KEY`. Their incomplete Linux writers provide no key setup action.
-Scoped checks through CLI 0.85.0 find no generic settings descriptors, so
+Scoped checks through CLI 0.86.0 find no generic settings descriptors, so
 additional base URL, workspace/project, region, and similar editors remain
 unavailable. The [descriptor proposal](cli-provider-settings-descriptor.md)
 describes an unshipped contract.
@@ -414,6 +414,11 @@ Trae CN, TypeSafe, and X API. OpenDesign requires 0.83.0; WorkBuddy requires
 saved sources and the global Diagnostics override still apply. Gemini and
 unverified or macOS-only setups have no cookie action. WorkBuddy's optional
 User-Agent has no CLI writer, and authenticated billing remains unverified.
+
+CLI 0.86.0 can use manually configured Perplexity, Google Developer Program
+and SiliconFlow cookies on Linux. The widget has no cookie buttons for these
+providers yet. For a SiliconFlow China console session, save **Web** as the
+source. Automatic uses an API key and does not fall back to the cookie.
 
 For Claude Platform, **Validate and import session…** privately prompts for a
 platform.claude.com Cookie header containing `sessionKey`. It saves and enables
@@ -511,10 +516,10 @@ The saved SSH host remains editable in General, including in privacy mode.
 Loads time out after 120 seconds; without GNU `timeout`, collection refuses to run.
 Real SSH connectivity remains unverified; regression coverage uses synthetic transport.
 
-**Known CLI limitation:** Linux 0.83.0 through 0.85.0 return an empty identified ledger
+**Known CLI limitation:** Linux 0.83.0 through 0.86.0 return an empty identified ledger
 when the Codex `sessions` root is a symbolic link. The widget cannot detect the
 omission. The ordinary-history symlink fix in 0.84.0 does not cover this command.
-See the [verified case](research/2026-11-10-macos-parity-0.84.0.md#linux-cli-contract-changes)
+See the [verified case](research/2026-12-12-macos-parity-0.86.0.md#routing-and-discovery)
 and [CLI blocker](../TODO.md#identified-history-discovery).
 
 See [identified-request contracts](cost-history.md#identified-request-subtotals)
@@ -551,8 +556,10 @@ is uploaded. Files and clipboard contents remain after the window closes.
 
 Provider tabs offer local cost summaries and expandable model, daily-history,
 project, and quota-week details when the CLI supplies them. Account selection
-does not filter these local scans. Antigravity shows cost estimates based on
-public API prices. Models without a price can still show tokens. Muse Code
+does not filter these local scans. Antigravity estimates use public
+API prices by default. CLI 0.86.0 also honors
+[custom pricing](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/model-pricing.md#custom-pricing-overlay).
+Models without a price can still show tokens. Muse Code
 supplies token-only history. The verified Linux CLI rejects Cursor cost queries.
 
 - **Month to date** and **All history** require CLI 0.67.0 or later. Day ranges
