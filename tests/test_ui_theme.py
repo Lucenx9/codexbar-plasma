@@ -91,7 +91,7 @@ class ThemeTest(unittest.TestCase):
             raise AssertionError("ProviderConfigRow must keep unselected provider icons theme-readable")
         if not code_contains(provider_config_row_text, 'Accessible.name: i18n("Enable %1", providerRow.providerData.displayName)'):
             raise AssertionError("ProviderConfigRow switches must name the provider for assistive technology")
-        if not code_contains(provider_config_row_text, 'i18n("%1 - CodexBar default", providerRow.providerData.provider)'):
+        if not code_contains(provider_config_row_text, 'i18n("%1 - enabled by default in CodexBar", providerRow.providerData.provider)'):
             raise AssertionError("ProviderConfigRow must distinguish the CodexBar default from widget defaults")
 
         for source_name, source_text in (

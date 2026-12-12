@@ -186,6 +186,45 @@ TestCase {
         compare(CostChart.costDayIndexAfterRefresh(data.previous, data.index, data.next), data.expected)
     }
 
+    function test_providerChartRejectsAmbiguousDaysBeforeMetricFiltering_data() {
+        return [
+            { tag: "cost-trimmed", tokens: false, privacy: false, days: 1 },
+            { tag: "token-trimmed-private", tokens: true, privacy: true, days: 1 },
+            { tag: "cost-sibling", tokens: false, privacy: false, days: 2 },
+            { tag: "token-sibling-private", tokens: true, privacy: true, days: 2 }
+        ]
+    }
+
+    function test_providerChartRejectsAmbiguousDaysBeforeMetricFiltering(data) {
+        var date = "2026-09-22"
+        var observation = {date: date, totalCost: 1, totalTokens: 10}
+        var duplicate = data.tokens ? {date: date, totalCost: 2} : {date: date, totalTokens: 20}
+        var original = CostResponse.normalizeSnapshot({provider: "codex", updatedAt: date,
+            daily: [observation]}, data.days)
+        var refreshed = CostResponse.normalizeSnapshot({provider: "codex", updatedAt: date,
+            daily: [duplicate, observation]}, data.days)
+        var originalRows = Privacy.cost(original, data.privacy).daily
+        var refreshedRows = Privacy.cost(refreshed, data.privacy).daily
+        var before = CostChart.chartPoints(fmt, originalRows, data.tokens)
+        var after = CostChart.chartPoints(fmt, refreshedRows, data.tokens)
+
+        var pinned = before.findIndex(function(point) { return point.label === date })
+        verify(pinned >= 0)
+        verify(after.every(function(point) { return point.label !== date }))
+        compare(CostChart.costDayIndexAfterRefresh(before, pinned, after), -1)
+    }
+
+    function test_providerChartQualifiesAmountsAfterDailyExclusions() {
+        var date = "2026-09-22"
+        var snapshot = CostResponse.normalizeSnapshot({provider: "codex", updatedAt: date,
+            daily: [{date: date, totalCost: 1, totalTokens: 10, incompleteRequestCount: 2}]}, 1)
+        for (var privacy of [false, true]) {
+            var rows = Privacy.cost(snapshot, privacy).daily
+            compare(CostChart.chartPoints(fmt, rows, false)[0].partial, true)
+            compare(CostChart.chartPoints(fmt, rows, true)[0].partial, true)
+        }
+    }
+
     function test_selectedCostDayUsesSourceRowAfterUnavailableAmountsAreSkipped() {
         var daily = [
             { label: "2026-09-01", cost: null, tokens: 3, models: [{label: "First"}] },
@@ -492,6 +531,13 @@ TestCase {
         compare(CostAmounts.tokenCountString(-999600), "-1M")
         compare(CostAmounts.tokenCountString(999999999), "1B")
         compare(CostAmounts.tokenCountString(999499999), "999M")
+        compare(CostAmounts.tokenCountString(999.6, null, true), "999")
+        compare(CostAmounts.tokenCountString(1499, CostAmounts.numberFormat(".", ","), true), "1,4K")
+        compare(CostAmounts.tokenCountString(999999, null, true), "999K")
+        compare(CostAmounts.tokenCountString(1799.9999999999998, null, true), "1.7K")
+        compare(CostAmounts.tokenCountString(8600000000999999488, null, true), "8600000000B")
+        compare(CostAmounts.tokenCountString(2419474952707744789954560, null, true), "2419474952707744B")
+        compare(CostAmounts.tokenCountString(1e25, null, true), "9999999999999998B")
     }
 
     // The regression this guards: a marker or bar drawn against the wrong
@@ -986,8 +1032,27 @@ TestCase {
 
     function test_subcentLowerBoundsStripBinaryArithmeticTails() {
         compare(AnalysisAmounts.amountText(fmt, 0.002 + 0.007, "USD", true), "$0.009")
+        compare(AnalysisAmounts.amountText(fmt, 0.0001 + 0.0003, "USD", true), "$0.0004")
         compare(AnalysisAmounts.amountText(CostAmounts.numberFormat(".", ","), 0.0001 + 0.0002, "EUR", true), "EUR 0,0003")
         compare(AnalysisAmounts.amountText(fmt, 0.002, "USD", false), "< $0.01")
+        compare(AnalysisAmounts.amountText(fmt, 0.016, "USD", true), "$0.01")
+        compare(AnalysisAmounts.amountText(fmt, 0.02999999999999, "USD", true), "$0.02")
+        compare(AnalysisAmounts.amountText(fmt, 0.03, "USD", true), "$0.03")
+        compare(AnalysisAmounts.amountText(fmt, 1.2, "USD", true), "$1.20")
+        compare(AnalysisAmounts.amountText(fmt, 1.25, "USD", true), "$1.25")
+        compare(AnalysisAmounts.amountText(fmt, 50000000000000.01, "USD", true), "$50,000,000,000,000.01")
+        compare(AnalysisAmounts.amountText(fmt, 100000000000000.015625, "USD", true), "$100,000,000,000,000.01")
+        compare(AnalysisAmounts.amountText(fmt, 80000000000000.125, "USD", true), "$80,000,000,000,000.12")
+        compare(AnalysisAmounts.amountText(CostAmounts.numberFormat(".", ","), 1234.567, "EUR", true), "EUR 1.234,56")
+    }
+
+    function test_subcentLowerBoundStaysBelowOneCent() {
+        compare(AnalysisAmounts.amountText(fmt, 0.009999999999999998, "USD", true), "$0.009999999999999998")
+    }
+
+    function test_largeLowerBoundUsesConservativeScientificNotation() {
+        compare(AnalysisAmounts.amountText(fmt, 1.001e21, "USD", true), "$1.001e+21")
+        compare(AnalysisAmounts.amountText(fmt, 1e21 + 262144, "USD", true), "$1.0000000000000002e+21")
     }
 
     // A snapshot answered for a different window must not be summed into the

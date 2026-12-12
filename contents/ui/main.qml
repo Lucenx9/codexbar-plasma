@@ -1572,8 +1572,8 @@ PlasmoidItem {
         return costText.costLine(label, cost, tokens, currency, valueMode)
     }
 
-    function usageCountText(value, unit) {
-        return costText.usageCountText(value, unit)
+    function usageCountText(value, unit, roundDown) {
+        return costText.usageCountText(value, unit, roundDown)
     }
 
     function tokenCostHint(providerID) {
@@ -1952,7 +1952,7 @@ PlasmoidItem {
         var fallback = String(row.reset || "")
         return fallback.length === 0 && row.hasPercent
             && Normalizer.usageConfidence(row.dataConfidence) === "percentOnly"
-            ? i18n("Reset unavailable") : resetLabel(fallback)
+            ? i18n("Reset time unavailable") : resetLabel(fallback)
     }
 
     // Credit balances are plain counts, so they share the popup's grouped,

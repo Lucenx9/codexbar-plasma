@@ -455,9 +455,11 @@ Item {
             && last.mapToItem(strip, 0, 0).x + last.width <= strip.width + 1, "End did not focus the last tab");
         verifyScenario(!navigation.navigateFromTab(last, Qt.Key_Up) && last.activeFocus,
             "an unrelated key moved tab focus");
-        applet.selectedProviderID = "example-7";
-        applet.selectGlobalView("overview");
-        verifyScenario(strip.contentX === 0, "selection was not revealed immediately");
+        applet.selectedProviderID = providerTabWidths[0].tab.modelData.provider;
+        var focusedPosition = last.mapToItem(strip, 0, 0).x;
+        verifyScenario(navigation.selectedTab !== last.parent && last.activeFocus
+            && focusedPosition >= -1 && focusedPosition + last.width <= strip.width + 1,
+            "a background selection hid the keyboard-focused tab");
         navigationVerified = true;
     }
 
@@ -523,8 +525,8 @@ Item {
         row.activate(Qt.TabFocusReason);
         verifyScenario(!applet.overviewSelected && applet.selectedProviderID === row.providerData.provider,
             "the focused Overview row did not open its provider tab");
-        applet.selectGlobalView("overview");
         popup.forceActiveFocus(Qt.OtherFocusReason);
+        applet.selectGlobalView("overview");
         viewport.contentY = viewport.originY;
         return true;
     }
@@ -2460,6 +2462,18 @@ Item {
             if (!navigationTooltipVerified) {
                 if (!navigationTooltip.visible)
                     return false;
+                var navigation = findItem(applet.fullRepresentationItem, "popupTabStrip");
+                var target = providerTabWidths[1].tab;
+                var targetControl = target.nextItemInFocusChain(true);
+                targetControl.Accessible.pressAction();
+                var targetX = targetControl.mapToItem(strip, 0, 0).x;
+                verifyScenario(applet.selectedProviderID === target.modelData.provider && targetControl.activeFocus
+                    && targetX >= -1 && targetX + targetControl.width <= strip.width + 1,
+                    "an accessibility action did not reveal the targeted provider tab");
+                var overviewControl = navigation.focusableTabs(targetControl)[0];
+                overviewControl.Accessible.pressAction();
+                verifyScenario(applet.overviewSelected && overviewControl.activeFocus && strip.contentX === 0,
+                    "an accessibility action did not reveal Overview immediately");
                 navigationTooltipVerified = true;
                 applet.fullRepresentationItem.forceActiveFocus(Qt.OtherFocusReason);
             }
@@ -2563,7 +2577,7 @@ Item {
             var claudeObservation = applet.notificationObservations().filter(function(item) { return item.providerID === "claude"; })[0];
             verifyScenario(claudeObservation.rows[0].dataConfidence === "percentOnly",
                 "notification adapter discarded limited confidence");
-            verifyScenario(applet.resetTextForRow(claude.rows[0]) === i18n("Reset unavailable") && applet.resetTextForRow(claude.rows[1]).length > 0,
+            verifyScenario(applet.resetTextForRow(claude.rows[0]) === i18n("Reset time unavailable") && applet.resetTextForRow(claude.rows[1]).length > 0,
                 "reported weekly reset disappeared or missing session reset was not explained");
             if (scenario === "percent-only-pace") {
                 verifyScenario(applet.paceMarkerPercent(claude.rows[1]) === 43,
@@ -2588,7 +2602,7 @@ Item {
             return applet.selectedProviderID === "claude"
                 && hasVisibleText(applet.fullRepresentationItem, i18n("%1% %2", 0, i18n("used")))
                 && hasVisibleText(applet.fullRepresentationItem, i18n("%1% %2", scenario === "percent-only-pace" ? 80 : 100, i18n("used")))
-                && hasVisibleText(applet.fullRepresentationItem, i18n("Reset unavailable"))
+                && hasVisibleText(applet.fullRepresentationItem, i18n("Reset time unavailable"))
                 && namedItems(applet.fullRepresentationItem, "usageConfidenceLabel").every(function(item) { return !item.visible; });
         }
         if (scenario === "popup-content")
@@ -2718,7 +2732,8 @@ Item {
             return applet.selectedProviderID === "codex" && !applet.accountLoadingForProvider("codex") && applet.accountOptionsForProvider("codex").length === 2 && codex.account.length > 50;
         if (scenario === "monthly-allowance") {
             return applet.selectedProviderID === "codex"
-                && hasVisibleText(applet.fullRepresentationItem, "4.00% per day until reset");
+                && hasVisibleText(applet.fullRepresentationItem,
+                    i18n("%1% per day until reset", (4).toLocaleString(Qt.locale(), "f", 2)));
         }
         if (scenario.indexOf("provider-header") === 0)
             return applet.selectedProviderID === "codex" && codex.hasIncident;

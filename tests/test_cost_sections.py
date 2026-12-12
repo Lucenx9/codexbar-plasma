@@ -130,7 +130,7 @@ TestCase {
         function tokenCostHint(provider) { return "hint"; }
         function privateErrorText(text) { return text; }
         property double panelClockMs: 0
-        function usageCountText(value) { return String(value) + " tokens"; }
+        function usageCountText(value, unit, roundDown) { return (roundDown ? CostAmounts.tokenCountString(value, costNumberFormat, true) : String(value)) + " tokens"; }
         function amountString(value, currency) { return CostAmounts.amountString(costNumberFormat, value, currency); }
         function qualifiedCostValue(value, mode) { return costText.qualifiedCostValue(value, mode); }
         function providerDisplayTitle(provider) { return provider; }
@@ -783,8 +783,8 @@ class CostSectionTests(unittest.TestCase):
             rows: [{ lane: "secondary", windowMinutes: 10080, resetsAt: new Date(reset).toISOString() }] };
         tryVerify(function() {
             var updated = textsUnder(subject);
-            return updated.indexOf("≈ at least $60.00 · at least 6000 tokens") >= 0
-                && updated.indexOf("≈ at least $42.00 · at least 4200 tokens") >= 0;
+            return updated.indexOf("≈ at least $60.00 · at least 6K tokens") >= 0
+                && updated.indexOf("≈ at least $42.00 · at least 4.2K tokens") >= 0;
         });
 
         // Without a weekly row there is nothing honest to split.
@@ -1127,7 +1127,7 @@ class CostSectionTests(unittest.TestCase):
         });
         compare(historyMsgs.length, 1);
         compare(historyMsgs[0].text,
-            "No daily cost history for this range. Try Tokens for token history.");
+            "No daily cost data for this period. Select Tokens to check usage.");
         fakeApplet.costHistoryShowsTokens = true;
         tryVerify(function() {
             return historyMsgs[0].text

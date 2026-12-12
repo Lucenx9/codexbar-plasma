@@ -797,7 +797,7 @@ KCM.SimpleKCM {
                     Controls.SpinBox {
                         id: autoUpdateIntervalHoursSpin
                         objectName: "autoUpdateIntervalHoursSpin"
-                        Kirigami.FormData.label: i18n("Check every (hours):")
+                        Kirigami.FormData.label: i18n("Check interval (hours):")
                         Accessible.name: autoUpdateIntervalHoursSpin.Kirigami.FormData.label
                         from: 1
                         to: 168
@@ -1111,7 +1111,7 @@ KCM.SimpleKCM {
                         && !managedCli.selected && managedCli.result.version.length === 0
                     Components.PlainControlsLabel {
                         objectName: "managedInstallConfirmLabel"
-                        text: i18n("The selected %1 %2 keeps working outside the widget. Installing creates a second private copy and switches the widget to it; updates through the original method will no longer affect the widget.", installedCliProbe.result.path, installedCliProbe.result.version)
+                        text: i18n("The CLI at %1 (version %2) will keep working. Installation creates a private copy now. Select Apply or OK to use it in the widget. Updates to the original CLI will not update this copy.", installedCliProbe.result.path, installedCliProbe.result.version)
                         Layout.fillWidth: true
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 24
                         Layout.maximumWidth: page.hintMaximumWidth

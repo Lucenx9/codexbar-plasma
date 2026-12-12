@@ -68,6 +68,26 @@ export function scaledTokenCount(value, fmt) {
     return Number(value).toFixed(1).replace(/\.0$/, "").replace(".", resolvedFormat(fmt).decimal)
 }
 
+function lowerBoundSteps(value, increment) {
+    var steps = value / increment
+    var wholeSteps = Math.floor(steps)
+    // When adjacent integer steps cannot be represented, leave a margin for
+    // rounding in the division and in the printed decimal.
+    if (steps > Number.MAX_SAFE_INTEGER)
+        return Math.floor(steps * (1 - Number.EPSILON))
+    // If division reached the next step from below, the original remainder
+    // still identifies the lost fraction.
+    if (steps === wholeSteps && value % increment >= increment / 2) wholeSteps--
+    return wholeSteps
+}
+
+function tokenUnits(value, unit, roundDown) {
+    var scaled = value / unit
+    if (!roundDown) return scaled
+    var increment = scaled >= 10 ? unit : unit / 10
+    return lowerBoundSteps(value, increment) * (increment / unit)
+}
+
 // Credit balances are plain counts: a whole balance keeps no fractional part,
 // while a fractional one keeps a single digit. Rounding can carry a fractional
 // value across the whole boundary ("99.95" -> "100.0"), so the fractional digit
@@ -83,26 +103,27 @@ export function formatCount(fmt, value) {
     return (numeric < 0 && text !== "0" ? "-" : "") + text
 }
 
-export function tokenCountString(tokens, fmt) {
+export function tokenCountString(tokens, fmt, roundDown) {
     var value = Number(tokens)
     if (!isFinite(value)) {
         return "-"
     }
     var absValue = Math.abs(value)
     var sign = value < 0 ? "-" : ""
+    var round = roundDown ? Math.floor : Math.round
     // Round inside each unit before choosing it, so a value that rounds up
     // across a threshold promotes ("1M") instead of printing an overflowing
     // unit ("1000K").
-    if (Math.round(absValue / 1000000) >= 1000) {
-        return sign + scaledTokenCount(absValue / 1000000000, fmt) + "B"
+    if (round(absValue / 1000000) >= 1000) {
+        return sign + scaledTokenCount(tokenUnits(absValue, 1000000000, roundDown), fmt) + "B"
     }
-    if (Math.round(absValue / 1000) >= 1000) {
-        return sign + scaledTokenCount(absValue / 1000000, fmt) + "M"
+    if (round(absValue / 1000) >= 1000) {
+        return sign + scaledTokenCount(tokenUnits(absValue, 1000000, roundDown), fmt) + "M"
     }
-    if (Math.round(absValue) >= 1000) {
-        return sign + scaledTokenCount(absValue / 1000, fmt) + "K"
+    if (round(absValue) >= 1000) {
+        return sign + scaledTokenCount(tokenUnits(absValue, 1000, roundDown), fmt) + "K"
     }
-    return Math.round(value).toString()
+    return round(value).toString()
 }
 
 // Returns the peak of the currently plotted metric, so the bars keep their

@@ -101,6 +101,11 @@ function expectedDayCount(startMs, endMs, scanStartMs, todayStartMs) {
     return count
 }
 
+// The row limit may hide a duplicate that the sorted dates cannot reveal.
+function uniqueDayRange(row) {
+    return row && row.ambiguousDate !== true ? dayRange(row.label) : null
+}
+
 // `daily`: normalized rows `{label: "YYYY-MM-DD", cost, tokens}` covering the
 // scanned history. Returns windows newest first, each with exact instants,
 // the attributed amounts, and which boundaries are day-estimated. Returns an
@@ -125,7 +130,7 @@ function windows(daily, resetsAtMs, windowMinutes, nowMs, limit) {
 
     var days = []
     for (var i = 0; i < daily.length; i++) {
-        var range = daily[i] ? dayRange(daily[i].label) : null
+        var range = uniqueDayRange(daily[i])
         if (!range) {
             return []
         }

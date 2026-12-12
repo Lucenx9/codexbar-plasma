@@ -51,7 +51,8 @@ popup. Click elsewhere in the widget to close an open popup or use another
 provider's indicator to switch to it. Hover a provider icon for its tooltip or
 hover elsewhere for the panel roster. If every meter is hidden, the identity
 icon remains available. With no panel provider selected, the widget icon
-toggles the popup without changing its tab.
+toggles the popup without changing its tab. Quota refreshes preserve focus and
+in-progress clicks when provider eligibility and order stay the same.
 
 Panel text stays with its provider's meters in the default order. When space
 runs out, less important text disappears first; usage and the identifying name
@@ -79,8 +80,9 @@ its caption when several windows are available; it never changes selection.
 Visibility conditions can apply independently to text and each provider's
 meters: always, minimum percent used, reset within a chosen number of minutes,
 or forecast exhaustion before reset. Either displayed quota can keep a meter
-pair visible. Missing or unverified data cannot satisfy a condition; valid
-reset conditions update each minute.
+pair visible. The text condition covers usage text, the provider name, credits,
+and the spend budget. Missing or unverified data cannot satisfy a condition.
+Valid reset conditions update each minute.
 
 **Auto-select highest-usage provider** selects the highest measured consumption.
 An incident breaks equal-consumption ties, followed by saved provider order.
@@ -104,7 +106,8 @@ back inside before release restores its pressed feedback.
 
 - Left and Right move focus between tabs and wrap at either end. Home and End
   select the first and last focus position. Enter or Space opens the focused tab.
-  Arrow direction follows visual order in right-to-left layouts.
+  Arrow direction follows visual order in right-to-left layouts. Automatic
+  provider selection keeps the keyboard-focused tab visible during refresh.
 - Use the scroll buttons or roll the mouse wheel over the tab strip to reveal
   overflowing tabs. At either end, keyboard focus moves from the scroll button
   to the button that scrolls back. Full labels and values appear in tooltips when abbreviated;
@@ -151,7 +154,7 @@ Estimated quota percentages say **estimated** and show a `~` badge on panel
 meters. Unknown confidence shows `?` and an unverified-quota label.
 Percentage-only sources show plain percentages and explain their limitation
 once in the tooltip. Explicit CLI resets and pace forecasts remain available
-for those sources; absent resets read **Reset unavailable**.
+for those sources; absent resets read **Reset time unavailable**.
 
 These incomplete readings do not drive quota warning colors, threshold
 markers, quota/pace/reset notifications, consumption-based provider ranking,
@@ -341,6 +344,9 @@ Use **Accounts…** or the account reload action to discover accounts. Up to thr
 choices appear inline; longer lists use the **Accounts** disclosure. Selecting
 one changes displayed usage, not your underlying Codex login. **Use default
 account** returns to the CLI default if a selected account disappears.
+Reloading keeps keyboard focus on **Reload accounts** while the scan runs. If an
+account change closes **Provider actions** while keyboard focus is inside it,
+focus moves to **Refresh** in the provider header.
 
 A provider without token-account support disables **Accounts…** and explains the
 limit. The explanation disappears when the popup closes, and **Reload accounts**
@@ -394,7 +400,7 @@ This table calls out provider-specific requirements; other supported single-key
 actions appear directly in settings. Exa and Cosmic AI need additional key/project
 IDs; FLORA needs a workspace ID; Future AGI needs both `FI_API_KEY` and
 `FI_SECRET_KEY`. Their incomplete Linux writers provide no key setup action.
-Scoped checks through CLI 0.85.0 find no generic settings descriptors, so
+Scoped checks through CLI 0.86.0 find no generic settings descriptors, so
 additional base URL, workspace/project, region, and similar editors remain
 unavailable. The [descriptor proposal](cli-provider-settings-descriptor.md)
 describes an unshipped contract.
@@ -408,6 +414,11 @@ Trae CN, TypeSafe, and X API. OpenDesign requires 0.83.0; WorkBuddy requires
 saved sources and the global Diagnostics override still apply. Gemini and
 unverified or macOS-only setups have no cookie action. WorkBuddy's optional
 User-Agent has no CLI writer, and authenticated billing remains unverified.
+
+CLI 0.86.0 can use manually configured Perplexity, Google Developer Program
+and SiliconFlow cookies on Linux. The widget has no cookie buttons for these
+providers yet. For a SiliconFlow China console session, save **Web** as the
+source. Automatic uses an API key and does not fall back to the cookie.
 
 For Claude Platform, **Validate and import session…** privately prompts for a
 platform.claude.com Cookie header containing `sessionKey`. It saves and enables
@@ -505,10 +516,10 @@ The saved SSH host remains editable in General, including in privacy mode.
 Loads time out after 120 seconds; without GNU `timeout`, collection refuses to run.
 Real SSH connectivity remains unverified; regression coverage uses synthetic transport.
 
-**Known CLI limitation:** Linux 0.83.0 through 0.85.0 return an empty identified ledger
+**Known CLI limitation:** Linux 0.83.0 through 0.86.0 return an empty identified ledger
 when the Codex `sessions` root is a symbolic link. The widget cannot detect the
 omission. The ordinary-history symlink fix in 0.84.0 does not cover this command.
-See the [verified case](research/2026-11-10-macos-parity-0.84.0.md#linux-cli-contract-changes)
+See the [verified case](research/2026-12-12-macos-parity-0.86.0.md#routing-and-discovery)
 and [CLI blocker](../TODO.md#identified-history-discovery).
 
 See [identified-request contracts](cost-history.md#identified-request-subtotals)
@@ -545,8 +556,10 @@ is uploaded. Files and clipboard contents remain after the window closes.
 
 Provider tabs offer local cost summaries and expandable model, daily-history,
 project, and quota-week details when the CLI supplies them. Account selection
-does not filter these local scans. Antigravity shows cost estimates based on
-public API prices. Models without a price can still show tokens. Muse Code
+does not filter these local scans. Antigravity estimates use public
+API prices by default. CLI 0.86.0 also honors
+[custom pricing](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/model-pricing.md#custom-pricing-overlay).
+Models without a price can still show tokens. Muse Code
 supplies token-only history. The verified Linux CLI rejects Cursor cost queries.
 
 - **Month to date** and **All history** require CLI 0.67.0 or later. Day ranges
@@ -562,7 +575,9 @@ supplies token-only history. The verified Linux CLI rejects Cursor cost queries.
 - **Quota weeks** groups daily history by the provider's live weekly reset,
   covering the current week and up to three earlier ones inside the scanned
   range. Daily boundaries make totals approximate (`≈`). Missing days, excluded
-  requests, or incomplete scan coverage produce **at least** totals.
+  requests, or incomplete scan coverage produce **at least** totals. The widget
+  hides **Quota weeks** if a date has duplicate measurements, even when the
+  history limit leaves only one of them visible.
 - Project totals are ranked by the selected metric within the same range.
   They do not change global totals, and project paths are excluded.
 

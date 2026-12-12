@@ -504,7 +504,7 @@ ColumnLayout {
                 : (window.costPartial || historyIncomplete ? i18n("at least %1", AnalysisAmounts.amountText(applet.costNumberFormat, window.cost, currency, true))
                     : AnalysisAmounts.amountText(applet.costNumberFormat, window.cost, currency));
             var tokens = window.tokens === null ? i18n("Tokens unavailable")
-                : (window.tokensPartial || historyIncomplete ? i18n("at least %1", applet.usageCountText(window.tokens, "tokens"))
+                : (window.tokensPartial || historyIncomplete ? i18n("at least %1", applet.usageCountText(window.tokens, "tokens", true))
                     : applet.usageCountText(window.tokens, "tokens"));
             // Separators and the estimate mark are symbols, composed outside the
             // catalog like the other " · " joins in this section.

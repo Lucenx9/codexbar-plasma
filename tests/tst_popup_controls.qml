@@ -832,6 +832,29 @@ TestCase {
         verify(!tip.visible);
     }
 
+    function test_accountReloadKeepsKeyboardFocusWhileBusy() {
+        applet.accountOptions = [{key: "work", label: "Work", provider: "codex"}];
+        var panel = createControl("ProviderAccountsPanel", {
+            applet: applet, providerData: {provider: "codex"}, width: 400
+        });
+        if (!panel) return;
+        var reload = findByObjectName(panel, "reloadAccountsButton");
+        reload.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Space);
+        compare(applet.requestedAccountProvider, "codex");
+
+        applet.accountsLoading = true;
+        verify(reload.activeFocus && reload.visualFocus);
+        applet.requestedAccountProvider = "";
+        keyClick(Qt.Key_Space);
+        compare(applet.requestedAccountProvider, "");
+
+        applet.accountsLoading = false;
+        verify(reload.activeFocus && reload.visualFocus);
+        keyClick(Qt.Key_Space);
+        compare(applet.requestedAccountProvider, "codex");
+    }
+
     // The loading indicator holds its place while idle so the reload action
     // does not jump when a scan starts or finishes.
     function test_accountsHoldTheReloadActionPlaceWhileLoading() {

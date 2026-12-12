@@ -639,8 +639,8 @@ msgstr ""
 "conta padrão."
 
 #: contents/ui/components/ProviderConfigRow.qml
-msgid "%1 - CodexBar default"
-msgstr "%1 - padrão do CodexBar"
+msgid "%1 - enabled by default in CodexBar"
+msgstr "%1 - ativado por padrão no CodexBar"
 
 #: contents/ui/components/ProviderConfigRow.qml
 msgid "Enable %1"
@@ -1487,10 +1487,10 @@ msgid "No daily token history is available for this range."
 msgstr "Não há histórico diário de tokens disponível para este intervalo."
 
 #: contents/ui/components/SpendView.qml
-msgid "No daily cost history for this range. Try Tokens for token history."
+msgid "No daily cost data for this period. Select Tokens to check usage."
 msgstr ""
-"Sem histórico de custos diários neste período. Selecione Tokens para ver o histórico de "
-"tokens."
+"Não há dados de custos diários neste período. Selecione “Tokens” para "
+"consultar o uso."
 
 #: contents/ui/components/SpendView.qml
 msgid "No local token or cost history"
@@ -1941,8 +1941,8 @@ msgid "Check for widget updates"
 msgstr "Procurar atualizações do widget"
 
 #: contents/ui/configGeneral.qml
-msgid "Check every (hours):"
-msgstr "Verificar a cada (horas):"
+msgid "Check interval (hours):"
+msgstr "Intervalo de verificação (horas):"
 
 #: contents/ui/configGeneral.qml
 msgid "Notify when a widget update is available"
@@ -2016,13 +2016,13 @@ msgstr "Usar a CLI gerenciada"
 
 #: contents/ui/configGeneral.qml
 msgid ""
-"The selected %1 %2 keeps working outside the widget. Installing creates a "
-"second private copy and switches the widget to it; updates through the "
-"original method will no longer affect the widget."
+"The CLI at %1 (version %2) will keep working. Installation creates a private "
+"copy now. Select Apply or OK to use it in the widget. Updates to the "
+"original CLI will not update this copy."
 msgstr ""
-"O %1 %2 selecionado continua funcionando fora do widget. A instalação cria "
-"uma segunda cópia privada e muda o widget para ela; atualizações pelo método "
-"original deixarão de afetar o widget."
+"A CLI em %1 (versão %2) continuará funcionando. A instalação cria uma cópia "
+"privada imediatamente. Selecione Aplicar ou OK para usá-la no widget. As "
+"atualizações da CLI original não se aplicarão a essa cópia."
 
 #: contents/ui/configGeneral.qml
 msgid "Install second copy"
@@ -2306,11 +2306,11 @@ msgstr "Automática"
 
 #: contents/ui/configPanel.qml
 msgid ""
-"Automatic shows primary and secondary quotas. Select a quota for one "
-"capsule. Missing quotas stay hidden."
+"Automatic shows the primary and secondary quotas. Select a specific quota to "
+"show only that one. Missing quotas stay hidden."
 msgstr ""
-"Automática mostra as cotas primária e secundária. Escolha uma cota para uma "
-"única cápsula. Cotas ausentes ficam ocultas."
+"A opção Automática mostra as cotas primária e secundária. Para ver uma única "
+"cota, selecione-a na lista. As cotas indisponíveis ficam ocultas."
 
 #: contents/ui/configPanel.qml
 msgid "Element order:"
@@ -2350,13 +2350,14 @@ msgstr "Mostrar cada indicador:"
 
 #: contents/ui/configPanel.qml
 msgid ""
-"A provider meter appears when either displayed quota matches its condition. "
-"The text condition also applies to the provider name and credits. Missing "
-"data does not satisfy a condition."
+"A provider’s meters appear if any displayed quota meets the condition. The "
+"text condition also applies to the provider name, credits, and spend budget. "
+"Missing data cannot satisfy a condition."
 msgstr ""
-"Um medidor de provedor aparece quando uma das cotas exibidas atende à "
-"condição. A condição do texto também se aplica ao nome do provedor e aos "
-"créditos. Dados ausentes não atendem a nenhuma condição."
+"Os indicadores de um provedor aparecem se alguma das cotas exibidas atender "
+"à condição. A condição do texto também se aplica ao nome do provedor, aos "
+"créditos e ao orçamento de gastos. Dados ausentes não atendem a nenhuma "
+"condição."
 
 #: contents/ui/configPanel.qml
 msgid "Auto-select highest-usage provider"
@@ -2797,16 +2798,16 @@ msgstr ""
 "anterior em Geral."
 
 #: contents/ui/controllers/CliUpdateController.qml
-msgid "Managed by Homebrew. Update through Homebrew."
-msgstr "Gerenciado pelo Homebrew. Atualize pelo Homebrew."
+msgid "Use Homebrew to update this CLI."
+msgstr "Use o Homebrew para atualizar esta CLI."
 
 #: contents/ui/controllers/CliUpdateController.qml
 msgid ""
-"Managed by %1. Update through your package manager; its version may lag "
-"behind upstream."
+"%1 manages this CLI. Use your package manager to update it. The latest "
+"release may not be available there yet."
 msgstr ""
-"Gerenciado por %1. Atualize pelo gerenciador de pacotes; a versão dele pode "
-"estar atrasada em relação à oficial."
+"Esta CLI é gerenciada pelo %1. Use o gerenciador de pacotes para "
+"atualizá-la. A versão mais recente pode ainda não estar disponível."
 
 #: contents/ui/controllers/CliUpdateController.qml
 msgid "External installation. Update using your original installation method."
@@ -3429,7 +3430,7 @@ msgid "%1 status issue"
 msgstr "Problema no serviço %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
-msgid "%1 is %2% used"
+msgid "%1: %2% used"
 msgstr "%1: uso de %2%"
 
 #: contents/ui/components/ProviderNotificationText.qml
@@ -3446,15 +3447,15 @@ msgstr "Aviso de ritmo de %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 may run out in %2"
-msgstr "%1 poderá se esgotar em %2"
+msgstr "%1: a cota pode se esgotar em %2"
 
 #: contents/ui/components/ProviderNotificationText.qml
 msgid "%1 limit reset"
 msgstr "Redefinição do limite de %1"
 
 #: contents/ui/components/ProviderNotificationText.qml
-msgid "%1 is back to %2% used"
-msgstr "O uso de %1 voltou a %2%"
+msgid "%1: back to %2% used"
+msgstr "%1: o uso voltou a %2%"
 
 #: contents/ui/controllers/UpdateNotificationsController.qml
 msgid "Usage or status changed. Open CodexBar for details."
@@ -3880,11 +3881,13 @@ msgstr "Saída do diagnóstico"
 
 #: contents/ui/components/PanelText.qml scripts/smoke/Capture.qml
 msgid "The source provides usage percentages; some details may be unavailable."
-msgstr "A fonte fornece as porcentagens de uso; alguns detalhes podem não estar disponíveis."
+msgstr ""
+"A origem informa as porcentagens de uso. Alguns detalhes podem estar "
+"indisponíveis."
 
 #: contents/ui/main.qml scripts/smoke/Capture.qml
-msgid "Reset unavailable"
-msgstr "Redefinição indisponível"
+msgid "Reset time unavailable"
+msgstr "Horário de redefinição indisponível"
 
 #: contents/ui/components/AnalysisAssistant.qml
 msgid "Generated %1"
@@ -4029,7 +4032,7 @@ msgstr "Dados enviados"
 
 #: contents/ui/configAiInsights.qml
 msgid "None saved"
-msgstr "Nenhuma salva"
+msgstr "Nenhum salvo"
 
 #: contents/ui/configDiagnostics.qml contents/ui/configGeneral.qml
 msgid "CodexBar CLI"
@@ -4350,7 +4353,7 @@ msgstr "Mostrar a cota mensal restante por dia"
 msgid "Less than %1% per day until reset"
 msgstr "Menos de %1% por dia até a redefinição"
 
-#: contents/ui/components/UsageWindowText.qml
+#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
 msgid "%1% per day until reset"
 msgstr "%1% por dia até a redefinição"
 
@@ -4496,10 +4499,12 @@ msgstr ""
 #~ msgstr "Sobre esta análise"
 
 #: contents/ui/components/AnalysisSummary.qml
-msgid "The comparison needs a refresh today and 14 complete days before today."
+msgid ""
+"The comparison requires the previous 14 full days of history and a refresh "
+"today."
 msgstr ""
-"A comparação exige uma atualização hoje e os 14 dias completos anteriores a "
-"hoje."
+"A comparação exige o histórico dos 14 dias completos anteriores e uma "
+"atualização feita hoje."
 
 #: contents/ui/components/SpendView.qml
 msgid "No history for this provider"

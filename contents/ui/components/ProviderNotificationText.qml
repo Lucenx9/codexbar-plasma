@@ -14,7 +14,7 @@ QtObject {
         }
         if (!row) return null
         if (intent.kind === "quota") {
-            let body = i18n("%1 is %2% used", row.label, Math.round(row.usedPercent))
+            let body = i18n("%1: %2% used", row.label, Math.round(row.usedPercent))
             if (resetLine.length > 0) body += ". " + resetLine
             return {
                 title: intent.severity === "major"
@@ -34,7 +34,7 @@ QtObject {
         if (intent.kind === "reset") {
             return {
                 title: i18n("%1 limit reset", item.title),
-                body: i18n("%1 is back to %2% used", row.label, Math.round(row.usedPercent)),
+                body: i18n("%1: back to %2% used", row.label, Math.round(row.usedPercent)),
                 urgency: "low"
             }
         }

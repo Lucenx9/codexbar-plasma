@@ -92,7 +92,13 @@ Rectangle {
         Accessible.name: tab.title
         Accessible.selectable: true
         Accessible.selected: tab.selected
-        Accessible.onPressAction: tab.activated()
+        Accessible.onPressAction: {
+            tabFocus.forceActiveFocus(Qt.ShortcutFocusReason)
+            tabFocus.focusReason = Qt.ShortcutFocusReason
+            if (tab.tabStrip)
+                tab.tabStrip.ensureVisible(tab)
+            tab.activated()
+        }
 
         Keys.onPressed: function(event) {
             switch (event.key) {
