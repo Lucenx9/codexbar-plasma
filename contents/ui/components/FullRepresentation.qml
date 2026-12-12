@@ -905,6 +905,8 @@ Item {
             spacing: Kirigami.Units.largeSpacing
 
             Components.ProviderHeader {
+                id: providerHeader
+
                 applet: fullRoot.applet
                 providerData: applet.presentedProviderData
             }
@@ -1560,13 +1562,14 @@ Item {
                             var focused = window ? window.activeFocusItem : null
                             var control = focused as Templates.Control
                             var ancestor = focused
-                            while (ancestor && ancestor !== providerActionsToggle) {
-                                if (ancestor === providerActionsSection) {
-                                    providerActionsToggle.forceActiveFocus(control && control.visualFocus
-                                        ? Qt.TabFocusReason : Qt.OtherFocusReason)
-                                    break
-                                }
+                            while (ancestor && ancestor !== providerActionsSection) {
                                 ancestor = ancestor.parent
+                            }
+                            if (ancestor && control && control.visualFocus) {
+                                // The account change resets scroll, so focus a control outside the scroll view.
+                                providerHeader.refreshControl.focusControl.forceActiveFocus(Qt.TabFocusReason)
+                            } else if (ancestor && focused !== providerActionsToggle) {
+                                providerActionsToggle.forceActiveFocus(Qt.OtherFocusReason)
                             }
                             providerActionsToggle.expanded = false
                         }

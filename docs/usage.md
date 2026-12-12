@@ -344,6 +344,9 @@ Use **Accounts…** or the account reload action to discover accounts. Up to thr
 choices appear inline; longer lists use the **Accounts** disclosure. Selecting
 one changes displayed usage, not your underlying Codex login. **Use default
 account** returns to the CLI default if a selected account disappears.
+Reloading keeps keyboard focus on **Reload accounts** while the scan runs. If an
+account change closes **Provider actions** while keyboard focus is inside it,
+focus moves to **Refresh** in the provider header.
 
 A provider without token-account support disables **Accounts…** and explains the
 limit. The explanation disappears when the popup closes, and **Reload accounts**
