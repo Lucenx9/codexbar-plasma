@@ -186,6 +186,45 @@ TestCase {
         compare(CostChart.costDayIndexAfterRefresh(data.previous, data.index, data.next), data.expected)
     }
 
+    function test_providerChartRejectsAmbiguousDaysBeforeMetricFiltering_data() {
+        return [
+            { tag: "cost-trimmed", tokens: false, privacy: false, days: 1 },
+            { tag: "token-trimmed-private", tokens: true, privacy: true, days: 1 },
+            { tag: "cost-sibling", tokens: false, privacy: false, days: 2 },
+            { tag: "token-sibling-private", tokens: true, privacy: true, days: 2 }
+        ]
+    }
+
+    function test_providerChartRejectsAmbiguousDaysBeforeMetricFiltering(data) {
+        var date = "2026-09-22"
+        var observation = {date: date, totalCost: 1, totalTokens: 10}
+        var duplicate = data.tokens ? {date: date, totalCost: 2} : {date: date, totalTokens: 20}
+        var original = CostResponse.normalizeSnapshot({provider: "codex", updatedAt: date,
+            daily: [observation]}, data.days)
+        var refreshed = CostResponse.normalizeSnapshot({provider: "codex", updatedAt: date,
+            daily: [duplicate, observation]}, data.days)
+        var originalRows = Privacy.cost(original, data.privacy).daily
+        var refreshedRows = Privacy.cost(refreshed, data.privacy).daily
+        var before = CostChart.chartPoints(fmt, originalRows, data.tokens)
+        var after = CostChart.chartPoints(fmt, refreshedRows, data.tokens)
+
+        var pinned = before.findIndex(function(point) { return point.label === date })
+        verify(pinned >= 0)
+        verify(after.every(function(point) { return point.label !== date }))
+        compare(CostChart.costDayIndexAfterRefresh(before, pinned, after), -1)
+    }
+
+    function test_providerChartQualifiesAmountsAfterDailyExclusions() {
+        var date = "2026-09-22"
+        var snapshot = CostResponse.normalizeSnapshot({provider: "codex", updatedAt: date,
+            daily: [{date: date, totalCost: 1, totalTokens: 10, incompleteRequestCount: 2}]}, 1)
+        for (var privacy of [false, true]) {
+            var rows = Privacy.cost(snapshot, privacy).daily
+            compare(CostChart.chartPoints(fmt, rows, false)[0].partial, true)
+            compare(CostChart.chartPoints(fmt, rows, true)[0].partial, true)
+        }
+    }
+
     function test_selectedCostDayUsesSourceRowAfterUnavailableAmountsAreSkipped() {
         var daily = [
             { label: "2026-09-01", cost: null, tokens: 3, models: [{label: "First"}] },
