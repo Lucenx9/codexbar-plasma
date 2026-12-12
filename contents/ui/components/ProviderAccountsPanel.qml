@@ -120,10 +120,9 @@ ColumnLayout {
             icon.width: Kirigami.Units.iconSizes.small
             icon.height: Kirigami.Units.iconSizes.small
             enabled: accountsPanel.providerID.length > 0
-                && !accountsPanel.applet.accountLoadingForProvider(accountsPanel.providerID)
             Accessible.name: i18n("Reload accounts")
             onClicked: {
-                if (accountsPanel.providerID.length > 0) {
+                if (accountsPanel.providerID.length > 0 && !accountsBusyIndicator.running) {
                     accountsPanel.applet.loadAccounts(accountsPanel.providerID)
                 }
             }

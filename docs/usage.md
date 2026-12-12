@@ -106,7 +106,8 @@ back inside before release restores its pressed feedback.
 
 - Left and Right move focus between tabs and wrap at either end. Home and End
   select the first and last focus position. Enter or Space opens the focused tab.
-  Arrow direction follows visual order in right-to-left layouts.
+  Arrow direction follows visual order in right-to-left layouts. Automatic
+  provider selection keeps the keyboard-focused tab visible during refresh.
 - Use the scroll buttons or roll the mouse wheel over the tab strip to reveal
   overflowing tabs. At either end, keyboard focus moves from the scroll button
   to the button that scrolls back. Full labels and values appear in tooltips when abbreviated;
@@ -343,6 +344,9 @@ Use **Accounts…** or the account reload action to discover accounts. Up to thr
 choices appear inline; longer lists use the **Accounts** disclosure. Selecting
 one changes displayed usage, not your underlying Codex login. **Use default
 account** returns to the CLI default if a selected account disappears.
+Reloading keeps keyboard focus on **Reload accounts** while the scan runs. If an
+account change closes **Provider actions** while keyboard focus is inside it,
+focus moves to **Refresh** in the provider header.
 
 A provider without token-account support disables **Accounts…** and explains the
 limit. The explanation disappears when the popup closes, and **Reload accounts**

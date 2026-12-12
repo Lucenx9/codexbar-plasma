@@ -52,9 +52,13 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   failure.
 - Scroll provider tabs to keep controls visible when moving keyboard focus with
   Tab or Shift+Tab.
+- Keep the keyboard-focused popup tab visible when automatic provider selection
+  changes during a refresh.
 
 - Omit ambiguous dates in the provider's cost and token chart and mark daily
   chart amounts as partial when the scan excluded requests.
+- Preserve keyboard focus while reloading accounts and move focus to the
+  provider header when an account change closes Provider actions.
 
 ## 0.2.59 - 2026-11-28
 

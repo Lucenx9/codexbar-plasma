@@ -35,6 +35,16 @@ TestCase {
     function revealInScrollView(scrollView, item) { PRODUCTION_REVEAL_SCROLL }
 
     QtObject {
+        id: providerHeader
+        property alias refreshControl: headerRefresh
+    }
+
+    Components.RefreshButton {
+        id: headerRefresh
+        label: "Refresh"
+    }
+
+    QtObject {
         id: providerScroll
         property Item contentItem: null
         PRODUCTION_SELECTION_KEY
@@ -476,8 +486,8 @@ TestCase {
         compare(applet.selectedProviderID, "codex");
         compare(providerActionsToggle.expanded, false);
         if (data.actionFocus) {
-            verify(providerActionsToggle.activeFocus && providerActionsToggle.visible);
-            verify(providerActionsToggle.visualFocus);
+            verify(headerRefresh.focusControl.activeFocus && headerRefresh.focusControl.visible);
+            verify(headerRefresh.focusControl.visualFocus);
         } else {
             verify(focused.activeFocus && focused.visible);
         }
