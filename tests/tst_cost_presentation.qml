@@ -492,6 +492,11 @@ TestCase {
         compare(CostAmounts.tokenCountString(-999600), "-1M")
         compare(CostAmounts.tokenCountString(999999999), "1B")
         compare(CostAmounts.tokenCountString(999499999), "999M")
+        compare(CostAmounts.tokenCountString(999.6, null, true), "999")
+        compare(CostAmounts.tokenCountString(1499, CostAmounts.numberFormat(".", ","), true), "1,4K")
+        compare(CostAmounts.tokenCountString(999999, null, true), "999K")
+        compare(CostAmounts.tokenCountString(1799.9999999999998, null, true), "1.7K")
+        compare(CostAmounts.tokenCountString(8600000000999999488, null, true), "8600000000B")
     }
 
     // The regression this guards: a marker or bar drawn against the wrong
@@ -986,8 +991,14 @@ TestCase {
 
     function test_subcentLowerBoundsStripBinaryArithmeticTails() {
         compare(AnalysisAmounts.amountText(fmt, 0.002 + 0.007, "USD", true), "$0.009")
+        compare(AnalysisAmounts.amountText(fmt, 0.0001 + 0.0003, "USD", true), "$0.0004")
         compare(AnalysisAmounts.amountText(CostAmounts.numberFormat(".", ","), 0.0001 + 0.0002, "EUR", true), "EUR 0,0003")
         compare(AnalysisAmounts.amountText(fmt, 0.002, "USD", false), "< $0.01")
+        compare(AnalysisAmounts.amountText(fmt, 0.016, "USD", true), "$0.01")
+        compare(AnalysisAmounts.amountText(fmt, 1.25, "USD", true), "$1.25")
+        compare(AnalysisAmounts.amountText(fmt, 100000000000000.015625, "USD", true), "$100,000,000,000,000.01")
+        compare(AnalysisAmounts.amountText(fmt, 80000000000000.125, "USD", true), "$80,000,000,000,000.12")
+        compare(AnalysisAmounts.amountText(CostAmounts.numberFormat(".", ","), 1234.567, "EUR", true), "EUR 1.234,56")
     }
 
     // A snapshot answered for a different window must not be summed into the

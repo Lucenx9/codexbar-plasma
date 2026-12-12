@@ -1572,8 +1572,8 @@ PlasmoidItem {
         return costText.costLine(label, cost, tokens, currency, valueMode)
     }
 
-    function usageCountText(value, unit) {
-        return costText.usageCountText(value, unit)
+    function usageCountText(value, unit, roundDown) {
+        return costText.usageCountText(value, unit, roundDown)
     }
 
     function tokenCostHint(providerID) {

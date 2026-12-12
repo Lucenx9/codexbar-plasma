@@ -49,6 +49,9 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Scroll provider tabs to keep controls visible when moving keyboard focus with
   Tab or Shift+Tab.
 
+- Keep partial quota-week cost and token totals from rounding above the
+  amounts the widget can verify.
+
 ## 0.2.59 - 2026-11-28
 
 ### Added

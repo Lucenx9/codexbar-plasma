@@ -10,12 +10,22 @@ function subcentText(format, value, currency, lowerBound) {
     return Amounts.currencyPrefix(code) + text
 }
 
+function centLowerBound(format, value, currency) {
+    // Truncate the decimal representation before formatting. Parsing a
+    // rounded decimal back to a Number can lose the rounding at large values.
+    var fraction = value.toFixed(20).split(".")[1]
+    var whole = Amounts.amountString(format, Math.floor(value), currency)
+    return fraction ? whole.slice(0, -2) + fraction.slice(0, 2) : whole
+}
+
 // Keep positive sub-cent measurements distinct from zero without changing
 // the precision of provider-detail balances or aggregate arithmetic.
 export function amountText(format, value, currency, lowerBound) {
-    if (currency !== "Quota" && Guards.isFiniteNumber(value) && value > 0 && value < 0.01)
-        return subcentText(format, value, currency, lowerBound)
-    return Amounts.amountString(format, value, currency)
+    var code = typeof currency === "string" ? currency.trim() : ""
+    if (code === "Quota" || !Guards.isFiniteNumber(value) || value <= 0)
+        return Amounts.amountString(format, value, code)
+    if (value < 0.01) return subcentText(format, value, code, lowerBound)
+    return lowerBound === true ? centLowerBound(format, value, code) : Amounts.amountString(format, value, code)
 }
 
 export function metricText(format, value, currency, showsTokens) {

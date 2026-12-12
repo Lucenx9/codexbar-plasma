@@ -423,7 +423,7 @@ class CostTextTest(unittest.TestCase):
             ("qualifiedCostValue", "return costText.qualifiedCostValue(value, valueMode)"),
             ("costValueLine", "return costText.costValueLine(cost, tokens, currency, valueMode)"),
             ("costLine", "return costText.costLine(label, cost, tokens, currency, valueMode)"),
-            ("usageCountText", "return costText.usageCountText(value, unit)"),
+            ("usageCountText", "return costText.usageCountText(value, unit, roundDown)"),
             ("tokenCostHint", "return costText.tokenCostHint(providerID)"),
         )
         for name, fragment in delegations:
