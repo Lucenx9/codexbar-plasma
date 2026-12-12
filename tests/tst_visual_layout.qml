@@ -357,6 +357,37 @@ TestCase {
         applet.spendText = "";
     }
 
+    function test_meterKeepsPointerPressAfterQuotaValueUpdate() {
+        var panel = createControl("CompactRepresentation", {applet: applet, width: 400, height: 44});
+        if (!panel) return;
+        var meter = findChild(panel, "panelProviderMeter");
+        verify(meter !== null && meter.visible);
+        var provider = meter.modelData.provider;
+        var point = meter.mapToItem(panel, meter.width / 2, meter.height / 2);
+        mousePress(panel, point.x, point.y);
+        applet.firstQuota = 31;
+        wait(0);
+        mouseRelease(panel, point.x, point.y);
+        compare(applet.openedProvider, provider, "the quota changed for the same provider during a click");
+    }
+
+    function test_meterKeepsKeyboardFocusAfterQuotaValueUpdate() {
+        var panel = createControl("CompactRepresentation", {applet: applet, width: 400, height: 44});
+        if (!panel) return;
+        var meter = findChild(panel, "panelProviderMeter");
+        verify(meter !== null && meter.visible);
+        meter.forceActiveFocus(Qt.TabFocusReason);
+        verify(meter.activeFocus);
+        applet.firstQuota = 31;
+        wait(0);
+        var updatedMeter = findChild(panel, "panelProviderMeter");
+        verify(updatedMeter !== null && updatedMeter.visible);
+        compare(updatedMeter.modelData.value, 31);
+        verify(updatedMeter.activeFocus, "the quota changed for the same provider but its panel meter lost focus");
+        keyClick(Qt.Key_Return);
+        compare(applet.openedProvider, updatedMeter.modelData.provider);
+    }
+
     function test_panelRingsKeepBothQuotasAndProviderActions_data() {
         var rows = [];
         for (var vertical of [false, true])
@@ -532,9 +563,6 @@ TestCase {
         compare(focus.width, feedback.width);
         compare(focus.height, feedback.height);
         applet.quotaConfidence = data.confidence;
-        wait(0);
-        meter = findChild(panel, "panelProviderMeter");
-        feedback = findChild(meter, "panelProviderFeedback");
         verify(waitForRendering(panel));
         var after = feedback.mapToItem(meter, 0, 0);
         compare(after.x, bounds.x);
