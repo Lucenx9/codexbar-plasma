@@ -347,8 +347,11 @@ TestCase {
 
         applet.selectedAccountKey = "work";
 
-        verify(!actions.expanded && actions.activeFocus && actions.visualFocus);
+        verify(!actions.expanded);
         compare(flick.contentY, 0);
+        var focused = popup.Window.window.activeFocusItem;
+        verify(focused && focused.visualFocus);
+        compare(focused.Accessible.name, "Refresh");
     }
 
     function test_hidingAndRestoringUsageRowsPreservesKeyboardFocus() {

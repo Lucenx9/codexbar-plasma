@@ -244,6 +244,7 @@ Item {
             usageRefreshScheduled = false;
             retireUsageCommands();
             lastRefreshFailedWithTransportError = false;
+            commandPathFailed = false;
 
             if (commandSource.length === 0) {
                 failUsageRefresh(i18n("Set the codexbar command path in widget settings."));
@@ -257,7 +258,6 @@ Item {
                 usageLastCompletedAtMs = -1;
             loading = true;
             errorText = "";
-            commandPathFailed = false;
             if (controller.provider.length > 0 && providerSelector.length === 0) {
                 failUsageRefresh(i18n("Invalid provider override in widget settings."));
                 return;
