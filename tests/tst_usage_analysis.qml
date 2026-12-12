@@ -352,6 +352,52 @@ TestCase {
         compare(Analysis.comparison([projected], false, now), null)
     }
 
+    function test_exactSpendQuadruplingStaysAPercentage() {
+        var cost = snapshot("codex", "USD", 0, 0)
+        var current = [0.27, 0.14, 0.16, 0.05, 0.09, 0.08, 0.05]
+        var previous = [0.04, 0.03, 0.04, 0.01, 0.04, 0.02, 0.03]
+        for (var i = 0; i < 7; i++) {
+            cost.daily[1 + i].cost = current[i]
+            cost.daily[8 + i].cost = previous[i]
+        }
+        var comparison = Analysis.comparison([cost], false, now)
+        compare(comparison.changePercent, 300)
+        verify(comparison.changeMultiple === undefined)
+    }
+
+    function test_spendQuadruplingIsIndependentOfProviderOrder() {
+        var costs = [snapshot("codex", "USD", 0.01, 0.02),
+            snapshot("claude", "USD", 0, 0), snapshot("pi", "USD", 0, 0)]
+        costs[0].daily[1].cost = 16.60
+        costs[0].daily[8].cost = 4.01
+        for (var i = 1; i < costs.length; i++) {
+            costs[i].daily[1].cost = 0.01
+            costs[i].daily[8].cost = 0.02
+        }
+        for (var order of [costs, costs.slice().reverse()]) {
+            var comparison = Analysis.comparison(order, false, now)
+            compare(comparison.changePercent, 300)
+            verify(comparison.changeMultiple === undefined)
+        }
+    }
+
+    function test_zeroSpendProvidersDoNotChangeTheComparisonBoundary() {
+        var costs = [snapshot("codex", "USD", 0, 0),
+            snapshot("claude", "USD", 0, 0), snapshot("pi", "USD", 0, 0)]
+        costs[0].daily[1].cost = 4.000000000000007
+        costs[0].daily[8].cost = 1
+        var individual = Analysis.comparison([costs[0]], false, now)
+        var combined = Analysis.comparison(costs, false, now)
+        compare(individual.changeMultiple, 4)
+        compare(combined.changeMultiple, individual.changeMultiple)
+        verify(combined.changePercent === undefined)
+    }
+
+    function test_weeklyHalfPercentRoundsUpForDisplay() {
+        var cost = snapshot("codex", "USD", 100.5, 100)
+        compare(Analysis.comparison([cost], false, now).changePercent, 1)
+    }
+
     function test_subCentComparisonUsesUnroundedTotals() {
         var cost = snapshot("codex", "USD", 0.002, 0.001)
         var comparison = Analysis.comparison([cost], false, now)

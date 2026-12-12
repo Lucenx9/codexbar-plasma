@@ -60,6 +60,9 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Preserve keyboard focus while reloading accounts and move focus to the
   provider header when an account change closes Provider actions.
 
+- Apply the 25% threshold for AI Insights weekly spend and token signals to
+  the measured change, and express increases above 300% as multiples.
+
 - Keep partial quota-week cost and token totals from rounding above the
   amounts the widget can verify.
 
