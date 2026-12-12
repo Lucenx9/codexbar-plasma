@@ -126,14 +126,14 @@ function comparison(costs, showsTokens, nowMs) {
     })
     var periods = eligible.map(function(item) { return comparisonPeriod(item, showsTokens, nowMs) })
     if (!periods.length || periods.some(function(period) { return period === null })) return null
-    return comparePeriods(periods, currency)
+    return comparePeriods(periods, currency, showsTokens)
 }
 
-function comparePeriods(periods, currency) {
+function comparePeriods(periods, currency, showsTokens) {
     var current = periods.reduce(function(sum, period) { return sum + period.last7Days }, 0)
     var previous = periods.reduce(function(sum, period) { return sum + period.previous7Days }, 0)
     if (!isFinite(current) || !isFinite(previous)) return null
-    var change = Snapshot.periodChange(current, previous)
+    var change = Snapshot.periodChange(current, previous, !showsTokens)
     return Object.assign({current: current, previous: previous, currency: currency,
         estimated: periods.some(function(period) { return period.estimated === true }),
         providers: periods.length}, change ? {[change.key]: change.value} : {})

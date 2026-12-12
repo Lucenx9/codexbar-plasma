@@ -308,6 +308,70 @@ TestCase {
         verify(snapshot.total === undefined)
     }
 
+    function test_periodChangeSignalsUseTheUnroundedThreshold_data() {
+        return [
+            {tag: "increase-under", previous: 100, recent: 124.75, signal: false},
+            {tag: "decrease-under", previous: 100, recent: 75.25, signal: false},
+            {tag: "increase-at", previous: 100, recent: 125, signal: true},
+            {tag: "decrease-at", previous: 100, recent: 75, signal: true},
+            {tag: "decimal-increase-at", previous: 0.04, recent: 0.05, signal: true},
+            {tag: "decimal-decrease-at", previous: 0.20, recent: 0.15, signal: true}
+        ]
+    }
+
+    function test_periodChangeSignalsUseTheUnroundedThreshold(data) {
+        var cost = history(14, data.recent, data.previous)
+        cost.daily.forEach(function(day) { day.tokens = Math.round(day.cost * 10000) })
+        var snapshot = JSON.parse(build([provider("codex", {tokenCost: cost})]).text)
+        var changes = snapshot.signals.filter(function(signal) {
+            return signal.kind === "spendChange" || signal.kind === "tokenChange"
+        })
+        compare(changes.map(function(signal) { return signal.kind }),
+            data.signal ? ["spendChange", "tokenChange"] : [])
+    }
+
+    function test_changeJustAboveThreeHundredPercentUsesAMultiple() {
+        var snapshot = JSON.parse(build([provider("codex", {tokenCost: history(14, 400.25, 100)})]).text)
+        compare(snapshot.providers[0].spend.changeMultiple, 4)
+        verify(snapshot.providers[0].spend.changePercent === undefined)
+
+        var exact = JSON.parse(build([provider("codex", {tokenCost: history(14, 1.96, 0.49)})]).text)
+        compare(exact.providers[0].spend.changePercent, 300)
+        verify(exact.providers[0].spend.changeMultiple === undefined)
+    }
+
+    function test_equalSmallestSpendDoesNotGenerateChange() {
+        var cost = history(14, 0, 0)
+        cost.daily[0].cost = Number.MIN_VALUE
+        cost.daily[7].cost = Number.MIN_VALUE
+        var snapshot = JSON.parse(build([provider("codex", {tokenCost: cost})]).text)
+        compare(snapshot.providers[0].spend.changePercent, 0)
+        verify(!snapshot.signals.some(function(signal) { return signal.kind === "spendChange" }))
+    }
+
+    function test_ratioRoundsAtTheOriginalDisplayBoundary() {
+        var snapshot = JSON.parse(build([provider("codex", {tokenCost: history(14, 1.21, 0.20)})]).text)
+        compare(snapshot.providers[0].spend.changeMultiple, 6.1)
+    }
+
+    function test_largeTokenChangesKeepTheirExactThresholdSide() {
+        var cost = history(14, 1, 1)
+        cost.daily.forEach(function(day) { day.tokens = 0 })
+        cost.daily[0].tokens = 100000000000001
+        for (var recent of [125000000000001, 75000000000001]) {
+            cost.daily[7].tokens = recent
+            var snapshot = JSON.parse(build([provider("codex", {tokenCost: cost})]).text)
+            verify(!snapshot.signals.some(function(signal) { return signal.kind === "tokenChange" }))
+        }
+
+        cost.daily[0].tokens = 100000000000000
+        cost.daily[7].tokens = 400000000000001
+        var growth = JSON.parse(build([provider("codex", {tokenCost: cost})]).text)
+        compare(growth.providers[0].tokens.changeMultiple, 4)
+        verify(growth.providers[0].tokens.changePercent === undefined)
+        verify(growth.providers[0].tokens.significantChange === undefined)
+    }
+
     function test_signalsComeFromDeterministicFacts() {
         var exhausted = provider("gemini")
         exhausted.rows = [{lane: "primary", hasPercent: true, usedPercent: 100, windowMinutes: 300,

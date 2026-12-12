@@ -113,21 +113,33 @@ function periodTotals(byDate, now, metric) {
     return {sums: sums, incomplete: incomplete}
 }
 
-function periodChange(current, previous) {
+function periodChange(current, previous, isSpend) {
     if (!(previous > 0)) return null
-    var percent = Math.round((current - previous) / previous * 100)
+    var relativeChange = (current - previous) / previous
+    var percent = relativeChange * 100
     if (!finite(percent)) return null
-    if (percent <= 300) return {key: "changePercent", value: percent}
+    // Allow for error accumulated while summing cost decimals. Token counts
+    // retain their exact threshold comparison.
+    var tolerance = isSpend ? Math.max(current, previous) * Number.EPSILON * comparisonDays : 0
+    var significantChange = Math.abs(relativeChange) >= changeSignalPercent / 100 - tolerance / previous
+    if (current <= previous * 4 + tolerance) {
+        var rounded = Math.round(percent)
+        var value = !significantChange && Math.abs(rounded) === changeSignalPercent ? percent : rounded
+        return {key: "changePercent", value: value, significantChange: significantChange}
+    }
     // Keep one precomputed form; small models otherwise confuse multiples and percentages.
     var ratio = current / previous
     var multiple = ratio < 10 ? Math.round(ratio * 10) / 10 : Math.round(ratio)
-    return finite(multiple) ? {key: "changeMultiple", value: multiple} : null
+    return {key: "changeMultiple", value: multiple, significantChange: true}
 }
 
-function periodComparison(totals) {
+function periodComparison(totals, metric) {
     var result = {last7Days: totals.sums[0], previous7Days: totals.sums[1]}
-    var change = periodChange(totals.sums[0], totals.sums[1])
-    if (change) result[change.key] = change.value
+    var change = periodChange(totals.sums[0], totals.sums[1], metric === "cost")
+    if (change) {
+        result[change.key] = change.value
+        result.significantChange = change.significantChange
+    }
     if (totals.incomplete) result.incomplete = true
     return result
 }
@@ -143,7 +155,7 @@ function periods(tokenCost, nowMs, metric) {
     var now = new Date(nowMs)
     if (!Guards.hasOwnKey(byDate, dateKey(now)) || byDate[dateKey(now)] === null) return null
     var totals = periodTotals(byDate, now, metric)
-    return totals ? periodComparison(totals) : null
+    return totals ? periodComparison(totals, metric) : null
 }
 
 function spend(tokenCost, nowMs) {
@@ -244,14 +256,16 @@ function quotaSignal(provider, q, warningPercent) {
         ? {kind: "quotaNearLimit", provider: provider, window: q.window, usedPercent: q.usedPercent} : null
 }
 
-function changeSignal(provider, period, kind) {
-    var signal = null
-    if (period && finite(period.changeMultiple)) {
-        signal = {kind: kind, provider: provider, changeMultiple: period.changeMultiple}
-    } else if (period && finite(period.changePercent) && Math.abs(period.changePercent) >= changeSignalPercent) {
-        signal = {kind: kind, provider: provider, changePercent: period.changePercent}
-    }
-    if (signal && period.currency) signal.currency = period.currency
+function takeChangeSignal(provider, period, kind) {
+    if (!period) return null
+    var significant = period.significantChange
+    // Only the derived signal belongs in the serialized evidence.
+    delete period.significantChange
+    if (!significant) return null
+    var signal = {kind: kind, provider: provider}
+    if (finite(period.changeMultiple)) signal.changeMultiple = period.changeMultiple
+    else signal.changePercent = period.changePercent
+    if (period.currency) signal.currency = period.currency
     return signal
 }
 
@@ -265,8 +279,8 @@ function signals(records, warningPercent) {
         for (var j = 0; record.quotas && j < record.quotas.length; j++) {
             add(quotaSignal(record.id, record.quotas[j], warningPercent))
         }
-        add(changeSignal(record.id, record.spend, "spendChange"))
-        add(changeSignal(record.id, record.tokens, "tokenChange"))
+        add(takeChangeSignal(record.id, record.spend, "spendChange"))
+        add(takeChangeSignal(record.id, record.tokens, "tokenChange"))
         if (record.incident) add({kind: "serviceIncident", provider: record.id, severity: record.incident})
     }
     return result

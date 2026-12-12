@@ -49,6 +49,9 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Scroll provider tabs to keep controls visible when moving keyboard focus with
   Tab or Shift+Tab.
 
+- Apply the 25% threshold for AI Insights weekly spend and token signals to
+  the measured change, and express increases above 300% as multiples.
+
 ## 0.2.59 - 2026-11-28
 
 ### Added
