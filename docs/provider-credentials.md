@@ -73,8 +73,12 @@ authenticated billing was not measured.
 Gemini remains excluded by product decision until its Web quota labels are
 verified. Its cookie reaches a fetch only with Web; Auto selects CLI OAuth.
 Helmcode, Abacus AI, DeepSeek, Alibaba and Manus remain macOS-only. Kimi and
-Copilot had no available cookie fetch strategy. Other accepted cookie writers
-remain unverified and cannot acquire an action from inventory metadata alone.
+Copilot had no available cookie fetch strategy.
+
+The [0.86.0 recheck](research/2026-12-12-macos-parity-0.86.0.md#provider-setup-and-dispatch)
+verified Linux dispatch for Perplexity, Google Developer Program and SiliconFlow
+(Web only). These writers remain outside the widget allowlist. Inventory
+metadata alone cannot authorize an action.
 
 Credential clearing has no provider allowlist: the official CLI validates any
 listed provider. Confirmation explains that token accounts and environment
