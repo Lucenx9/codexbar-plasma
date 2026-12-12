@@ -5,20 +5,43 @@ function subcentText(format, value, currency, lowerBound) {
     if (lowerBound !== true)
         return "< " + Amounts.amountString(format, 0.01, currency)
     // Partial sums are lower bounds; an upper-bound label cannot describe them.
-    var text = String(Number(value.toPrecision(15))).replace(".", Amounts.resolvedFormat(format).decimal)
+    var cleaned = Number(value.toPrecision(15))
+    var text = String(cleaned < 0.01 ? cleaned : value).replace(".", Amounts.resolvedFormat(format).decimal)
     return Amounts.currencyPrefix(currency) + text
+}
+
+function decimalCent(whole, cents) {
+    var adjustedWhole = whole + Math.floor(cents / 100)
+    var adjustedCents = (100 + cents) % 100
+    return Number(adjustedWhole.toFixed(0) + "." + ("0" + adjustedCents).slice(-2))
 }
 
 function matchesDecimalCents(value) {
     // Preserve decimal cents decoded from JSON while adjacent cents are
     // distinguishable as Numbers.
-    return value * Number.EPSILON < 0.01 && Number(value.toFixed(2)) === value
+    var rounded = value.toFixed(2)
+    if (Number(rounded) !== value) return false
+    var parts = rounded.split(".").map(Number)
+    return decimalCent(parts[0], parts[1] - 1) < value
+        && decimalCent(parts[0], parts[1] + 1) > value
+}
+
+function scientificLowerBound(format, value, currency) {
+    var parts = value.toExponential(20).split("e")
+    // Keep 17 significant digits. If the rounded tail is zero, verify that
+    // the value lies on that decimal step before displaying it as exact.
+    var step = Math.pow(10, Number(parts[1]) - 16)
+    if (!/[1-9]/.test(parts[0].slice(18)) && (!Number.isSafeInteger(step) || value % step !== 0))
+        parts = (value * (1 - Number.EPSILON)).toExponential(20).split("e")
+    var mantissa = parts[0].slice(0, 18).replace(/\.?0+$/, "")
+        .replace(".", Amounts.resolvedFormat(format).decimal)
+    return Amounts.currencyPrefix(currency) + mantissa + "e" + parts[1]
 }
 
 function centLowerBound(format, value, currency) {
     // At 1e21 toFixed switches to scientific notation.
-    if (value >= 1e21 || matchesDecimalCents(value))
-        return Amounts.amountString(format, value, currency)
+    if (value >= 1e21) return scientificLowerBound(format, value, currency)
+    if (matchesDecimalCents(value)) return Amounts.amountString(format, value, currency)
     // Truncate the decimal representation before formatting. Parsing a
     // rounded decimal back to a Number can lose the rounding at large values.
     var fraction = value.toFixed(20).split(".")[1]

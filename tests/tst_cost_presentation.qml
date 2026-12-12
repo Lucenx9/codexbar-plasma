@@ -1040,10 +1040,19 @@ TestCase {
         compare(AnalysisAmounts.amountText(fmt, 0.03, "USD", true), "$0.03")
         compare(AnalysisAmounts.amountText(fmt, 1.2, "USD", true), "$1.20")
         compare(AnalysisAmounts.amountText(fmt, 1.25, "USD", true), "$1.25")
+        compare(AnalysisAmounts.amountText(fmt, 50000000000000.01, "USD", true), "$50,000,000,000,000.01")
         compare(AnalysisAmounts.amountText(fmt, 100000000000000.015625, "USD", true), "$100,000,000,000,000.01")
         compare(AnalysisAmounts.amountText(fmt, 80000000000000.125, "USD", true), "$80,000,000,000,000.12")
         compare(AnalysisAmounts.amountText(CostAmounts.numberFormat(".", ","), 1234.567, "EUR", true), "EUR 1.234,56")
+    }
+
+    function test_subcentLowerBoundStaysBelowOneCent() {
+        compare(AnalysisAmounts.amountText(fmt, 0.009999999999999998, "USD", true), "$0.009999999999999998")
+    }
+
+    function test_largeLowerBoundUsesConservativeScientificNotation() {
         compare(AnalysisAmounts.amountText(fmt, 1.001e21, "USD", true), "$1.001e+21")
+        compare(AnalysisAmounts.amountText(fmt, 1e21 + 262144, "USD", true), "$1.0000000000000002e+21")
     }
 
     // A snapshot answered for a different window must not be summed into the
