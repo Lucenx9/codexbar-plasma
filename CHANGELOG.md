@@ -51,6 +51,9 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Keep the keyboard-focused popup tab visible when automatic provider selection
   changes during a refresh.
 
+- Omit ambiguous dates in the provider's cost and token chart and mark daily
+  chart amounts as partial when the scan excluded requests.
+
 ## 0.2.59 - 2026-11-28
 
 ### Added
