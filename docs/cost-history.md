@@ -197,13 +197,15 @@ global totals, and provider currencies remain separate.
 
 The widget preserves positive Antigravity estimates from the CLI and leaves
 missing model costs unavailable. For provider summaries it still
-treats ambiguous zero amounts as unavailable because CLI 0.56.2 also returned
-zero for established empty token-only history. See the
-[upstream pricing contract](https://github.com/steipete/CodexBar/blob/v0.85.0/docs/antigravity.md#local-token-history).
+treats all zero amounts as unavailable because CLI 0.56.2 also returned zero
+for established empty token-only history. This hides some
+[verified zero estimates](research/2026-12-12-macos-parity-0.86.0.md#antigravity-zero-estimates).
+See the
+[upstream pricing contract](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/antigravity.md#local-token-history).
 
 Muse Code supplies token-only history. Keep absent costs unavailable and tokens
 usable. No frontend provider fetching or source parsing is authorized by these
-shapes. Remaining blockers are [cost availability](../TODO.md#cost-availability),
+shapes. Remaining work includes [cost availability](../TODO.md#cost-availability),
 [Cursor cost](../TODO.md#cursor-cost), and
 [service-tier totals](../TODO.md#service-tier-totals).
 
