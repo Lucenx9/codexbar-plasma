@@ -247,6 +247,35 @@ TestCase {
         compare(previous.visualFocus, data.keyboard);
     }
 
+    function test_autoSelectionKeepsKeyboardFocusedTabVisible() {
+        var host = createStrip();
+        var focusedTab = focusFor(host, 7);
+        focusedTab.forceActiveFocus(Qt.TabFocusReason);
+        verifyRevealed(host, 7);
+
+        host.selectedIndex = 1;
+
+        compare(host.selectedTab, findChild(host, "tab1"));
+        verify(focusedTab.visualFocus);
+        verifyRevealed(host, 7);
+    }
+
+    function test_accessibleActivationRevealsAndFocusesTheTargetTab() {
+        var host = createStrip();
+        focusFor(host, 0).forceActiveFocus(Qt.TabFocusReason);
+        var target = focusFor(host, 7);
+
+        target.Accessible.pressAction();
+
+        compare(host.selectedIndex, 7);
+        verify(target.activeFocus);
+        verifyRevealed(host, 7);
+
+        host.scrollTo(0, true);
+        target.Accessible.pressAction();
+        verifyRevealed(host, 7);
+    }
+
     function test_selectionAndResizeRevealTheCurrentTab() {
         var host = createStrip();
         host.selectedIndex = 7;

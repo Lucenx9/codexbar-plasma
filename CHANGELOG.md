@@ -48,6 +48,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   because of a connection error.
 - Scroll provider tabs to keep controls visible when moving keyboard focus with
   Tab or Shift+Tab.
+- Keep the keyboard-focused popup tab visible when automatic provider selection
+  changes during a refresh.
 
 ## 0.2.59 - 2026-11-28
 

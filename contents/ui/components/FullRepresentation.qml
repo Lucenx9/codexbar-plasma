@@ -408,7 +408,11 @@ Item {
                         Accessible.description: applet.switcherDescription(providerTab.modelData)
                         Accessible.selectable: true
                         Accessible.selected: providerTab.selected
-                        Accessible.onPressAction: providerTab.activate()
+                        Accessible.onPressAction: {
+                            providerFocus.forceActiveFocus(Qt.ShortcutFocusReason)
+                            providerTabsBar.ensureVisible(providerTab)
+                            providerTab.activate()
+                        }
 
                         Keys.onPressed: function(event) {
                             switch (event.key) {

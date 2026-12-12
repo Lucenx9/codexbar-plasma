@@ -455,9 +455,11 @@ Item {
             && last.mapToItem(strip, 0, 0).x + last.width <= strip.width + 1, "End did not focus the last tab");
         verifyScenario(!navigation.navigateFromTab(last, Qt.Key_Up) && last.activeFocus,
             "an unrelated key moved tab focus");
-        applet.selectedProviderID = "example-7";
-        applet.selectGlobalView("overview");
-        verifyScenario(strip.contentX === 0, "selection was not revealed immediately");
+        applet.selectedProviderID = providerTabWidths[0].tab.modelData.provider;
+        var focusedPosition = last.mapToItem(strip, 0, 0).x;
+        verifyScenario(navigation.selectedTab !== last.parent && last.activeFocus
+            && focusedPosition >= -1 && focusedPosition + last.width <= strip.width + 1,
+            "a background selection hid the keyboard-focused tab");
         navigationVerified = true;
     }
 
@@ -523,8 +525,8 @@ Item {
         row.activate(Qt.TabFocusReason);
         verifyScenario(!applet.overviewSelected && applet.selectedProviderID === row.providerData.provider,
             "the focused Overview row did not open its provider tab");
-        applet.selectGlobalView("overview");
         popup.forceActiveFocus(Qt.OtherFocusReason);
+        applet.selectGlobalView("overview");
         viewport.contentY = viewport.originY;
         return true;
     }
@@ -2460,6 +2462,18 @@ Item {
             if (!navigationTooltipVerified) {
                 if (!navigationTooltip.visible)
                     return false;
+                var navigation = findItem(applet.fullRepresentationItem, "popupTabStrip");
+                var target = providerTabWidths[1].tab;
+                var targetControl = target.nextItemInFocusChain(true);
+                targetControl.Accessible.pressAction();
+                var targetX = targetControl.mapToItem(strip, 0, 0).x;
+                verifyScenario(applet.selectedProviderID === target.modelData.provider && targetControl.activeFocus
+                    && targetX >= -1 && targetX + targetControl.width <= strip.width + 1,
+                    "an accessibility action did not reveal the targeted provider tab");
+                var overviewControl = navigation.focusableTabs(targetControl)[0];
+                overviewControl.Accessible.pressAction();
+                verifyScenario(applet.overviewSelected && overviewControl.activeFocus && strip.contentX === 0,
+                    "an accessibility action did not reveal Overview immediately");
                 navigationTooltipVerified = true;
                 applet.fullRepresentationItem.forceActiveFocus(Qt.OtherFocusReason);
             }
