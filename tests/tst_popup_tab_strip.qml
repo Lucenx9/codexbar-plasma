@@ -276,6 +276,20 @@ TestCase {
         verifyRevealed(host, 7);
     }
 
+    function test_assistivePressOnMouseFocusedTabShowsFocus() {
+        var host = createStrip();
+        var target = focusFor(host, 7);
+        target.forceActiveFocus(Qt.MouseFocusReason);
+        verify(target.activeFocus && !target.visualFocus);
+
+        target.Accessible.pressAction();
+
+        compare(host.selectedIndex, 7);
+        verify(target.visualFocus);
+        host.selectedIndex = 0;
+        verifyRevealed(host, 7);
+    }
+
     function test_selectionAndResizeRevealTheCurrentTab() {
         var host = createStrip();
         host.selectedIndex = 7;

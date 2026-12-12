@@ -94,6 +94,7 @@ Rectangle {
         Accessible.selected: tab.selected
         Accessible.onPressAction: {
             tabFocus.forceActiveFocus(Qt.ShortcutFocusReason)
+            tabFocus.focusReason = Qt.ShortcutFocusReason
             if (tab.tabStrip)
                 tab.tabStrip.ensureVisible(tab)
             tab.activated()

@@ -410,6 +410,7 @@ Item {
                         Accessible.selected: providerTab.selected
                         Accessible.onPressAction: {
                             providerFocus.forceActiveFocus(Qt.ShortcutFocusReason)
+                            providerFocus.focusReason = Qt.ShortcutFocusReason
                             providerTabsBar.ensureVisible(providerTab)
                             providerTab.activate()
                         }
