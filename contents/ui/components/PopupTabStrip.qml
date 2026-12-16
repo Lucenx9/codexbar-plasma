@@ -51,20 +51,24 @@ Item {
         providerTabsScroll.start();
     }
 
-    function scrollBy(delta, immediate) {
+    function scrollBy(delta, immediate, button) {
+        // Reaching an edge disables the button and clears its focus during scrollTo.
+        var keepFocus = immediate && button && button.activeFocus;
         var position = immediate ? providerTabsFlickable.contentX : pageScrollPosition;
         scrollTo(position + delta, immediate);
+        if (keepFocus && !button.enabled) {
+            if (button === nextTabsButton)
+                previousTabsButton.forceActiveFocus(Qt.BacktabFocusReason);
+            else
+                nextTabsButton.forceActiveFocus(Qt.TabFocusReason);
+        }
     }
 
-    function scrollFromButton(button, opposite, direction) {
+    function scrollFromButton(button, direction) {
         var keyboard = !button.pointerPress;
-        var keepFocus = keyboard && button.activeFocus;
         button.pointerPress = false;
         var step = providerTabs.LayoutMirroring.enabled ? -tabPageStep : tabPageStep;
-        scrollBy(direction * step, keyboard);
-        if (keepFocus && !button.enabled) {
-            opposite.forceActiveFocus(direction > 0 ? Qt.BacktabFocusReason : Qt.TabFocusReason);
-        }
+        scrollBy(direction * step, keyboard, button);
     }
 
     function stopPageScroll() {
@@ -251,7 +255,9 @@ Item {
                 if (delta === 0) {
                     return;
                 }
-                strip.scrollBy(-delta / 120 * strip.tabWheelStep, true);
+                var focused = previousTabsButton.visualFocus ? previousTabsButton
+                    : nextTabsButton.visualFocus ? nextTabsButton : null;
+                strip.scrollBy(-delta / 120 * strip.tabWheelStep, true, focused);
             }
         }
 
@@ -315,7 +321,7 @@ Item {
         text: i18n("Show previous tabs")
         display: PlasmaComponents.AbstractButton.IconOnly
         Accessible.name: text
-        onClicked: strip.scrollFromButton(previousTabsButton, nextTabsButton, -1)
+        onClicked: strip.scrollFromButton(previousTabsButton, -1)
 
         PlainToolTip {
             plainText: previousTabsButton.text
@@ -339,7 +345,7 @@ Item {
         text: i18n("Show more tabs")
         display: PlasmaComponents.AbstractButton.IconOnly
         Accessible.name: text
-        onClicked: strip.scrollFromButton(nextTabsButton, previousTabsButton, 1)
+        onClicked: strip.scrollFromButton(nextTabsButton, 1)
 
         PlainToolTip {
             plainText: nextTabsButton.text

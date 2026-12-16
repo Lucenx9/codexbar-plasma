@@ -421,6 +421,7 @@ Item {
                             case Qt.Key_Enter:
                             case Qt.Key_Return:
                             case Qt.Key_Select:
+                                providerTabsBar.ensureVisible(providerTab)
                                 providerTab.activate()
                                 event.accepted = true
                                 break

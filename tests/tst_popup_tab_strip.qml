@@ -117,6 +117,7 @@ TestCase {
     function test_keyboardFocusRemainsVisibleAfterFlick_data() {
         return [
             { tag: "next", from: 0, to: 1, key: Qt.Key_Right, velocity: -1300 },
+            { tag: "reactivate", from: 0, to: 0, key: Qt.Key_Space, velocity: -1300 },
             { tag: "already-first", from: 0, to: 0, key: Qt.Key_Home, velocity: -1300 },
             { tag: "already-last", from: 7, to: 7, key: Qt.Key_End, velocity: 1300 }
         ];
@@ -334,6 +335,32 @@ TestCase {
         verify(left + tab.width <= viewport.width + 0.001, "tab ends after viewport");
     }
 
+    function test_wheelAtEitherEdgeTransfersKeyboardFocus_data() {
+        return [{tag: "ltr", mirrored: false}, {tag: "rtl", mirrored: true}];
+    }
+
+    function test_wheelAtEitherEdgeTransfersKeyboardFocus(data) {
+        var host = createStrip();
+        host.mirrored = data.mirrored;
+        waitForPolish(findChild(host, "tab0").parent);
+        wait(0);
+        var viewport = findChild(host, "providerTabsFlickable");
+        var previous = findChild(host, "previousTabsButton");
+        var next = findChild(host, "nextTabsButton");
+        var end = viewport.contentWidth - viewport.width;
+        var delta = data.mirrored ? 120 : -120;
+        host.scrollTo(data.mirrored ? 5 : end - 5, true);
+        next.forceActiveFocus(Qt.TabFocusReason);
+        verify(next.visualFocus);
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, delta);
+        verify(!next.enabled);
+        verify(previous.visualFocus);
+        host.scrollTo(data.mirrored ? end - 5 : 5, true);
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -delta);
+        verify(!previous.enabled);
+        verify(next.visualFocus);
+    }
+
     function test_rapidWheelStepsScrollImmediatelyAndAccumulate() {
         var host = createStrip();
         var viewport = findChild(host, "providerTabsFlickable");
@@ -341,6 +368,7 @@ TestCase {
         var y = viewport.height / 2;
         var step = Kirigami.Units.gridUnit * 5;
         verify(viewport.contentWidth - viewport.width > 2 * step);
+        focusFor(host, 0).forceActiveFocus(Qt.TabFocusReason);
 
         mouseWheel(viewport, x, y, 0, -120);
         compare(viewport.contentX, step);
@@ -350,6 +378,8 @@ TestCase {
         mouseWheel(viewport, x, y, 0, 120);
         compare(viewport.contentX, step);
         compare(host.selectedIndex, 0);
+        keyClick(Qt.Key_Return);
+        verifyRevealed(host, 0);
     }
 
     function test_clickPartiallyVisibleTab_data() {

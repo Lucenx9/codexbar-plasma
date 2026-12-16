@@ -10,6 +10,14 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Fixed
+
+- Keep a quota cleared by a successful startup refresh from reappearing if a
+  retry fails before the widget finishes checking the saved configuration.
+- Bring a scrolled-out tab back into view when reactivating it with the keyboard.
+  At either end of the tab strip, scrolling with the wheel now moves keyboard
+  focus from the disabled scroll button to the available one.
+
 ## 0.2.60 - 2026-12-12
 
 ### Changed

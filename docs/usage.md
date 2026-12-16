@@ -105,7 +105,8 @@ Releasing a tab or Overview row outside its bounds cancels activation; moving
 back inside before release restores its pressed feedback.
 
 - Left and Right move focus between tabs and wrap at either end. Home and End
-  select the first and last focus position. Enter or Space opens the focused tab.
+  select the first and last focus position. Enter or Space opens the focused tab
+  and brings it back into view even if it was already selected.
   Arrow direction follows visual order in right-to-left layouts. Automatic
   provider selection keeps the keyboard-focused tab visible during refresh.
 - Use the scroll buttons or roll the mouse wheel over the tab strip to reveal

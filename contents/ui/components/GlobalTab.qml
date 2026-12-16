@@ -106,6 +106,8 @@ Rectangle {
             case Qt.Key_Enter:
             case Qt.Key_Return:
             case Qt.Key_Select:
+                if (tab.tabStrip)
+                    tab.tabStrip.ensureVisible(tab)
                 tab.activated()
                 event.accepted = true
                 break
