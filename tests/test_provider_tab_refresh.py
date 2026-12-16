@@ -179,7 +179,7 @@ TestCase {
         ];
     }
 
-    function test_clickPartiallyVisibleProviderTab(data) {
+    function createOverflowingTabs() {
         var providers = [provider("codex", "Codex", 10)];
         for (var index = 1; index <= 10; index++) {
             providers.push(provider("synthetic" + index, "Synthetic provider " + index, 20));
@@ -188,7 +188,23 @@ TestCase {
         verify(waitForPolish(fullRoot.Window.window));
         wait(0);
 
-        var viewport = findChild(providerTabsBar, "providerTabsFlickable");
+        return findChild(providerTabsBar, "providerTabsFlickable");
+    }
+
+    function test_keyboardReactivatesScrolledOutProvider() {
+        var viewport = createOverflowingTabs();
+        var tab = providerTabRepeater.itemAt(0);
+        tab.focusControl.forceActiveFocus(Qt.TabFocusReason);
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120);
+        verify(tab.mapToItem(viewport, 0, 0).x < 0);
+        keyClick(Qt.Key_Space);
+        verify(tab.keyboardFocusVisible);
+        compare(viewport.contentX, 0);
+        compare(applet.selectedProviderID, "codex");
+    }
+
+    function test_clickPartiallyVisibleProviderTab(data) {
+        var viewport = createOverflowingTabs();
         var tab = providerTabRepeater.itemAt(7);
         providerTabsBar.scrollTo(tab.x - viewport.width + data.visibleWidth, true);
         compare(tab.mapToItem(viewport, 0, 0).x, viewport.width - data.visibleWidth);
