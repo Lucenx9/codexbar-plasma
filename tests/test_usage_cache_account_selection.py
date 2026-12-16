@@ -135,6 +135,22 @@ TestCase {
         verify(applet.providers.every(function(item) { return item.usageStale }))
     }
 
+    function test_failedRetriesCannotRestoreAQuotaRemovedBeforeTheFirstChecksum() {
+        launchWithDefaults()
+        var applet = createTemporaryObject(harness, this, {providerConfigStamp: ""})
+        var empty = ProviderSnapshot.normalize({provider: "codex", usage: {}}, Date.now())
+        applet.commitUsageSnapshot([empty, snapshot("claude", 0)])
+        applet.failUsageRefresh("offline")
+        applet.failUsageRefresh("offline")
+        compare(quotas(applet), "codex:-,claude:0")
+        applet.handleProviderConfigObservation("stamp", true)
+        compare(quotas(applet), "codex:-,claude:0")
+        compare(applet.providers[0].error, "offline")
+        verify(!applet.providers[0].usageStale)
+        verify(applet.providers[1].usageStale)
+        compare(quotas(restart()), "claude:0")
+    }
+
     function test_failedRefreshUnderSelectionKeepsSiblings() {
         var applet = launchWithDefaults()
         applet.selectAccount("codex", "work@example.test")

@@ -137,6 +137,8 @@ before publishing fresh data. An accepted early empty roster clears disk quotas
 without waiting for cache context; an early failed refresh leaves unverified disk
 cache intact. The first checksum also persists early successful usage and merges
 missing cached providers through `UsageCache.restore`, preserving live results.
+If a retry fails after a live result cleared a quota, the failure carries that
+decision in memory until restore so the older disk quota cannot reappear.
 Only restored quotas become stale; a fresh-only result keeps its update label.
 
 Quota retention is bounded to 24 hours in memory and on restore. Failed retries

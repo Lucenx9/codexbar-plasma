@@ -10,6 +10,11 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Fixed
+
+- Keep a quota cleared by a successful startup refresh from reappearing if a
+  retry fails before the widget finishes checking the saved configuration.
+
 ## 0.2.60 - 2026-12-12
 
 ### Changed

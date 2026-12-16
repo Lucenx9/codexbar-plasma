@@ -64,9 +64,16 @@ function measurementTime(item, nowMs) {
     return !isFinite(measuredAt) || measuredAt > receivedAt ? receivedAt : measuredAt
 }
 
-function currentSnapshot(item, nowMs) {
+// A success without a quota also supersedes disk data. Carry that decision
+// through failed retries until the first config checksum permits a restore.
+function supersedesCache(item, nowMs) {
+    return !!item && (item.skipQuotaRestore === true || recent(item.lastGoodAtMs, nowMs))
+}
+
+function currentSnapshot(item, nowMs, previous) {
     var next = Guards.copyObject(item)
     if (item.error.length !== 0) {
+        next.skipQuotaRestore = supersedesCache(previous, nowMs)
         next.lastGoodAtMs = 0
         next.usageStale = false
         return next
@@ -123,7 +130,7 @@ function reconcile(previous, incoming, nowMs) {
             next.error = item.error
             next.usageStale = true
         } else {
-            next = currentSnapshot(item, nowMs)
+            next = currentSnapshot(item, nowMs, old)
         }
         return next.usageStale ? staleSnapshot(next) : next
     })
@@ -147,8 +154,7 @@ function restore(cached, live, nowMs, accounts) {
     }
     var reconciled = reconcile(cached, live, nowMs).map(function(item, index) {
         var current = live[index]
-        // These measurements were already accepted by the live refresh path.
-        return hasQuota(current) && recent(current.lastGoodAtMs, nowMs) ? current : item
+        return supersedesCache(current, nowMs) ? current : item
     })
     var seen = ({})
     reconciled.forEach(function(item) {
