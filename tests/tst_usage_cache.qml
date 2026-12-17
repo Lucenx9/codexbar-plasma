@@ -55,6 +55,20 @@ TestCase {
         return Cache.reconcile([], [snapshot("codex", 72), snapshot("claude", 28)], nowMs);
     }
 
+    function test_restoreExclusionsStayBoundedAcrossChangingRosters() {
+        var saved = Cache.encode(fresh(), context, nowMs);
+        var first = Cache.restoreExclusions({}, [snapshot("codex", 0)], "");
+        var roster = [];
+        for (var i = 1; i < Normalizer.maximumProviderSnapshots; i++)
+            roster.push(snapshot("provider-" + i, 0));
+        var full = Cache.restoreExclusions(first, roster, "");
+        compare(Cache.decode(saved, context, nowMs, full).map(function(item) { return item.provider }), ["claude"]);
+        compare(Object.keys(first), ["codex"]);
+        var overflow = Cache.restoreExclusions(full, [], "another");
+        compare(Cache.decode(saved, context, nowMs, overflow), []);
+        compare(Cache.decode(saved, context, nowMs, Cache.restoreExclusions(overflow, [], "")), []);
+    }
+
     function test_invalidResetCannotBecomeValidThroughCache_data() {
         return [
             {tag: "impossible-day", reset: "2026-09-31T12:00:00Z"},

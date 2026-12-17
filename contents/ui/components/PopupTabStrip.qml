@@ -19,11 +19,19 @@ Item {
     readonly property real tabWheelStep: Kirigami.Units.gridUnit * 5
     readonly property real pageScrollPosition: providerTabsScroll.running
         ? providerTabsScroll.to : providerTabsFlickable.contentX
-    readonly property bool canScrollLeft: pageScrollPosition > 0
-    readonly property bool canScrollRight: pageScrollPosition
-        < providerTabsFlickable.contentWidth - providerTabsFlickable.width - 1
-    property Item selectedTab: null
-    readonly property Item navigationTab: {
+    readonly property PageButton disabledPageButton: {
+        if (!tabsOverflow)
+            return null;
+        var mirrored = providerTabs.LayoutMirroring.enabled;
+        if (pageScrollPosition <= 0)
+            return mirrored ? nextTabsButton : previousTabsButton;
+        if (pageScrollPosition >= providerTabsFlickable.contentWidth - providerTabsFlickable.width - 1)
+            return mirrored ? previousTabsButton : nextTabsButton;
+        return null;
+    }
+    // Both GlobalTab and the provider delegate expose focusControl and keyboardFocusVisible.
+    property var selectedTab: null
+    readonly property var navigationTab: {
         var window = strip.Window.window;
         var node = window ? window.activeFocusItem : null;
         while (node && node.parent !== providerTabs) {
@@ -51,12 +59,14 @@ Item {
         providerTabsScroll.start();
     }
 
-    function scrollBy(delta, immediate, button) {
-        // Reaching an edge disables the button and clears its focus during scrollTo.
-        var keepFocus = immediate && button && button.activeFocus;
-        var position = immediate ? providerTabsFlickable.contentX : pageScrollPosition;
-        scrollTo(position + delta, immediate);
-        if (keepFocus && !button.enabled) {
+    // A selection can jump straight between edges. Capture focus before Qt
+    // clears it, and enable the destination before transferring focus.
+    onDisabledPageButtonChanged: {
+        var button = disabledPageButton;
+        var keepFocus = button && button.visualFocus && !button.pointerPress;
+        previousTabsButton.enabled = button !== previousTabsButton;
+        nextTabsButton.enabled = button !== nextTabsButton;
+        if (keepFocus) {
             if (button === nextTabsButton)
                 previousTabsButton.forceActiveFocus(Qt.BacktabFocusReason);
             else
@@ -64,11 +74,24 @@ Item {
         }
     }
 
+    onTabsOverflowChanged: {
+        if (!tabsOverflow && (previousTabsButton.visualFocus || nextTabsButton.visualFocus)
+                && selectedTab && selectedTab.visible)
+            selectedTab.focusControl.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    function scrollBy(delta, immediate) {
+        var position = immediate ? providerTabsFlickable.contentX : pageScrollPosition;
+        scrollTo(position + delta, immediate);
+    }
+
     function scrollFromButton(button, direction) {
         var keyboard = !button.pointerPress;
-        button.pointerPress = false;
+        if (button.activeFocus)
+            button.focusReason = keyboard ? Qt.ShortcutFocusReason : Qt.MouseFocusReason;
         var step = providerTabs.LayoutMirroring.enabled ? -tabPageStep : tabPageStep;
-        scrollBy(direction * step, keyboard, button);
+        scrollBy(direction * step, keyboard);
+        button.pointerPress = false;
     }
 
     function stopPageScroll() {
@@ -197,11 +220,14 @@ Item {
         if (target < 0) {
             return false;
         }
-        // Home or End can keep the current focus without firing its reveal handler.
+        // Refocusing the same control leaves both its focus reason and scroll position unchanged.
+        var reason = action === "next" || action === "last" ? Qt.TabFocusReason : Qt.BacktabFocusReason;
         if (tabs[target] === item) {
+            item.focusReason = reason;
             ensureVisible(item);
+        } else {
+            tabs[target].forceActiveFocus(reason);
         }
-        tabs[target].forceActiveFocus(action === "next" || action === "last" ? Qt.TabFocusReason : Qt.BacktabFocusReason);
         return true;
     }
 
@@ -255,9 +281,7 @@ Item {
                 if (delta === 0) {
                     return;
                 }
-                var focused = previousTabsButton.visualFocus ? previousTabsButton
-                    : nextTabsButton.visualFocus ? nextTabsButton : null;
-                strip.scrollBy(-delta / 120 * strip.tabWheelStep, true, focused);
+                strip.scrollBy(-delta / 120 * strip.tabWheelStep, true);
             }
         }
 
@@ -316,7 +340,6 @@ Item {
         width: height
         height: parent.height - Kirigami.Units.smallSpacing
         visible: strip.tabsOverflow
-        enabled: providerTabs.LayoutMirroring.enabled ? strip.canScrollRight : strip.canScrollLeft
         icon.name: providerTabs.LayoutMirroring.enabled ? "go-next-symbolic" : "go-previous-symbolic"
         text: i18n("Show previous tabs")
         display: PlasmaComponents.AbstractButton.IconOnly
@@ -340,7 +363,6 @@ Item {
         width: height
         height: parent.height - Kirigami.Units.smallSpacing
         visible: strip.tabsOverflow
-        enabled: providerTabs.LayoutMirroring.enabled ? strip.canScrollLeft : strip.canScrollRight
         icon.name: providerTabs.LayoutMirroring.enabled ? "go-previous-symbolic" : "go-next-symbolic"
         text: i18n("Show more tabs")
         display: PlasmaComponents.AbstractButton.IconOnly

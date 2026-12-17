@@ -111,8 +111,9 @@ back inside before release restores its pressed feedback.
   provider selection keeps the keyboard-focused tab visible during refresh.
 - Use the scroll buttons or roll the mouse wheel over the tab strip to reveal
   overflowing tabs. At either end, keyboard focus moves from the scroll button
-  to the button that scrolls back. Full labels and values appear in tooltips when abbreviated;
-  icon actions also show their labels on keyboard focus.
+  to the button that scrolls back. If all tabs fit again, focus on a disappearing
+  scroll button returns to the selected tab. Tooltips show the full text of
+  abbreviated labels and values. Icon actions also show their labels on keyboard focus.
 - **Provider actions** expands accounts, provider links, and widget commands.
   It starts collapsed and closes when the provider or account changes.
   The provider tab scrolls to reveal controls reached with Tab or Shift+Tab.
@@ -304,7 +305,8 @@ CLI configuration fingerprint before restoring it, and restored quotas always
 read as last known until refreshed. The cache contains percentages, confidence,
 timestamps, and quota identifiers, but no account identities, credentials,
 provider prose, cost history, sessions, or paths. Entries older than 24 hours
-are ignored. Fresh startup results take precedence over cached values.
+are ignored. Fresh startup results take precedence over cached values. A later
+retry that omits a provider or account cannot bring back a cleared quota.
 
 Explicit account selections last for the current session. Their providers are
 excluded from the restart cache so selected-account quotas cannot reappear as

@@ -12,11 +12,12 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
-- Keep a quota cleared by a successful startup refresh from reappearing if a
-  retry fails before the widget finishes checking the saved configuration.
+- Keep cleared quotas from reappearing during startup after a partial refresh,
+  an account change, or a failed retry that omits the account.
 - Bring a scrolled-out tab back into view when reactivating it with the keyboard.
-  At either end of the tab strip, scrolling with the wheel now moves keyboard
-  focus from the disabled scroll button to the available one.
+  Show keyboard focus when switching from mouse to keyboard. Preserve it when
+  automatic selection or scrolling reaches either end of the strip, or when
+  resizing hides the scroll buttons.
 
 ## 0.2.60 - 2026-12-12
 
