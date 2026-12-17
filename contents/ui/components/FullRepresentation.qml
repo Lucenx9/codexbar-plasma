@@ -356,6 +356,7 @@ Item {
                         : Kirigami.Units.smallSpacing
 
                     function activate() {
+                        providerTabsBar.ensureVisible(providerTab)
                         applet.selectedProviderID = modelData.provider
                         applet.selectionInitialized = true
                     }
@@ -421,7 +422,6 @@ Item {
                         Accessible.onPressAction: {
                             providerFocus.forceActiveFocus(Qt.ShortcutFocusReason)
                             providerFocus.focusReason = Qt.ShortcutFocusReason
-                            providerTabsBar.ensureVisible(providerTab)
                             providerTab.activate()
                         }
 
@@ -432,7 +432,6 @@ Item {
                             case Qt.Key_Return:
                             case Qt.Key_Select:
                                 providerFocus.focusReason = Qt.ShortcutFocusReason
-                                providerTabsBar.ensureVisible(providerTab)
                                 providerTab.activate()
                                 event.accepted = true
                                 break

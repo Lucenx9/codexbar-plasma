@@ -210,6 +210,19 @@ TestCase {
         verify(tab.focusControl.activeFocus && !tab.keyboardFocusVisible);
     }
 
+    function test_clickRevealsAlreadyFocusedProvider() {
+        var viewport = createOverflowingTabs();
+        var tab = providerTabRepeater.itemAt(0);
+        mouseClick(tab);
+        verify(tab.focusControl.activeFocus && !tab.keyboardFocusVisible);
+        providerTabsBar.scrollTo(tab.width - 6, true);
+        verify(viewport.contentX > 0);
+        mouseClick(viewport, 3, viewport.height / 2);
+        compare(viewport.contentX, 0);
+        compare(applet.selectedProviderID, "codex");
+        verify(tab.focusControl.activeFocus && !tab.keyboardFocusVisible);
+    }
+
     function test_clickPartiallyVisibleProviderTab(data) {
         var viewport = createOverflowingTabs();
         var tab = providerTabRepeater.itemAt(7);

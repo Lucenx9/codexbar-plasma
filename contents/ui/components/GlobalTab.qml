@@ -63,6 +63,12 @@ Rectangle {
         }
     }
 
+    function activate() {
+        if (tab.tabStrip)
+            tab.tabStrip.ensureVisible(tab)
+        tab.activated()
+    }
+
     onSelectedChanged: tab.claimSelectedTab()
     Component.onCompleted: tab.claimSelectedTab()
 
@@ -96,9 +102,7 @@ Rectangle {
         Accessible.onPressAction: {
             tabFocus.forceActiveFocus(Qt.ShortcutFocusReason)
             tabFocus.focusReason = Qt.ShortcutFocusReason
-            if (tab.tabStrip)
-                tab.tabStrip.ensureVisible(tab)
-            tab.activated()
+            tab.activate()
         }
 
         Keys.onPressed: function(event) {
@@ -108,9 +112,7 @@ Rectangle {
             case Qt.Key_Return:
             case Qt.Key_Select:
                 tabFocus.focusReason = Qt.ShortcutFocusReason
-                if (tab.tabStrip)
-                    tab.tabStrip.ensureVisible(tab)
-                tab.activated()
+                tab.activate()
                 event.accepted = true
                 break
             default:
@@ -141,7 +143,7 @@ Rectangle {
             }
             tabFocus.forceActiveFocus(Qt.MouseFocusReason)
             tabFocus.focusReason = Qt.MouseFocusReason
-            tab.activated()
+            tab.activate()
         }
     }
 

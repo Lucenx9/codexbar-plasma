@@ -97,7 +97,12 @@ In that case it runs one refresh after the route settles.
 
 A successful aggregate `[]` is a confirmed empty roster: it clears quotas and
 successful-refresh freshness. Scoped empty replies and nonempty replies without
-usable records are failures. The aggregate behavior was verified with official
+usable records are failures. An aggregate `cli` error supplies the diagnostic
+when no provider records survive. Scoped replies can omit their ID if they
+contain recognizable provider data. Malformed non-null `usage` values fail
+that record, while an empty usage object can clear a previous quota.
+
+The aggregate empty roster behavior was verified with official
 Linux CLI 0.84.0 in an isolated bubblewrap home after `config disable`, using
 `usage --source api --format json --json-only`; installed 0.83.0 behaved the same.
 The `both`/`all` identities were separately verified with isolated CLI 0.83.0,

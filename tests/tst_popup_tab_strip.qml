@@ -292,6 +292,28 @@ TestCase {
         verifyRevealed(host, 7);
     }
 
+    function test_autoSelectionSurvivesRelayoutAfterClick_data() {
+        return [{tag: "resize", rename: false}, {tag: "label-growth", rename: true}];
+    }
+
+    function test_autoSelectionSurvivesRelayoutAfterClick(data) {
+        var host = createStrip();
+        var first = focusFor(host, 0);
+        mouseClick(findChild(host, "tab0"));
+        verify(first.activeFocus && !first.visualFocus);
+        host.selectedIndex = 7;
+        verifyRevealed(host, 7);
+
+        if (data.rename)
+            host.firstTitle = "First tab with a much longer title";
+        else
+            host.width -= 1;
+        waitForPolish(findChild(host, "tab0").parent);
+        wait(0);
+        verify(first.activeFocus && !first.visualFocus);
+        verifyRevealed(host, 7);
+    }
+
     function test_accessibleActivationRevealsAndFocusesTheTargetTab() {
         var host = createStrip();
         focusFor(host, 0).forceActiveFocus(Qt.TabFocusReason);
@@ -448,12 +470,15 @@ TestCase {
     function test_sameTabFocusFollowsInputMethod() {
         var host = createStrip();
         var tab = findChild(host, "tab0");
+        var viewport = findChild(host, "providerTabsFlickable");
         var control = focusFor(host, 0);
         control.forceActiveFocus(Qt.MouseFocusReason);
         keyClick(Qt.Key_Return);
         verify(control.visualFocus);
-        mouseClick(tab);
+        host.scrollTo(tab.width - 6, true);
+        mouseClick(viewport, 3, viewport.height / 2);
         verify(control.activeFocus && !control.visualFocus);
+        verifyRevealed(host, 0);
         keyClick(Qt.Key_Home);
         verify(control.visualFocus);
     }

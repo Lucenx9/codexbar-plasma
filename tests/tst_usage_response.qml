@@ -84,6 +84,62 @@ TestCase {
         compare(UsageResponse.records([broken(), broken()], "codex", 1).outcome, "invalidJson");
     }
 
+    function test_scopedReplyNeedsProviderData() {
+        for (var empty of [{}, {unrelated: true}]) {
+            compare(UsageResponse.records([empty], "codex", 1).outcome, "noProviders");
+            var mixed = UsageResponse.records([empty, healthy("codex", 72)], "codex", 1);
+            compare(mixed.items[0].rows[0].usedPercent, 72);
+        }
+        var legacy = UsageResponse.records([{usage: {primary: {usedPercent: 0}}}], "codex", 1);
+        compare(legacy.items[0].rows[0].usedPercent, 0);
+        var cleared = UsageResponse.records([{usage: {}}, healthy("codex", 72)], "codex", 1);
+        compare(cleared.items[0].rows, []);
+        verify(!cleared.items[0].commandFailed);
+        var credits = UsageResponse.records([{credits: {remaining: 0}}], "codex", 1);
+        compare(credits.items[0].credits, 0);
+    }
+
+    function test_malformedUsageCannotMaskHealthyDuplicate() {
+        for (var usage of ["invalid", [], false, 0]) {
+            var invalid = {provider: "codex", account: "Synthetic account", usage: usage};
+            for (var scope of ["", "codex"]) {
+                var failed = UsageResponse.records([invalid], scope, 1);
+                verify(failed.items[0].commandFailed);
+                var text = JSON.stringify([invalid, healthy("codex", 0)]);
+                for (var account of ["", "Synthetic account"]) {
+                    var result = UsageResponse.response(text, "", scope, 1, 0, account);
+                    compare(result.items.length, 1);
+                    compare(result.items[0].rows[0].usedPercent, 0);
+                }
+            }
+        }
+    }
+
+    function test_cliErrorCannotReplaceTheAggregateRoster() {
+        var error = {provider: "cli", error: {kind: "args", code: 1, message: "Invalid source"}};
+        var text = JSON.stringify([error]);
+        var result = UsageResponse.response(text, "", "", 1, 1);
+        compare(result.outcome, "commandFailed");
+        compare(result.message, "Invalid source");
+        verify(!result.items);
+
+        var scoped = UsageResponse.response(text, "", "codex", 1, 1);
+        compare(scoped.items[0].provider, "codex");
+        verify(scoped.items[0].commandFailed);
+        compare(scoped.items[0].error, "Invalid source");
+    }
+
+    function test_cliDiagnosticDoesNotMaskRealProviders() {
+        var error = {provider: "cli", error: {kind: "args", code: 1, message: "Invalid source"}};
+        for (var payload of [[error, healthy("codex", 0)], [healthy("codex", 0), error]]) {
+            var result = UsageResponse.response(JSON.stringify(payload), "", "", 1, 1);
+            compare(result.outcome, "success");
+            compare(result.items.length, 1);
+            compare(result.items[0].provider, "codex");
+            compare(result.items[0].rows[0].usedPercent, 0);
+        }
+    }
+
     function test_scopedReplyCannotRelabelAnotherProvider() {
         for (var provider of ["audit-fixture", "claude"]) {
             for (var foreign of [healthy("codex", 72),

@@ -195,7 +195,7 @@ def stage_applet(work, scenario, image_path, theme=None):
 
 
 def stop_preview(process):
-    # Include delayed fixture CLI children, even when plasmawindowed exited first.
+    # Stop the whole preview group even when plasmawindowed exited first.
     try:
         os.killpg(process.pid, signal.SIGTERM)
         process.wait(timeout=2)

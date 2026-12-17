@@ -12,6 +12,12 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Keep the last known quotas when the CLI rejects a refresh or returns
+  malformed usage. A credit balance's timestamp can no longer make a new
+  quota expire early.
+- Keep the automatically selected tab in view when labels or popup width
+  change after a click. Clicking the visible edge of the active tab brings
+  it back into view.
 - Keep all popup tabs in view when reducing the space around their labels
   is enough. Improve the contrast of quota bars and keyboard focus outlines
   on light themes.

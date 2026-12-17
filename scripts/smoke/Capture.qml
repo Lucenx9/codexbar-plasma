@@ -1747,6 +1747,15 @@ Item {
                 }
             }
             applet.commitUsageSnapshot(previous);
+            var savedQuotas = Plasmoid.configuration.usageCache;
+            usageLifecycle.parseOutput(JSON.stringify([{provider: "cli", source: "cli",
+                error: {kind: "args", code: 1, message: "Invalid source"}}]), "", 1);
+            verifyScenario(applet.providers.length === previous.length && applet.providers.every(function(item, index) {
+                return item.provider === previous[index].provider && item.usageStale
+                    && item.lastGoodAtMs === previous[index].lastGoodAtMs && item.rows.length === previous[index].rows.length;
+            }) && savedQuotas && Plasmoid.configuration.usageCache === savedQuotas,
+                "rejected CLI arguments replaced the provider roster or changed saved quotas");
+            applet.commitUsageSnapshot(previous);
             usageLifecycle.parseOutput("{", "Synthetic malformed response", 0);
             verifyScenario(applet.providers.length === 2 && applet.providers[0].rows.length === 2,
                 "a malformed refresh erased the last valid quotas");
