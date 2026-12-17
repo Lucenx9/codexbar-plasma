@@ -3,6 +3,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../OverviewProviders.js" as OverviewProviders
+import "../ThemeContrast.js" as ThemeContrast
 
 Rectangle {
     id: overviewRow
@@ -10,6 +11,7 @@ Rectangle {
     required property var applet
     required property var modelData
     readonly property var providerData: modelData
+    readonly property color surfaceColor: Qt.tint(Kirigami.Theme.backgroundColor, color)
 
     readonly property color accent: applet.providerReadableColor(
         providerData.provider,
@@ -255,15 +257,18 @@ Rectangle {
                     clip: true
 
                     Rectangle {
+                        objectName: "overviewMeterFill"
                         readonly property real shownPercent: overviewRow.applet.displayPercent(overviewMeter.modelData)
+                        readonly property color meterColor: overviewRow.applet.quotaMeterColor(
+                            overviewMeter.modelData, overviewRow.accent)
 
                         width: shownPercent <= 0
                             ? 0
                             : Math.max(parent.height, parent.width * shownPercent / 100)
                         height: parent.height
                         radius: parent.radius
-                        color: overviewRow.applet.quotaMeterColor(
-                            overviewMeter.modelData, overviewRow.accent)
+                        color: ThemeContrast.readableAccentColor(meterColor,
+                            Qt.tint(overviewRow.surfaceColor, parent.color), Kirigami.Theme.textColor)
 
                         Behavior on color {
                             ColorAnimation {
@@ -292,7 +297,8 @@ Rectangle {
             radius: overviewRow.radius
             color: "transparent"
             border.width: overviewRow.keyboardFocusVisible ? 1 : 0
-            border.color: Kirigami.Theme.focusColor
+            border.color: ThemeContrast.readableBorderColor(Kirigami.Theme.focusColor,
+                overviewRow.surfaceColor, Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor)
         }
 
         Accessible.role: Accessible.Button

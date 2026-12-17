@@ -3,6 +3,7 @@ import QtQuick.Controls as Controls
 import QtTest
 import org.kde.kirigami as Kirigami
 import "../contents/ui/components" as Components
+import "../contents/ui/ThemeContrast.js" as ThemeContrast
 
 TestCase {
     id: testCase
@@ -68,7 +69,7 @@ TestCase {
     }
 
     function createStrip() {
-        failOnWarning(/ReferenceError|TypeError|SyntaxError|Detected recursive rearrange/);
+        failOnWarning(/ReferenceError|TypeError|SyntaxError|Binding loop|Detected recursive rearrange/);
         var host = createTemporaryObject(stripFactory, testCase);
         verify(host !== null);
         tryVerify(function () {
@@ -138,6 +139,22 @@ TestCase {
         verify(focusFor(host, data.to).activeFocus);
         verifyRevealed(host, data.to);
         compare(host.selectedIndex, 0);
+    }
+
+    function test_keyboardRingContrastsWithTheStripAndTheSelectedTab() {
+        var host = createStrip();
+        host.Kirigami.Theme.inherit = false;
+        host.Kirigami.Theme.backgroundColor = "#eff0f1";
+        host.Kirigami.Theme.textColor = "#232629";
+        host.Kirigami.Theme.focusColor = "#3daee9";
+        var tab = findChild(host, "tab1");
+        focusFor(host, 1).forceActiveFocus(Qt.TabFocusReason);
+        for (var selected of [0, 1]) {
+            host.selectedIndex = selected;
+            compare(tab.border.width, 1);
+            verify(ThemeContrast.contrastRatio(tab.border.color, host.surfaceColor) >= 3);
+            verify(ThemeContrast.contrastRatio(tab.border.color, Qt.tint(host.surfaceColor, tab.color)) >= 3);
+        }
     }
 
     function test_pressAndKeyboardFeedbackIsImmediate() {
@@ -534,6 +551,38 @@ TestCase {
         mouseClick(previous);
         tryCompare(viewport, "contentX", start);
         compare(host.selectedIndex, 0);
+    }
+
+    function test_tabsCanFitByTighteningPadding_data() {
+        return [{tag: "ltr", mirrored: false}, {tag: "rtl", mirrored: true}];
+    }
+
+    function test_tabsCanFitByTighteningPadding(data) {
+        var host = createStrip();
+        host.mirrored = data.mirrored;
+        var viewport = findChild(host, "providerTabsFlickable");
+        var preferred = viewport.contentWidth;
+        host.width = preferred - Kirigami.Units.smallSpacing * 2;
+        verify(waitForRendering(host));
+        verify(!host.tabsOverflow);
+        verify(!viewport.interactive);
+        verifyRevealed(host, 0);
+        verifyRevealed(host, 7);
+        for (var i = 0; i < 8; ++i) {
+            var tab = findChild(host, "tab" + i);
+            var width = tab.width;
+            host.selectedIndex = i;
+            verify(waitForRendering(host));
+            compare(tab.width, width);
+            verify(!tab.textTruncated);
+        }
+
+        host.width = 280;
+        tryCompare(host, "tabsOverflow", true);
+        tryCompare(viewport, "contentWidth", preferred);
+        verify(waitForRendering(host));
+        verify(viewport.interactive);
+        verifyRevealed(host, 7);
     }
 
     function test_aFittingIconStripHidesControlsAndRejectsForeignFocus() {

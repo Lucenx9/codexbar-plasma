@@ -2735,6 +2735,22 @@ TestCase {
         };
     }
 
+    function test_quotaFillStaysReadableAgainstTheTrack() {
+        failOnWarning(/Binding loop|recursive rearrange/);
+        var row = createUsageRow(usageRowData(), 540);
+        if (!row) return;
+        row.Kirigami.Theme.inherit = false;
+        row.Kirigami.Theme.backgroundColor = "#eff0f1";
+        row.Kirigami.Theme.textColor = "#232629";
+        row.meterColor = "#bb7359";
+        var fill = findChild(row, "usageBarFill");
+        var bar = findChild(row, "usageBar");
+        var track = Qt.tint(row.Kirigami.Theme.backgroundColor, bar.color);
+        tryCompare(fill, "color", ThemeContrast.readableAccentColor(row.meterColor, track, row.Kirigami.Theme.textColor));
+        verify(fill.color.r > fill.color.g);
+        verify(ThemeContrast.contrastRatio(fill.color, track) >= 3);
+    }
+
     function test_quotaTitlesAndPercentagesStayReadable_data() {
         var cases = [];
         for (var width of [240, 320, 540, 900]) {

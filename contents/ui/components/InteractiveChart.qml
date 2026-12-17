@@ -295,6 +295,10 @@ ColumnLayout {
         id: plot
 
         Layout.fillWidth: true
+        // The end labels sit entirely inside the plot. Each needs a full
+        // line plus half of the next label, which straddles its gridline.
+        Layout.minimumHeight: chart.axisLabels.length < 2 ? 0
+            : Math.max(2, chart.axisIntervals * 1.5) * Math.ceil(chartReadoutFontMetrics.height)
         Layout.preferredHeight: chart.plotHeight
         Layout.leftMargin: chart.axisWidth
 

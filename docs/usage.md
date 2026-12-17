@@ -109,8 +109,9 @@ back inside before release restores its pressed feedback.
   and brings it back into view even if it was already selected.
   Arrow direction follows visual order in right-to-left layouts. Automatic
   provider selection keeps the keyboard-focused tab visible during refresh.
-- Use the scroll buttons or roll the mouse wheel over the tab strip to reveal
-  overflowing tabs. At either end, keyboard focus moves from the scroll button
+- The strip tightens the spacing around labels before showing scroll buttons.
+  Use the buttons or roll the mouse wheel over the strip to reveal overflowing
+  tabs. At either end, keyboard focus moves from the scroll button
   to the button that scrolls back. If all tabs fit again, focus on a disappearing
   scroll button returns to the selected tab. Tooltips show the full text of
   abbreviated labels and values. Icon actions also show their labels on keyboard focus.
@@ -209,6 +210,9 @@ selection on a measured day, including zero, to pin it for provider/model
 details; unavailable days remain inspectable without pinning. Headline totals
 still cover the whole period. **All days** or Escape clears selection.
 Inspection reuses loaded data and starts no scan.
+
+Opening a provider's models, **Compare models**, or **Daily activity** scrolls
+just enough to show the details that fit below the heading.
 
 Click a provider row to expand its models without changing the provider filter
 or leaving the tab. Models are ranked by the selected metric. The first three

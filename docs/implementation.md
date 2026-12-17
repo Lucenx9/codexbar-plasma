@@ -528,7 +528,10 @@ group, including the marker, remains clickable. Inline text expands feedback to
 the group without exceeding its bounds.
 
 `PopupTabStrip` owns scrolling, overflow and focus traversal without an applet
-reference; `FullRepresentation` retains selection effects. A tab press interrupts
+reference. `FullRepresentation` retains selection effects. The strip compares
+the row's minimum width with the space available before adding scroll buttons.
+Labeled tabs can give up padding while keeping room for the selected font
+weight. Icon-only tabs keep their square targets. A tab press interrupts
 page scrolling and keeps its hit area fixed through the visual press scale.
 Focus reveal reduces the scroll margin when the tab fits only without it.
 The strip updates both scroll buttons together so it can transfer keyboard focus

@@ -1108,6 +1108,9 @@ TestCase {
     function test_globalTabActivationAndNavigation() {
         var strip = {
             tabRadius: 6,
+            surfaceColor: "#eff0f1",
+            focusBorderColor: function() { return "#3daee9"; },
+            minimumTabWidth: function(labelWidth, preferredWidth) { return preferredWidth; },
             claimed: null,
             claimSelectedTab: function(tabItem, selected) {
                 if (selected)

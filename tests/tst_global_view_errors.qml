@@ -420,6 +420,55 @@ TestCase {
         compare(view.selectedProvider, "");
     }
 
+    function test_spendDisclosureRevealsItsContents_data() {
+        return [
+            {tag: "provider", toggle: "analysisProviderToggle-codex", details: "analysisModels"},
+            {tag: "calendar", toggle: "analysisActivityToggle", details: "spendActivitySummary"}
+        ];
+    }
+
+    function test_spendDisclosureRevealsItsContents(data) {
+        applet.dailyPoints = Array.from({length: 14}, (_, i) => day("2026-10-" + (10 + i), i + 1));
+        applet.costs = [{provider: "codex", totals: {cost: 105, tokens: 105, currency: "USD"},
+            models: Array.from({length: 3}, (_, i) => ({
+                label: "Long synthetic model name ".repeat(5) + i, cost: 36 - i, currency: "USD"
+            }))}];
+        var view = createView("SpendView", 460, 360);
+        if (!view) return;
+        var toggle = findChild(view, data.toggle);
+        var details = findChild(view, data.details);
+        var flick = findChild(view, "spendHistoryScroll").contentItem;
+        toggle.forceActiveFocus(Qt.TabFocusReason);
+        tryVerify(() => toggle.mapToItem(flick, 0, toggle.height).y <= flick.height + 1);
+        verify(!details.visible);
+        keyClick(Qt.Key_Space);
+        verify(waitForRendering(view));
+        tryVerify(() => {
+            var top = toggle.mapToItem(flick, 0, 0).y;
+            var bottom = details.mapToItem(flick, 0, details.height).y;
+            return details.visible && details.height > 0 && top >= -1
+                && (bottom <= flick.height + 1 || top <= 1);
+        }, 1000, "Opening a disclosure should reveal the content that fits below the focused header");
+        verify(toggle.activeFocus);
+        keyClick(Qt.Key_Space);
+        verify(!details.visible && toggle.activeFocus);
+    }
+
+    function test_newFocusSupersedesOpeningDisclosure() {
+        applet.dailyPoints = Array.from({length: 14}, (_, i) => day("2026-10-" + (10 + i), i + 1));
+        var view = createView("SpendView", 460, 360);
+        if (!view) return;
+        var toggle = findChild(view, "analysisActivityToggle");
+        var flick = findChild(view, "spendHistoryScroll").contentItem;
+        toggle.forceActiveFocus(Qt.TabFocusReason);
+        tryVerify(() => toggle.mapToItem(flick, 0, toggle.height).y <= flick.height + 1);
+        toggle.clicked();
+        var previous = findChild(view, "analysisCompareModelsToggle");
+        previous.forceActiveFocus(Qt.BacktabFocusReason);
+        verify(waitForRendering(view));
+        verify(previous.activeFocus && previous.mapToItem(flick, 0, 0).y >= -1);
+    }
+
     function test_modelListRefreshPreservesAllRowsAndKeyboardFocus() {
         var rows = Array.from({length: 5}, function(_, index) {
             return {label: "Model " + index, cost: 5 - index, tokens: index + 1, currency: "USD"};
@@ -1392,6 +1441,13 @@ TestCase {
         compare(help.x, comparison.x);
         compare(help.width, comparison.width);
         verify(help.y >= comparison.y + comparison.height);
+
+        var label = findItem(view, item => item.text === "Last 7 days vs previous 7");
+        label.text = "Last 7 days vs previous 7 ".repeat(4);
+        verify(waitForRendering(view));
+        tryVerify(() => label.height > cost.height + 1);
+        fuzzyCompare(cost.y + cost.height, label.y + label.height, 1,
+            "Wrapped captions should keep the last line next to the values");
 
         view.width = 320;
         tryCompare(comparison, "x", 0);

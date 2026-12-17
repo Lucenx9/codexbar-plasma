@@ -187,6 +187,24 @@ TestCase {
         verify(chart.pointInspectionText(0).indexOf("provider-4: 15") >= 0);
     }
 
+    function test_plotGrowsEnoughToSeparateTheEndpointLabels() {
+        var chart = createChart({applet: {secondaryTextOpacity: 0.7, canvasColor: function() { return "#000000" }},
+            width: 300, plotHeight: 48, kind: "line", accent: "blue", points: [{label: "2026-11-13", value: 1}],
+            axisLabels: ["$4", "$3", "$2", "$1", "$0"], lineSeries: []});
+        if (!chart) return;
+        verify(waitForRendering(chart));
+        var plot = chart.nextItemInFocusChain(true).parent;
+        var bottom = 0;
+        for (var text of chart.axisLabels) {
+            var tick = plot.children.find(function(item) { return item.text === text; });
+            verify(tick.y >= bottom, "Overlapping axis label " + text);
+            bottom = tick.y + tick.height;
+        }
+        verify(bottom <= plot.height);
+        chart.axisLabels = [];
+        tryCompare(plot, "height", chart.plotHeight);
+    }
+
     function test_axisLabelsStayInsideMirroredChart() {
         var chart = createChart({applet: {secondaryTextOpacity: 0.7, canvasColor: function() { return "#000000" }},
             width: 300, kind: "line", accent: "blue", points: [{label: "2026-11-13", value: 1}],
