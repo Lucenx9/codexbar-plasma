@@ -157,6 +157,7 @@ PlasmoidItem {
     readonly property int panelClockIntervalMs: 60000
     readonly property string commandSource: usageController.commandSource
     property string providerConfigStamp: ""
+    property var usageRestoreExclusions: ({})
     readonly property int maximumCostHistoryPoints: Normalizer.maximumCostHistoryPoints
     readonly property bool costLoading: costController.loading
     readonly property bool identifiedTokensEnabled: Plasmoid.configuration.identifiedTokensEnabled === true
@@ -349,9 +350,13 @@ PlasmoidItem {
 
     // The sole cache writer. Pure transitions decide data and label semantics;
     // QML retains notification ordering, localization and configuration effects.
-    function applyUsageTransition(result) {
+    function applyUsageTransition(result, invalidatedProvider) {
         if (!result) {
             return
+        }
+        if (result.cacheValue === null) {
+            usageRestoreExclusions = UsageCache.restoreExclusions(usageRestoreExclusions,
+                result.providers, invalidatedProvider)
         }
         if (result.refreshCompleted) {
             markNotificationProvidersFresh(result.providers)
@@ -386,7 +391,7 @@ PlasmoidItem {
         usageController.reset()
         applyUsageTransition(UsageState.invalidated(providers, providerID,
             providerID ? normalizeProvider({provider: providerID}) : null,
-            usageCacheContext(), Date.now(), selectedAccounts))
+            usageCacheContext(), Date.now(), selectedAccounts), providerID)
         if (!providerID) {
             accountsController.reset()
         }
@@ -398,7 +403,8 @@ PlasmoidItem {
             return
         }
         var nowMs = Date.now()
-        var restored = UsageCache.decode(Plasmoid.configuration.usageCache, context, nowMs)
+        var restored = UsageCache.decode(Plasmoid.configuration.usageCache, context, nowMs, usageRestoreExclusions)
+        usageRestoreExclusions = ({})
         var cachedProviders = restored.map(function(payload) {
             var item = root.normalizeProvider(payload)
             item.lastGoodAtMs = Date.parse(payload.usage.updatedAt)

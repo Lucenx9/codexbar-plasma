@@ -191,16 +191,22 @@ TestCase {
         return findChild(providerTabsBar, "providerTabsFlickable");
     }
 
-    function test_keyboardReactivatesScrolledOutProvider() {
+    function test_keyboardReactivatesScrolledOutProvider_data() {
+        return [{tag: "keyboard", reason: Qt.TabFocusReason}, {tag: "pointer", reason: Qt.MouseFocusReason}];
+    }
+
+    function test_keyboardReactivatesScrolledOutProvider(data) {
         var viewport = createOverflowingTabs();
         var tab = providerTabRepeater.itemAt(0);
-        tab.focusControl.forceActiveFocus(Qt.TabFocusReason);
+        tab.focusControl.forceActiveFocus(data.reason);
         mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120);
         verify(tab.mapToItem(viewport, 0, 0).x < 0);
         keyClick(Qt.Key_Space);
         verify(tab.keyboardFocusVisible);
         compare(viewport.contentX, 0);
         compare(applet.selectedProviderID, "codex");
+        mouseClick(tab);
+        verify(tab.focusControl.activeFocus && !tab.keyboardFocusVisible);
     }
 
     function test_clickPartiallyVisibleProviderTab(data) {

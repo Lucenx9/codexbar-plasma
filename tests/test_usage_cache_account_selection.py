@@ -44,6 +44,7 @@ TestCase {
             property int providerConfigRevision: 0
             property string commandSource: "codexbar usage"
             property string providerConfigStamp: "stamp"
+            property var usageRestoreExclusions: ({})
             property string providerOrderRaw: ""
             property bool usageLifecycleInitialized: true
             property var providers: []
@@ -155,6 +156,49 @@ TestCase {
         var applet = launchWithDefaults()
         applet.selectAccount("codex", "work@example.test")
         applet.failUsageRefresh("offline")
+        compare(quotas(restart()), "claude:10")
+    }
+
+    function test_partialRefreshCannotReviveClearedQuota() {
+        launchWithDefaults()
+        var applet = createTemporaryObject(harness, this, {providerConfigStamp: ""})
+        var empty = ProviderSnapshot.normalize({provider: "codex", usage: {}}, Date.now())
+        applet.commitUsageSnapshot([empty])
+        applet.commitUsageSnapshot([snapshot("claude", 1)])
+        applet.handleProviderConfigObservation("stamp", true)
+        compare(quotas(applet), "claude:1")
+        compare(quotas(restart()), "claude:1")
+    }
+
+    function test_retryBeforeChecksumRespectsAccountEvidence_data() {
+        return [
+            {tag: "anonymous", account: "", expected: "codex:40,claude:10"},
+            {tag: "identified", account: "work@example.test", expected: "codex:-,claude:10"}
+        ]
+    }
+
+    function test_retryBeforeChecksumRespectsAccountEvidence(data) {
+        launchWithDefaults()
+        var applet = createTemporaryObject(harness, this, {providerConfigStamp: ""})
+        var failure = ProviderSnapshot.normalize({provider: "codex", account: data.account,
+            error: {message: "offline"}}, Date.now())
+        applet.commitUsageSnapshot([failure])
+        applet.failUsageRefresh("retry failed")
+        applet.handleProviderConfigObservation("stamp", true)
+        compare(quotas(applet), data.expected)
+        compare(applet.providers[0].error, "retry failed")
+        verify(applet.providers[1].usageStale)
+        compare(quotas(restart()), data.account ? "claude:10" : data.expected)
+    }
+
+    function test_returnToDefaultBeforeChecksumKeepsInvalidation() {
+        launchWithDefaults()
+        var applet = createTemporaryObject(harness, this, {providerConfigStamp: ""})
+        applet.selectAccount("codex", "work@example.test")
+        applet.selectAccount("codex", "")
+        applet.failUsageRefresh("offline")
+        applet.handleProviderConfigObservation("stamp", true)
+        compare(quotas(applet), "claude:10")
         compare(quotas(restart()), "claude:10")
     }
 

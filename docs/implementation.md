@@ -137,8 +137,11 @@ before publishing fresh data. An accepted early empty roster clears disk quotas
 without waiting for cache context; an early failed refresh leaves unverified disk
 cache intact. The first checksum also persists early successful usage and merges
 missing cached providers through `UsageCache.restore`, preserving live results.
-If a retry fails after a live result cleared a quota, the failure carries that
-decision in memory until restore so the older disk quota cannot reappear.
+Until that checksum, the applet tracks provider IDs excluded from restore across
+partial replies and retries. A successful result, an error naming an account,
+or an account change excludes the provider's anonymous disk quota. If successive
+rosters exceed the provider limit, the applet skips this restore. The exclusions
+stay in memory and are discarded at restore.
 Only restored quotas become stale; a fresh-only result keeps its update label.
 
 Quota retention is bounded to 24 hours in memory and on restore. Failed retries
@@ -528,6 +531,8 @@ the group without exceeding its bounds.
 reference; `FullRepresentation` retains selection effects. A tab press interrupts
 page scrolling and keeps its hit area fixed through the visual press scale.
 Focus reveal reduces the scroll margin when the tab fits only without it.
+The strip updates both scroll buttons together so it can transfer keyboard focus
+even when selection jumps directly between opposite ends.
 Pressed feedback follows the visible part of the tab. Clicks acquire mouse focus
 after release inside the viewport so focus-driven scrolling cannot move a
 partially visible target during the press. `ProviderUsageRow`

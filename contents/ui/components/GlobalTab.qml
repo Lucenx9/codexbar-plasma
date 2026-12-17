@@ -15,6 +15,7 @@ Rectangle {
     // Scrolling tab strip hosting this tab, so keyboard focus can pull an
     // overflowing tab back into view. Null when the host cannot overflow.
     property var tabStrip: null
+    readonly property alias focusControl: tabFocus
     readonly property bool keyboardFocusVisible: tabFocus.visualFocus
     readonly property bool pressedInViewport: tabMouse.containsPress && (!tabStrip
         || tabStrip.containsPointer(tabMouse, tabMouse.mouseX, tabMouse.mouseY))
@@ -106,6 +107,7 @@ Rectangle {
             case Qt.Key_Enter:
             case Qt.Key_Return:
             case Qt.Key_Select:
+                tabFocus.focusReason = Qt.ShortcutFocusReason
                 if (tab.tabStrip)
                     tab.tabStrip.ensureVisible(tab)
                 tab.activated()
@@ -138,6 +140,7 @@ Rectangle {
                 return
             }
             tabFocus.forceActiveFocus(Qt.MouseFocusReason)
+            tabFocus.focusReason = Qt.MouseFocusReason
             tab.activated()
         }
     }

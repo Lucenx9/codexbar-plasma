@@ -64,16 +64,23 @@ function measurementTime(item, nowMs) {
     return !isFinite(measuredAt) || measuredAt > receivedAt ? receivedAt : measuredAt
 }
 
-// A success without a quota also supersedes disk data. Carry that decision
-// through failed retries until the first config checksum permits a restore.
-function supersedesCache(item, nowMs) {
-    return !!item && (item.skipQuotaRestore === true || recent(item.lastGoodAtMs, nowMs))
+// Until the first checksum, a retry can omit a provider or lose its account
+// identity. Neither should make an older, anonymous disk quota eligible again.
+function restoreExclusions(previous, items, invalidatedProvider) {
+    if (previous === null) return null
+    var excluded = Guards.copyObject(previous)
+    if (invalidatedProvider) excluded[invalidatedProvider] = true
+    items.forEach(function(item) {
+        if (item.error.length === 0 || Normalizer.accountKey(item).length > 0)
+            excluded[item.provider] = true
+    })
+    // On overflow, skip this restore so no earlier exclusion is forgotten.
+    return Object.keys(excluded).length <= Normalizer.maximumProviderSnapshots ? excluded : null
 }
 
-function currentSnapshot(item, nowMs, previous) {
+function currentSnapshot(item, nowMs) {
     var next = Guards.copyObject(item)
     if (item.error.length !== 0) {
-        next.skipQuotaRestore = supersedesCache(previous, nowMs)
         next.lastGoodAtMs = 0
         next.usageStale = false
         return next
@@ -130,7 +137,7 @@ function reconcile(previous, incoming, nowMs) {
             next.error = item.error
             next.usageStale = true
         } else {
-            next = currentSnapshot(item, nowMs, old)
+            next = currentSnapshot(item, nowMs)
         }
         return next.usageStale ? staleSnapshot(next) : next
     })
@@ -154,7 +161,7 @@ function restore(cached, live, nowMs, accounts) {
     }
     var reconciled = reconcile(cached, live, nowMs).map(function(item, index) {
         var current = live[index]
-        return supersedesCache(current, nowMs) ? current : item
+        return recent(current.lastGoodAtMs, nowMs) ? current : item
     })
     var seen = ({})
     reconciled.forEach(function(item) {
@@ -308,9 +315,8 @@ function restoredExtras(value) {
     return result
 }
 
-// Rebuild only quota fields; persisted prose and arbitrary view models are untrusted.
-function decode(raw, context, nowMs) {
-    if (!withinByteLimit(raw) || !validContext(context)) {
+function savedEntries(raw, context) {
+    if (!withinByteLimit(raw)) {
         return []
     }
     var cache
@@ -319,14 +325,20 @@ function decode(raw, context, nowMs) {
     } catch (error) {
         return []
     }
-    if (!Normalizer.isCliRecord(cache) || cache.version !== 1 || cache.context !== context
-            || !Array.isArray(cache.snapshots) || cache.snapshots.length > maximumEntries) {
-        return []
-    }
+    if (!Normalizer.isCliRecord(cache)) return []
+    if (cache.version !== 1 || cache.context !== context) return []
+    if (!Array.isArray(cache.snapshots) || cache.snapshots.length > maximumEntries) return []
+    return cache.snapshots
+}
+
+// Rebuild only quota fields. Persisted prose and arbitrary view models are untrusted.
+function decode(raw, context, nowMs, excluded) {
+    if (excluded === null || !validContext(context)) return []
+    var entries = savedEntries(raw, context)
     var result = []
-    var seen = ({})
-    for (var i = 0; i < cache.snapshots.length; i++) {
-        var item = cache.snapshots[i]
+    var seen = Guards.copyObject(excluded)
+    for (var i = 0; i < entries.length; i++) {
+        var item = entries[i]
         if (!cacheEntryValid(item, nowMs) || Guards.hasOwnKey(seen, item.provider)) continue
         var usage = restoredUsage(item)
         if (usage) {

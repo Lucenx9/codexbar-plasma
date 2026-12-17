@@ -248,6 +248,20 @@ TestCase {
         compare(previous.visualFocus, data.keyboard);
     }
 
+    function test_pointerPagingClearsEarlierKeyboardFocus() {
+        var host = createStrip();
+        var next = findChild(host, "nextTabsButton");
+        var viewport = findChild(host, "providerTabsFlickable");
+        next.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Space);
+        verify(next.visualFocus);
+        mouseClick(next);
+        verify(next.activeFocus && !next.visualFocus);
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -2400);
+        verify(!next.enabled);
+        verify(!findChild(host, "previousTabsButton").visualFocus);
+    }
+
     function test_autoSelectionKeepsKeyboardFocusedTabVisible() {
         var host = createStrip();
         var focusedTab = focusFor(host, 7);
@@ -335,6 +349,38 @@ TestCase {
         verify(left + tab.width <= viewport.width + 0.001, "tab ends after viewport");
     }
 
+    function test_selectionAtEitherEdgeTransfersKeyboardFocus_data() {
+        return [{tag: "ltr", mirrored: false}, {tag: "rtl", mirrored: true}];
+    }
+
+    function test_selectionAtEitherEdgeTransfersKeyboardFocus(data) {
+        var host = createStrip();
+        host.mirrored = data.mirrored;
+        waitForPolish(findChild(host, "tab0").parent);
+        wait(0);
+        var previous = findChild(host, "previousTabsButton");
+        var next = findChild(host, "nextTabsButton");
+        next.forceActiveFocus(Qt.TabFocusReason);
+        verify(next.visualFocus);
+        host.selectedIndex = 7;
+        verify(!next.enabled);
+        verify(previous.visualFocus);
+        host.selectedIndex = 0;
+        verify(!previous.enabled);
+        verify(next.visualFocus);
+    }
+
+    function test_flickToEdgeTransfersKeyboardFocus() {
+        var host = createStrip();
+        var viewport = findChild(host, "providerTabsFlickable");
+        var next = findChild(host, "nextTabsButton");
+        host.scrollTo(viewport.contentWidth - viewport.width - 30, true);
+        next.forceActiveFocus(Qt.TabFocusReason);
+        viewport.flick(-1300, 0);
+        tryCompare(next, "enabled", false);
+        verify(findChild(host, "previousTabsButton").visualFocus);
+    }
+
     function test_wheelAtEitherEdgeTransfersKeyboardFocus_data() {
         return [{tag: "ltr", mirrored: false}, {tag: "rtl", mirrored: true}];
     }
@@ -380,6 +426,19 @@ TestCase {
         compare(host.selectedIndex, 0);
         keyClick(Qt.Key_Return);
         verifyRevealed(host, 0);
+    }
+
+    function test_sameTabFocusFollowsInputMethod() {
+        var host = createStrip();
+        var tab = findChild(host, "tab0");
+        var control = focusFor(host, 0);
+        control.forceActiveFocus(Qt.MouseFocusReason);
+        keyClick(Qt.Key_Return);
+        verify(control.visualFocus);
+        mouseClick(tab);
+        verify(control.activeFocus && !control.visualFocus);
+        keyClick(Qt.Key_Home);
+        verify(control.visualFocus);
     }
 
     function test_clickPartiallyVisibleTab_data() {
@@ -479,12 +538,14 @@ TestCase {
 
     function test_aFittingIconStripHidesControlsAndRejectsForeignFocus() {
         var host = createStrip();
+        findChild(host, "nextTabsButton").forceActiveFocus(Qt.TabFocusReason);
         host.width = 600;
         host.showLabels = false;
         wait(0);
         tryCompare(host, "tabsOverflow", false);
         verify(!findChild(host, "previousTabsButton").visible);
         verify(!findChild(host, "nextTabsButton").visible);
+        verify(focusFor(host, 0).visualFocus);
         verify(!host.navigateFromTab(testCase, Qt.Key_Right));
         host.ensureVisible(testCase);
         compare(findChild(host, "providerTabsFlickable").contentX, 0);
