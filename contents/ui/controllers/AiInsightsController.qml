@@ -1,6 +1,5 @@
 import QtQuick
 import QtCore as Core
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../AiInsights.js" as AiInsights
 import "../AiInsightsSnapshot.js" as AiInsightsSnapshot
 import "../AiInsightsProtocol.js" as AiInsightsProtocol
@@ -296,11 +295,8 @@ Item {
         Core.Settings {}
     }
 
-    Plasma5Support.DataSource {
+    ExecutableSource {
         id: processSource
-
-        engine: "executable"
-        interval: 0
         onNewData: function(sourceName, data) {
             lifecycle.accept(sourceName, data)
         }

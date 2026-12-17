@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../ManagedCli.js" as ManagedCli
 import "../CommandLedger.js" as CommandLedger
 import "../Guards.js" as Guards
@@ -94,10 +93,8 @@ Item {
     }
     Component.onCompleted: Qt.callLater(checkIfDue)
     Component.onDestruction: retire()
-    Plasma5Support.DataSource {
+    ExecutableSource {
         id: processSource
-        engine: "executable"
-        interval: 0
         onNewData: function(sourceName, data) { controller.accept(sourceName, data) }
     }
     Timer {

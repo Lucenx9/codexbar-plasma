@@ -47,8 +47,18 @@ Plasma's executable engine shares source names between DataSources. Every
 one-shot QML owner supplies a local numeric serial and a fresh timestamp/random
 nonce to `CommandLedger.withRunNonce`. That module quotes the nonce as a
 separate environment assignment; it does not generate identities. Serials alone
-collide between instances and recreated settings pages. The continuous config
-watcher deliberately shares its polling source instead.
+collide between instances and recreated settings pages. The config watcher
+shares its checksum command and minute polling schedule across instances.
+
+`controllers/ExecutableSource.qml` creates a DataSource per active command.
+[Plasma 6.8.4](https://github.com/KDE/plasma5support/blob/v6.8.4/src/declarativeimports/datasource.cpp#L170-L180)
+clears removed sources in every listener's property maps, including idle
+listeners. [Qt retains the keys](https://doc.qt.io/qt-6/qqmlpropertymap.html#details).
+Disconnect and destroy each request when its owner retires it so these maps
+cannot grow across refreshes. For continuous checksum polling, replace the
+listener every 64 source removals, connecting its successor first to preserve
+the shared poll. The credential cancellation singleton already
+creates a short-lived DataSource with its own deadline.
 
 Treat stdout/stderr, descriptors, cached payloads, labels, URLs and status text
 as untrusted. Validate types, shape, bounds, command allowlists and URL schemes;

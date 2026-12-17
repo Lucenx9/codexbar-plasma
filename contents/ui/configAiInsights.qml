@@ -3,8 +3,8 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
+import "controllers" as Controllers
 import "components" as Components
 import "AiInsights.js" as AiInsights
 import "AiInsightsProtocol.js" as AiInsightsProtocol
@@ -249,11 +249,8 @@ KCM.SimpleKCM {
         id: messages
     }
 
-    Plasma5Support.DataSource {
+    Controllers.ExecutableSource {
         id: helperSource
-
-        engine: "executable"
-        interval: 0
         onNewData: function(sourceName, data) {
             page.accept(sourceName, data)
         }

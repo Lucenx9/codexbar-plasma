@@ -124,9 +124,32 @@ POLL_TESTS = '''
         var subject = create({command: "POLL_COMMAND"});
         subject.active = true;
         tryCompare(subject, "stamp", "1 1 /synthetic/poll", 5000);
-        wait(2500);
-        compare(subject.stamp, "1 1 /synthetic/poll");
-        subject.active = false;
+        wait(350);
+        var second = create({command: "POLL_COMMAND"});
+        second.active = true;
+        tryCompare(second, "stamp", subject.stamp);
+        var original = findChild(subject, "DataSource");
+        verify(original !== null);
+
+        // Unrelated removals must not restart the shared checksum process
+        // or accumulate for the lifetime of either widget.
+        var other = create();
+        for (var i = 1; i <= 70; i++) {
+            var stamp = i + " 1 /synthetic/other";
+            other.command = "printf '" + stamp + "'";
+            other.active = true;
+            tryCompare(other, "stamp", stamp);
+            other.active = false;
+        }
+        tryVerify(() => findChild(subject, "DataSource") !== original);
+        for (var watcher of [subject, second]) {
+            var current = findChild(watcher, "DataSource");
+            verify(current !== null);
+            verify(Object.keys(current.data).filter(k => k.startsWith("printf ")).length < 64);
+            compare(watcher.stamp, "1 1 /synthetic/poll");
+            watcher.active = false;
+            tryVerify(() => !findChild(watcher, "DataSource"));
+        }
     }
 '''
 
@@ -153,11 +176,10 @@ class ProviderConfigWatcherTests(unittest.TestCase):
         # Substitute only the process transport. The controller's handlers,
         # lifecycle state, command registration and observation logic are real.
         source = CONTROLLER.read_text()
-        source = source.replace('import org.kde.plasma.plasma5support as Plasma5Support\n', '')
         source = source.replace('"../ProviderConfigWatch.js"', json.dumps(MODULE.as_uri()))
         source = source.replace('id: controller', 'id: controller\n    property alias testSource: watchSource', 1)
-        source = source.replace('Plasma5Support.DataSource {', 'QtObject {')
-        source = source.replace('engine: "executable"', '''property var connected: []
+        source = source.replace('ExecutableSource {', '''QtObject {
+        property var connected: []
         property string cachedReply: "123 42 /synthetic/config.json"
         signal newData(string sourceName, var data)
         function connectSource(sourceName) {
@@ -213,7 +235,7 @@ class ProviderConfigWatcherTests(unittest.TestCase):
                          POLL_TESTS.replace("POLL_COMMAND", str(command)),
                          {"POLL_LOG": str(log)})
             calls = log.read_text().splitlines()
-            self.assertLessEqual(len(calls), 2, calls)
+            self.assertEqual(calls, ["run"])
 
 
 if __name__ == "__main__":

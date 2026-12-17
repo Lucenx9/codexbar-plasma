@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../CommandLedger.js" as CommandLedger
 import "../Guards.js" as Guards
 
@@ -83,10 +82,8 @@ Item {
         }
     }
 
-    Plasma5Support.DataSource {
+    ExecutableSource {
         id: commandSource
-        engine: "executable"
-        interval: 0
         onNewData: function (sourceName, data) {
             lifecycle.accept(sourceName, data);
         }

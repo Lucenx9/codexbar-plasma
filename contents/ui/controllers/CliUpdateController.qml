@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../CliUpdate.js" as CliUpdate
 import "../CommandLedger.js" as CommandLedger
 import "../UpdateLogic.js" as UpdateLogic
@@ -122,10 +121,8 @@ Item {
             if (result.status === "available") updateAvailable(result.latest, result.releaseUrl, result.managedSelected)
         }
     }
-    Plasma5Support.DataSource {
+    ExecutableSource {
         id: processSource
-        engine: "executable"
-        interval: 0
         onNewData: function(sourceName, data) { controller.accept(sourceName, data) }
     }
     Timer {
