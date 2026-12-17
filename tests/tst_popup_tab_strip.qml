@@ -141,6 +141,34 @@ TestCase {
         compare(host.selectedIndex, 0);
     }
 
+    function test_globalTabLabelContrast_data() {
+        return [
+            { tag: "light", background: "#eff0f1", text: "#232629" },
+            { tag: "dark", background: "#232629", text: "#eff0f1" },
+            { tag: "muted", background: "#eff0f1", text: "#555555" },
+            { tag: "translucent", background: "#eff0f1", text: "#e9616161" }
+        ];
+    }
+
+    function test_globalTabLabelContrast(data) {
+        var host = createStrip();
+        host.Kirigami.Theme.inherit = false;
+        host.Kirigami.Theme.backgroundColor = data.background;
+        host.Kirigami.Theme.textColor = data.text;
+        host.Kirigami.Theme.focusColor = "#3daee9";
+        var tab = findChild(host, "tab1");
+        function verifyLabelContrast() {
+            var surface = Qt.tint(host.surfaceColor, tab.color);
+            var ratio = ThemeContrast.contrastRatio(Qt.tint(surface, tab.foreground), surface);
+            verify(ratio >= 4.5, "Global tab label contrast: " + ratio);
+        }
+        verifyLabelContrast();
+        focusFor(host, 1).forceActiveFocus(Qt.TabFocusReason);
+        verifyLabelContrast();
+        keyClick(Qt.Key_Return);
+        verifyLabelContrast();
+    }
+
     function test_keyboardRingContrastsWithTheStripAndTheSelectedTab() {
         var host = createStrip();
         host.Kirigami.Theme.inherit = false;

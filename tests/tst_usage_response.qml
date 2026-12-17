@@ -100,7 +100,8 @@ TestCase {
     }
 
     function test_malformedUsageCannotMaskHealthyDuplicate() {
-        for (var usage of ["invalid", [], false, 0]) {
+        for (var usage of ["invalid", [], false, 0, {primary: []}, {secondary: false}, {tertiary: "invalid"},
+                {extraRateWindows: {}}, {extraRateWindows: [{window: []}]}]) {
             var invalid = {provider: "codex", account: "Synthetic account", usage: usage};
             for (var scope of ["", "codex"]) {
                 var failed = UsageResponse.records([invalid], scope, 1);
@@ -112,6 +113,22 @@ TestCase {
                     compare(result.items[0].rows[0].usedPercent, 0);
                 }
             }
+        }
+    }
+
+    function test_malformedWindowDoesNotInvalidateUsableOrEmptyUsage() {
+        for (var usage of [{primary: [], secondary: {usedPercent: 0}},
+                {primary: {usedPercent: 0}, extraRateWindows: false},
+                {primary: false, extraRateWindows: [null, {window: {usedPercent: 0}}]}]) {
+            var item = UsageResponse.records([{usage: usage}], "codex", 1).items[0];
+            verify(!item.commandFailed);
+            compare(item.rows.length, 1);
+            compare(item.rows[0].usedPercent, 0);
+        }
+        for (var empty of [{}, {primary: null, extraRateWindows: []}]) {
+            var cleared = UsageResponse.records([{usage: empty}], "codex", 1).items[0];
+            verify(!cleared.commandFailed);
+            compare(cleared.rows, []);
         }
     }
 
