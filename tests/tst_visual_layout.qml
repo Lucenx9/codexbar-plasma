@@ -2966,6 +2966,17 @@ TestCase {
                     "Quota metadata must stay within the meter width");
             }
         }
+        // Each label needs a whole number of pixels, even at the wrap boundary.
+        var fittingWidth = Math.ceil(pace.implicitWidth) + Math.ceil(reset.implicitWidth)
+            + Kirigami.Units.smallSpacing;
+        row.width = fittingWidth - 1;
+        verify(waitForPolish(row.Window.window));
+        verify(reset.mapToItem(row, 0, 0).y >= pace.mapToItem(row, 0, pace.height).y);
+        row.width = fittingWidth;
+        verify(waitForPolish(row.Window.window));
+        fuzzyCompare(pace.mapToItem(row, 0, 0).y, reset.mapToItem(row, 0, 0).y, 1);
+        verify(!reset.truncated);
+
         // An unbroken CLI fallback still wraps inside the popup.
         model = Object.assign({}, model, {pace: "VeryLongForecast".repeat(12)});
         row.rowData = model;

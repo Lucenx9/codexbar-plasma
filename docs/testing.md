@@ -97,7 +97,7 @@ fixture destruction, retaining warning failures during teardown. A coordinate
 sample before rendering cannot prove stable layout.
 
 `qml_runtime_support.py` permits one exact initialization diagnostic on Qt
-6.11.1 and 6.12.0 in the cost-context and source-isolation tests:
+6.10.2, 6.11.1 and 6.12.0 in the cost-context and source-isolation tests:
 `QObject::connect(QJSEngine, QtObject): invalid nullptr parameter`.
 An empty dynamic WorkerScript reproduces it because
 [`QtObject` connects `uiLanguageChanged`](https://github.com/qt/qtdeclarative/blob/v6.12.0/src/qml/qml/qqmlbuiltinfunctions.cpp#L268-L274)

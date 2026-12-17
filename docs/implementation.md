@@ -99,8 +99,10 @@ A successful aggregate `[]` is a confirmed empty roster: it clears quotas and
 successful-refresh freshness. Scoped empty replies and nonempty replies without
 usable records are failures. An aggregate `cli` error supplies the diagnostic
 when no provider records survive. Scoped replies can omit their ID if they
-contain recognizable provider data. Malformed non-null `usage` values fail
-that record, while an empty usage object can clear a previous quota.
+contain recognizable provider data. A record fails if a non-null `usage` value
+is malformed or if all supplied quota windows are structurally invalid. A valid
+window survives malformed siblings. An empty usage object, null lanes and an
+empty extra-window list can still clear a previous quota.
 
 The aggregate empty roster behavior was verified with official
 Linux CLI 0.84.0 in an isolated bubblewrap home after `config disable`, using

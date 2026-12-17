@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../ThemeContrast.js" as ThemeContrast
 
 Rectangle {
     id: tab
@@ -19,9 +20,11 @@ Rectangle {
     readonly property bool keyboardFocusVisible: tabFocus.visualFocus
     readonly property bool pressedInViewport: tabMouse.containsPress && (!tabStrip
         || tabStrip.containsPointer(tabMouse, tabMouse.mouseX, tabMouse.mouseY))
-    readonly property color foreground: selected
-        ? Kirigami.Theme.textColor
-        : applet.withAlpha(Kirigami.Theme.textColor, 0.72)
+    readonly property color surfaceColor: Qt.tint(tabStrip ? tabStrip.surfaceColor : Kirigami.Theme.backgroundColor, color)
+    readonly property color mutedForeground: applet.withAlpha(Kirigami.Theme.textColor, 0.72)
+    readonly property color foreground: ThemeContrast.readableAccentColor(
+        Qt.tint(surfaceColor, selected ? Kirigami.Theme.textColor : mutedForeground),
+        surfaceColor, ThemeContrast.opaqueColor(Kirigami.Theme.textColor), 4.5)
     readonly property bool textTruncated: tabLabel.truncated
     readonly property real labelWidth: Math.ceil(tabLabelSizing.implicitWidth)
     // Split the width reserved around the label evenly, so the icon and label
@@ -185,9 +188,8 @@ Rectangle {
         Kirigami.Icon {
             source: tab.iconName
             isMask: true
-            color: tab.selected ? tab.applet.readableAccentColor(Kirigami.Theme.highlightColor,
-                Qt.tint(tab.tabStrip ? tab.tabStrip.surfaceColor : Kirigami.Theme.backgroundColor, tab.color))
-                : tab.foreground
+            color: tab.selected ? tab.applet.readableAccentColor(Kirigami.Theme.highlightColor, tab.surfaceColor)
+                : tab.mutedForeground
             Layout.preferredWidth: Kirigami.Units.iconSizes.small
             Layout.preferredHeight: Kirigami.Units.iconSizes.small
         }

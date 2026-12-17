@@ -293,20 +293,14 @@ ColumnLayout {
         }
     }
 
-    TextMetrics {
-        id: usageMetadataMetrics
-
-        font: usagePaceLabel.font
-        text: usagePaceLabel.text + usageResetLabel.text
-    }
-
     GridLayout {
         id: usageMetadataLayout
 
-        // Measure the unwrapped text, so changing columns never feeds the
-        // resulting label geometry back into the layout decision.
+        // The layout rounds each label separately. Measuring one combined
+        // string can leave the reset a pixel short and trigger elision.
         readonly property bool stacked: usagePaceLabel.visible && usageResetLabel.visible
-            && usageMetadataMetrics.advanceWidth + columnSpacing > width
+            && Math.ceil(usagePaceLabel.implicitWidth) + Math.ceil(usageResetLabel.implicitWidth)
+                + columnSpacing > width
 
         visible: usageRow.hasPaceOrSummary || (!usageRow.resetInline && usageRow.resetText.length > 0)
         Layout.fillWidth: true

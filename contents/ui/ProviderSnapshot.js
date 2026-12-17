@@ -117,10 +117,21 @@ function resetCreditSnapshot(providerID, item, usage) {
         ? {availableCount: count} : null;
 }
 
-// A malformed envelope must lose to a healthy duplicate and retain previous
-// quotas on failure. An explicit empty usage object can still clear a quota.
-function recordFailed(item) {
-    return item.error != null || (item.usage != null && !Normalizer.isCliRecord(item.usage));
+var quotaLanes = ["primary", "secondary", "tertiary"];
+
+function hasQuotaWindows(usage) {
+    var extras = usage.extraRateWindows;
+    if (extras != null && !Array.isArray(extras)) return true;
+    if (extras && extras.length > 0) return true;
+    return quotaLanes.some(function(lane) { return usage[lane] != null; });
+}
+
+// A reply that offered windows but produced no rows must not clear the last
+// quota or mask a healthy duplicate. One usable row still wins over bad siblings.
+function recordFailed(item, rows) {
+    if (item.error != null) return true;
+    if (item.usage == null || rows.length > 0) return false;
+    return !Normalizer.isCliRecord(item.usage) || hasQuotaWindows(item.usage);
 }
 
 // Shared by usage refreshes and account discovery. Only bounded semantic data
@@ -135,9 +146,8 @@ function normalize(item, receivedAtMs) {
     var pace = Normalizer.isCliRecord(item.pace) ? item.pace : {};
     var laneLabels = Normalizer.isCliRecord(item.rateWindowLabels) ? item.rateWindowLabels : {};
     var rows = [];
-    var lanes = ["primary", "secondary", "tertiary"];
-    for (var i = 0; i < lanes.length; i++) {
-        var lane = lanes[i];
+    for (var i = 0; i < quotaLanes.length; i++) {
+        var lane = quotaLanes[i];
         var row = windowSnapshot(usage[lane], pace[lane], true, lane, null, receivedAtMs, confidence);
         if (row) {
             row.cliLabel = cliLaneLabel(laneLabels, lane);
@@ -162,7 +172,7 @@ function normalize(item, receivedAtMs) {
     var organization = Normalizer.firstValidAccountIdentity([identity.accountOrganization, usage.accountOrganization]);
     var loginMethod = Normalizer.firstValidAccountIdentity([identity.loginMethod, usage.loginMethod]);
     var error = Normalizer.isCliRecord(item.error) ? item.error : null;
-    var commandFailed = recordFailed(item);
+    var commandFailed = recordFailed(item, rows);
     var errorMessage = error ? message(Normalizer.safeScalarText(error.message)) : "";
     var status = Normalizer.isCliRecord(item.status) ? item.status : null;
     var credits = Normalizer.isCliRecord(item.credits) ? item.credits : null;

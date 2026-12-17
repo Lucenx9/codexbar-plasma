@@ -12,15 +12,18 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Move the quota reset time below the forecast when the two labels would
+  otherwise cut off the last digits at large font sizes.
 - Keep the last known quotas when the CLI rejects a refresh or returns
-  malformed usage. A credit balance's timestamp can no longer make a new
-  quota expire early.
+  malformed usage. Invalid quota windows no longer hide a valid reading
+  from the same refresh. A credit balance's timestamp can no longer make
+  a new quota expire early.
 - Keep the automatically selected tab in view when labels or popup width
   change after a click. Clicking the visible edge of the active tab brings
   it back into view.
 - Keep all popup tabs in view when reducing the space around their labels
-  is enough. Improve the contrast of quota bars and keyboard focus outlines
-  on light themes.
+  is enough. Improve the contrast of global tab labels on muted themes
+  and of quota bars and keyboard focus outlines on light themes.
 - In **Usage & Spend**, keep wrapped captions close to their totals and
   separate chart labels at large font sizes. Scroll newly opened provider
   models and the **Daily activity** calendar into view.
