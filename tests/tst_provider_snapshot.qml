@@ -163,6 +163,20 @@ TestCase {
         compare(result.rows[0].paceParts[1].kind, "runsOut");
         verify(!result.commandFailed);
     }
+    function test_creditTimestampCannotAgeAQuota() {
+        var received = Date.UTC(2026, 8, 10, 12);
+        var credits = {remaining: 0, updatedAt: "2026-09-07T10:00:00Z"};
+        var item = ProviderSnapshot.normalize({provider: "codex", credits: credits,
+            usage: {primary: {usedPercent: 0}}}, received);
+        var current = UsageCache.reconcile([], [item], received + 60000)[0];
+        compare(current.lastGoodAtMs, received);
+        verify(!current.usageStale);
+        compare(current.credits, 0);
+        compare(current.rows[0].usedPercent, 0);
+        var balance = ProviderSnapshot.normalize({provider: "codex", credits: credits}, received);
+        compare(balance.updatedAt, credits.updatedAt);
+    }
+
     function test_metadataDoesNotExposeUnknownFields() {
         var result = ProviderSnapshot.normalize({
             provider: "codex",

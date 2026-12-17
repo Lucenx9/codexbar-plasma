@@ -109,6 +109,8 @@ back inside before release restores its pressed feedback.
   and brings it back into view even if it was already selected.
   Arrow direction follows visual order in right-to-left layouts. Automatic
   provider selection keeps the keyboard-focused tab visible during refresh.
+  After a mouse click, the strip follows the selected tab as the popup resizes.
+  Click the visible edge of a partially hidden tab to bring it back into view.
 - The strip tightens the spacing around labels before showing scroll buttons.
   Use the buttons or roll the mouse wheel over the strip to reveal overflowing
   tabs. At either end, keyboard focus moves from the scroll button
@@ -294,6 +296,8 @@ that module, refreshes follow the configured interval.
 
 A failed refresh keeps valid quotas for up to 24 hours. The popup and tooltip
 say **Last known usage** with the measurement's age, and panel meters dim.
+If the quota has no timestamp, its age starts when the widget received it.
+The credit balance has its own timestamp.
 Healthy providers update independently. A failure naming a different account
 cannot reuse the old account's quotas. A successful response without a quota
 removes its previous value; measured zero stays zero.

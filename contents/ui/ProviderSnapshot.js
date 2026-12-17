@@ -117,6 +117,12 @@ function resetCreditSnapshot(providerID, item, usage) {
         ? {availableCount: count} : null;
 }
 
+// A malformed envelope must lose to a healthy duplicate and retain previous
+// quotas on failure. An explicit empty usage object can still clear a quota.
+function recordFailed(item) {
+    return item.error != null || (item.usage != null && !Normalizer.isCliRecord(item.usage));
+}
+
 // Shared by usage refreshes and account discovery. Only bounded semantic data
 // survives; QML adds localized labels, provider links, and the current costs.
 function normalize(item, receivedAtMs) {
@@ -156,10 +162,7 @@ function normalize(item, receivedAtMs) {
     var organization = Normalizer.firstValidAccountIdentity([identity.accountOrganization, usage.accountOrganization]);
     var loginMethod = Normalizer.firstValidAccountIdentity([identity.loginMethod, usage.loginMethod]);
     var error = Normalizer.isCliRecord(item.error) ? item.error : null;
-    // Only absence/null means success. A malformed error envelope must still
-    // retain prior quotas and lose to a healthy duplicate; QML supplies its
-    // generic failure text when the official nested message is unavailable.
-    var commandFailed = item.error !== undefined && item.error !== null;
+    var commandFailed = recordFailed(item);
     var errorMessage = error ? message(Normalizer.safeScalarText(error.message)) : "";
     var status = Normalizer.isCliRecord(item.status) ? item.status : null;
     var credits = Normalizer.isCliRecord(item.credits) ? item.credits : null;
@@ -208,6 +211,6 @@ function normalize(item, receivedAtMs) {
         statusIncidentKey: Normalizer.boundedDisplayText(Normalizer.statusIncidentKey(status), 128),
         commandFailed: commandFailed, error: errorMessage, placeholder: placeholder,
         usageReceivedAtMs: receivedAtMs,
-        updatedAt: Normalizer.boundedDisplayText(usage.updatedAt || (credits ? credits.updatedAt : ""), 128)
+        updatedAt: Normalizer.boundedDisplayText(usage.updatedAt || (credits && rows.length === 0 ? credits.updatedAt : ""), 128)
     };
 }

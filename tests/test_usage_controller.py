@@ -226,6 +226,7 @@ TestCase {
     }
     function test_failedValidJsonCannotPublishOrCache_data() {
         return [{tag: "aggregate", script: "failed-valid", options: {sourceMode: "cli"}},
+            {tag: "rejected-arguments", script: "rejected-arguments", options: {sourceMode: "cli"}},
             {tag: "roster", script: "failed-roster", options: {}},
             {tag: "timeout", script: "failed-timeout", options: {sourceMode: "cli"}}];
     }
@@ -620,6 +621,10 @@ if name == "flags":
     assert args[args.index("--source") + 1] == "source'; literal"
     assert account == "Work  Team'; literal" and "--status" in args
 if run == 1:
+    if name == "rejected-arguments":
+        print(json.dumps([{"provider": "cli", "source": "cli",
+                           "error": {"kind": "args", "code": 1, "message": "Invalid source"}}]))
+        sys.exit(1)
     if name == "malformed": print("{"); sys.exit(0)
     if name == "empty": raise SystemExit("Synthetic usage failure")
     if name == "no-records": print("null"); sys.exit(0)
@@ -656,7 +661,7 @@ class UsageControllerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="codexbar usage 'test-") as temporary:
             directory = Path(temporary)
             for name in ("fail-second", "network-fail-second", "partial-network-failure", "foreign-provider", "mixed-providers", "missing-provider", "failed-valid", "failed-timeout", "failed-roster", "ancient", "normal", "slow-roster", "flags", "mapped", "slow-first", "slow-second", "queue", "malformed", "empty",
-                         "aggregate-selectors", "empty-aggregate", "initial-empty-aggregate",
+                         "aggregate-selectors", "empty-aggregate", "initial-empty-aggregate", "rejected-arguments",
                          "no-records", "too-large", "empty-roster", "broken-roster", "partial-launch-error", "timeout-aggregate",
                          "timeout-roster", "timeout-scoped"):
                 script = directory / name

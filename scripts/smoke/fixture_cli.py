@@ -4,8 +4,8 @@
 import copy
 import json
 import os
+import select
 import sys
-import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -583,10 +583,15 @@ def has_remote_failure(scenario):
     return scenario == "identified-ssh-failure" or scenario.startswith("identified-schema2")
 
 
-def blocks_response(scenario):
-    if scenario == "loading":
-        return True
-    return scenario == "usage-cache-restart" and os.environ.get("CODEXBAR_SMOKE_RESTART") == "1"
+def wait_for_preview_close(scenario):
+    restart = scenario == "usage-cache-restart" and os.environ.get("CODEXBAR_SMOKE_RESTART") == "1"
+    if scenario != "loading" and not restart:
+        return False
+    # A command timeout can put us outside the preview's process group.
+    # Wait past the capture deadline unless Plasma closes its read end.
+    reader = select.poll()
+    reader.register(sys.stdout, select.POLLERR | select.POLLHUP)
+    return bool(reader.poll((MAX_SCENARIO_TIMEOUT_SECONDS + 1) * 1000))
 
 
 def main():
@@ -600,10 +605,8 @@ def main():
         if error:
             print(error, file=sys.stderr)
             return
-    if blocks_response(scenario):
-        # Keep responses blocked for every allowed preview duration; the runner
-        # kills the process group after capturing the loading/restored state.
-        time.sleep(MAX_SCENARIO_TIMEOUT_SECONDS + 1)
+    if wait_for_preview_close(scenario):
+        return
     print(result if isinstance(result, str) else json.dumps(result))
     if has_remote_failure(scenario) and "--identified-only" in sys.argv:
         sys.exit(1)

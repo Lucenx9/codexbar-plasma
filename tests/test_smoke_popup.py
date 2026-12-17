@@ -18,16 +18,26 @@ from smoke.fixture_cli import response, usage
 
 
 class SmokePopupTests(unittest.TestCase):
+    def test_blocked_fixture_exits_when_the_preview_closes_its_pipe(self):
+        command = [sys.executable, fixture_cli.__file__, "usage", "--provider", "codex",
+                   "--format", "json", "--json-only"]
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "wb") as output:
+            subprocess.run(command, stdout=output, start_new_session=True, timeout=3, check=True,
+                           env={"CODEXBAR_SMOKE_SCENARIO": "loading"})
+
     def test_restart_fixture_cannot_respond_before_the_longest_preview_deadline(self):
         for scenario in ("loading", "usage-cache-restart"):
             with self.subTest(scenario=scenario), patch.dict(os.environ, {
                 "CODEXBAR_SMOKE_SCENARIO": scenario, "CODEXBAR_SMOKE_RESTART": "1"
             }), patch.object(sys, "argv", ["codexbar", "usage", "--provider", "codex",
                                           "--format", "json", "--json-only"]), \
-                    patch.object(fixture_cli.time, "sleep") as sleep, patch("builtins.print") as output:
+                    patch.object(fixture_cli.select, "poll") as poll, patch("builtins.print") as output:
+                wait = poll.return_value.poll
+                wait.return_value = []
                 fixture_cli.main()
-                self.assertIsNotNone(sleep.call_args)
-                self.assertGreater(sleep.call_args.args[0], smoke.MAX_SCENARIO_TIMEOUT_SECONDS)
+                self.assertGreater(wait.call_args.args[0], smoke.MAX_SCENARIO_TIMEOUT_SECONDS * 1000)
                 output.assert_called_once()
 
     def test_opengl_preview_does_not_inherit_the_host_renderer(self):

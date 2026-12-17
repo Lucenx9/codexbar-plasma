@@ -39,7 +39,9 @@ Item {
         while (node && node.parent !== providerTabs) {
             node = node.parent;
         }
-        return node || selectedTab;
+        // Only keyboard navigation takes precedence over automatic selection.
+        // A previous click can leave active focus on a different tab.
+        return node && node.keyboardFocusVisible ? node : selectedTab;
     }
     // Let the tabs give up padding before reserving space for scroll buttons.
     // Measure against the full strip so the buttons cannot trigger overflow.
@@ -162,9 +164,7 @@ Item {
             return;
         }
         selectedTab = item;
-        // An automatic selection can change while the user is browsing tabs.
-        var target = navigationTab;
-        ensureVisible(target && target.keyboardFocusVisible ? target : item);
+        ensureVisible(navigationTab);
     }
 
     function revealFocusedOrSelectedTab() {

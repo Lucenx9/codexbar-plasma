@@ -5,6 +5,23 @@
 .import "CliResponse.mjs" as CliResponse
 .import "AccountResponse.js" as AccountResponse
 
+// Legacy scoped replies can omit the ID. Only supply it for recognizable
+// records, so an unrelated object cannot clear a quota.
+function hasProviderData(item) {
+    return Guards.hasOwnKey(item, "provider") || item.error != null
+        || Normalizer.validAccountIdentity(item.account)
+        || [item.usage, item.credits, item.resetCredits, item.status, item.openaiDashboard].some(Normalizer.isCliRecord);
+}
+
+function providerRecord(item, key) {
+    if (!Normalizer.isCliRecord(item)) return null;
+    if (!key) return Normalizer.normalizedProviderID(item.provider) ? item : null;
+    if (!Normalizer.providerMatchesScope(item, key) || !hasProviderData(item)) return null;
+    var record = Guards.copyObject(item);
+    record.provider = key;
+    return record;
+}
+
 // Provider-scoped commands may only replace their requested provider. An
 // aggregate response instead needs a valid identity on every accepted record.
 // A broken record cannot discard a healthy sibling or strand a queue slot.
@@ -13,25 +30,24 @@ function records(payload, providerID, receivedAtMs) {
     var items = Array.isArray(payload) ? payload : [payload];
     var limit = key.length > 0 ? Normalizer.maximumAccountSnapshots : Normalizer.maximumProviderSnapshots;
     var snapshots = [];
-    var lastFailure = null;
+    var failure = {outcome: "noProviders", message: ""};
     for (var i = 0; i < Math.min(items.length, limit); i++) {
         try {
-            if (!Normalizer.isCliRecord(items[i])) continue;
-            var record = items[i];
-            if (key.length > 0) {
-                if (!Normalizer.providerMatchesScope(record, key)) continue;
-                record = Guards.copyObject(record);
-                record.provider = key;
-            } else if (Normalizer.normalizedProviderID(record.provider).length === 0) {
-                continue;
-            }
-            snapshots.push(ProviderSnapshot.normalize(record, receivedAtMs));
+            var record = providerRecord(items[i], key);
+            if (!record) continue;
+            var snapshot = ProviderSnapshot.normalize(record, receivedAtMs);
+            // A scoped command has already attributed its error to the requested
+            // provider. An aggregate CLI diagnostic cannot create a provider tab.
+            if (snapshot.provider === "cli" && snapshot.commandFailed)
+                failure = {outcome: "commandFailed", message: snapshot.error};
+            else
+                snapshots.push(snapshot);
         } catch (error) {
-            lastFailure = {outcome: "invalidJson", message: ProviderSnapshot.message(error.message)};
+            if (key) failure = {outcome: "invalidJson", message: ProviderSnapshot.message(error.message)};
         }
     }
     snapshots = Normalizer.dedupeProviderSnapshots(snapshots);
-    if (snapshots.length === 0) return key.length > 0 && lastFailure ? lastFailure : {outcome: "noProviders", message: ""};
+    if (snapshots.length === 0) return failure;
     return {outcome: "success", items: snapshots, message: ""};
 }
 
