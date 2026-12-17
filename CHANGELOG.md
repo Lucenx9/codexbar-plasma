@@ -12,6 +12,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Release completed refresh requests so their history does not keep growing
+  and slowing down Plasma panels during long sessions.
 - Move the quota reset time below the forecast when the two labels would
   otherwise cut off the last digits at large font sizes.
 - Keep the last known quotas when the CLI rejects a refresh or returns

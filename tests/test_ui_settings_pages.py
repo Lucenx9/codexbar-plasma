@@ -221,6 +221,7 @@ class SettingsPagesTest(unittest.TestCase):
         ):
             for forbidden_page_fragment in (
                 "Plasma5Support.DataSource",
+                "ExecutableSource",
                 "connectSource(",
                 "cfg_commandPath",
                 "cfg_providerOrder",

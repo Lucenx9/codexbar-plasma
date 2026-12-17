@@ -4,8 +4,8 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
+import "controllers" as Controllers
 import "components" as Components
 import "CommandLedger.js" as CommandLedger
 import "Guards.js" as Guards
@@ -1475,11 +1475,8 @@ KCM.SimpleKCM {
         id: providerNames
     }
 
-    Plasma5Support.DataSource {
+    Controllers.ExecutableSource {
         id: configSource
-
-        engine: "executable"
-        interval: 0
 
         onNewData: function(sourceName, data) {
             var rawStdoutText = data && data["stdout"] ? data["stdout"] : ""

@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../UpdateLogic.js" as UpdateLogic
 import "../CommandLedger.js" as CommandLedger
 import "../Guards.js" as Guards
@@ -351,10 +350,8 @@ Item {
             onTriggered: lifecycle.handleUpdateCommandTimeout()
         }
 
-        Plasma5Support.DataSource {
+        ExecutableSource {
             id: updateSource
-
-            engine: "executable"
 
             onNewData: function (sourceName, data) {
                 var rawStdoutText = data && data["stdout"] ? data["stdout"] : "";

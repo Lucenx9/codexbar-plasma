@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../ProviderConfigWatch.js" as ProviderConfigWatch
 
 Item {
@@ -65,10 +64,9 @@ Item {
         }
     }
 
-    Plasma5Support.DataSource {
+    ExecutableSource {
         id: watchSource
 
-        engine: "executable"
         interval: controller.pollIntervalMs
         onNewData: function (sourceName, data) {
             lifecycle.accept(sourceName, data);

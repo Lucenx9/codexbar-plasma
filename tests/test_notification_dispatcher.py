@@ -278,13 +278,11 @@ class NotificationDispatcherTests(unittest.TestCase):
         # Keep the production lifecycle and timers; substitute only DataSource
         # so synchronous cached replies and replies after retirement are explicit.
         source = CONTROLLER.read_text()
-        source = source.replace('import org.kde.plasma.plasma5support as Plasma5Support\n', '')
         for module in ("CommandLedger", "Guards", "NotificationCommand"):
             source = source.replace('"../' + module + '.js"',
                                     json.dumps((ROOT / "contents/ui" / (module + ".js")).as_uri()))
         source = source.replace('id: controller', 'id: controller\n    property alias testSource: notificationSource', 1)
-        source = source.replace('Plasma5Support.DataSource {', 'QtObject {')
-        source = source.replace('engine: "executable"', TRANSPORT)
+        source = source.replace('ExecutableSource {', 'QtObject {\n        ' + TRANSPORT)
         with tempfile.TemporaryDirectory(prefix="codexbar-notification-order-") as temporary:
             directory = Path(temporary)
             controller = directory / "Dispatcher.qml"

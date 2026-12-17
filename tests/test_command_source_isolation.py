@@ -31,6 +31,27 @@ TestCase {
         default: return subject.result.version;
         }
     }
+    function test_executableSourceOnlyKeepsActiveCommands() {
+        var factory = Qt.createComponent("CONTROLLERS/ExecutableSource.qml");
+        if (factory.status === Component.Error && /module "org\\.kde\\.[^"]+" is not installed/.test(factory.errorString()))
+            skip("Request isolation needs the optional KDE QML modules");
+        compare(factory.status, Component.Ready, factory.errorString());
+        var transport = createTemporaryObject(factory, testCase);
+        transport.connectSource("");
+        compare(findChild(transport, "DataSource"), null);
+
+        var replies = [];
+        transport.newData.connect(function(name, data) {
+            transport.disconnectSource(name);
+            transport.disconnectSource(name);
+            replies.push(data.stdout);
+        });
+        transport.connectSource("printf first");
+        transport.connectSource("printf first");
+        transport.connectSource("printf second");
+        tryVerify(() => !findChild(transport, "DataSource"));
+        compare(replies.sort(), ["first", "second"]);
+    }
     function test_independentRequests_data() {
         return [
             {tag: "local-versions", controller: "CliUpdateController", options: {localOnly: true}, start: "checkNow"},

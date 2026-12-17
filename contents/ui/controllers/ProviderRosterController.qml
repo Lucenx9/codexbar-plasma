@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../CommandLedger.js" as CommandLedger
 import "../Guards.js" as Guards
 import "../ProviderRoster.js" as ProviderRoster
@@ -149,11 +148,8 @@ Item {
         }
     }
 
-    Plasma5Support.DataSource {
+    ExecutableSource {
         id: providerRosterSource
-
-        engine: "executable"
-        interval: 0
 
         onNewData: function(sourceName, data) {
             var rawStdoutText = data && data["stdout"] ? data["stdout"] : ""

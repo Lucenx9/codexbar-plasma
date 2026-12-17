@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../CommandLedger.js" as CommandLedger
 import "../IdentifiedTokens.js" as IdentifiedTokens
 
@@ -78,10 +77,8 @@ Item {
         }
     }
 
-    Plasma5Support.DataSource {
+    ExecutableSource {
         id: dataSource
-        engine: "executable"
-        interval: 0
         onNewData: function(sourceName, data) {
             lifecycle.acceptReply(sourceName, data ? data["stdout"] : "", data ? data["exit code"] : null);
         }

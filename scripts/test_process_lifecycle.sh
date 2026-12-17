@@ -9,12 +9,6 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # either is correct as long as the rule is still there. Assert against the
 # surface so a file split cannot silently drop a nonce, deadline, or cleanup.
 
-# Kept: the no-poll rule is unobservable in executed tests (0 -> 200 on the
-# usage DataSource keeps every controller test green: polling an
-# already-running executable source is a logged no-op) and this existence
-# check cannot pin a single file anyway (ten surface files carry it), so no
-# mutation can prove it redundant file-by-file. It stays as the only pin
-# that the rule exists somewhere in the surface.
 # Kept: the trust-notice coalescing timer is unobservable in executed tests
 # (0 -> 50 keeps the whole cost suite green: the refresh still fires before
 # any executed read of the notice state), so no mutation can prove this pin
@@ -266,7 +260,7 @@ require_ordered(notification.id_block("notificationSource"),
 require_all(applet.function_body("sendPlasmaNotification"),
             ("updateNotifications.send(title, body, urgency, actionLabel)",),
             "the applet must delegate notification delivery")
-for forbidden in ("Plasma5Support", "CommandLedger", "activeCommandDescriptors", "commandTimeoutTimer"):
+for forbidden in ("Plasma5Support", "ExecutableSource", "CommandLedger", "activeCommandDescriptors", "commandTimeoutTimer"):
     if forbidden in main_text:
         raise AssertionError("main.qml must delegate process ownership: " + forbidden)
 for forbidden in ("root.", "Plasmoid.configuration", "i18n(", "NotificationPlanner", "privacyMode"):
@@ -388,7 +382,15 @@ def controller_function(text, name):
 # deadlines and destruction are executed in test_cli_process.py. Keep only
 # ownership wiring here rather than repeating those implementation assertions.
 process_text = (root / "contents/ui/controllers/CliProcess.qml").read_text()
-require_all(process_text, ('engine: "executable"', "CommandLedger.withRunNonce(",
+transport_path = root / "contents/ui/controllers/ExecutableSource.qml"
+require_all(transport_path.read_text(), ('engine: "executable"', "interval: 0"),
+            "executable requests must not poll")
+for path in (root / "contents/ui").rglob("*.qml"):
+    if path in (transport_path, root / "contents/ui/credential/LoginCancellation.qml"):
+        continue
+    if 'engine: "executable"' in path.read_text():
+        raise AssertionError(f"avoid retaining executable source keys in a long-lived DataSource: {path}")
+require_all(process_text, ("ExecutableSource {", "CommandLedger.withRunNonce(",
                           "Component.onDestruction:", "onNewData:", "Timer {"),
             "the shared process owns transport, identities, deadlines and teardown")
 for forbidden in ("Plasmoid.configuration", "i18n(", "CostResponse", "SessionResponse", "root."):
@@ -546,7 +548,7 @@ require_all(
 if "CostResponse.response(" in cost_text:
     raise AssertionError("cost normalization must run in the worker, not on the GUI thread")
 for text in (cost_text, sessions_text):
-    for forbidden in ("Plasma5Support", "CommandLedger", "connectSource(", "disconnectSource("):
+    for forbidden in ("Plasma5Support", "ExecutableSource", "CommandLedger", "connectSource(", "disconnectSource("):
         if forbidden in text:
             raise AssertionError("Cost and Sessions must delegate transport ownership to CliProcess")
 require_all(applet.function_body("refreshCost"), ("costController.refresh(force)",),

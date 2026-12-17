@@ -47,6 +47,24 @@ TestCase {
     }
     function latest(observed) { return observed.snapshots[observed.snapshots.length - 1]; }
 
+    function test_repeatedRefreshesReleaseExecutableSources() {
+        var first = create("normal", {sourceMode: "cli"});
+        var second = create("normal", {provider: "both"});
+        for (var run = 1; run <= 3; run++) {
+            if (run > 1) {
+                first.subject.refresh(false);
+                second.subject.refresh(false);
+                verify(findChild(first.subject, "DataSource") !== null);
+            }
+            completed(first, run);
+            completed(second, run);
+            compare(latest(first)[0].account, "run " + run);
+            compare(latest(second)[1].account, "run " + (run * 2));
+            // Even an idle executable DataSource retains other widgets' removed keys.
+            for (var o of [first, second])
+                tryVerify(() => findChild(o.subject, "DataSource") === null, 1000);
+        }
+    }
     function test_rosterCacheAndManualBypass() {
         var o = create("normal");
         completed(o, 1);

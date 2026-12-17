@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../CommandLedger.js" as CommandLedger
 import "../Guards.js" as Guards
 import "../NotificationCommand.js" as NotificationCommand
@@ -96,10 +95,8 @@ Item {
         onTriggered: lifecycle.expire(Date.now())
     }
 
-    Plasma5Support.DataSource {
+    ExecutableSource {
         id: notificationSource
-
-        engine: "executable"
         onNewData: function (sourceName, data) {
             var descriptor = CommandLedger.find(lifecycle.commands, sourceName);
             if (!descriptor) {

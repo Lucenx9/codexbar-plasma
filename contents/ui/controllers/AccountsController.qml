@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.plasma.plasma5support as Plasma5Support
 import "../AccountRequests.js" as AccountRequests
 import "../AccountResponse.js" as AccountResponse
 import "../CommandLedger.js" as CommandLedger
@@ -177,10 +176,8 @@ Item {
         }
     }
 
-    Plasma5Support.DataSource {
+    ExecutableSource {
         id: accountsSource
-        engine: "executable"
-        interval: 0
         onNewData: function (sourceName, data) {
             lifecycle.acceptReply(sourceName, data ? data["stdout"] : "", data ? data["stderr"] : "", data ? data["exit code"] : null);
         }

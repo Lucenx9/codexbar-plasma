@@ -3,7 +3,6 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
 import "components" as Components
 import "Guards.js" as Guards
@@ -138,10 +137,8 @@ KCM.SimpleKCM {
         supportCopyFeedback.restart()
     }
 
-    Plasma5Support.DataSource {
+    Controllers.ExecutableSource {
         id: supportDataSource
-        engine: "executable"
-        interval: 0
         onNewData: function(sourceName, data) { page.acceptSupport(sourceName, data) }
     }
     Timer {
@@ -333,11 +330,8 @@ KCM.SimpleKCM {
             : ""
     }
 
-    Plasma5Support.DataSource {
+    Controllers.ExecutableSource {
         id: diagnosticSource
-
-        engine: "executable"
-        interval: 0
 
         onNewData: function(sourceName, data) {
             page.handleDiagnosticData(sourceName, data)
