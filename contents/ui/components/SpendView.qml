@@ -130,6 +130,37 @@ ColumnLayout {
         flick.contentY = Math.max(0, Math.min(target, Math.max(0, flick.contentHeight - flick.height)))
     }
 
+    // Wrapped rows can move the disclosure during its opening frame. Only
+    // explicit openings request a reveal, so refreshes preserve the scroll position.
+    Connections {
+        id: disclosureReveal
+
+        property Item toggle
+        property Item details
+        target: toggle ? view.Window.window : null
+
+        function request(button, section) {
+            toggle = button
+            details = section
+        }
+
+        function cancel() {
+            toggle = null
+            details = null
+        }
+
+        function onActiveFocusItemChanged() {
+            if (view.Window.window.activeFocusItem !== toggle) cancel()
+        }
+
+        function onFrameSwapped() {
+            var button = toggle
+            var section = details
+            cancel()
+            if (section && section.visible) view.revealHistoryItem(button, section)
+        }
+    }
+
     Connections {
         target: view.Window.window
         function onActiveFocusItemChanged() {
@@ -756,6 +787,7 @@ ColumnLayout {
                                         ? view.expandedModelProviders.filter(function(value) { return value !== provider })
                                         : view.expandedModelProviders.concat([provider])
                                     checked = Qt.binding(function() { return view.expandedModelProviders.indexOf(modelData.provider) >= 0 })
+                                    if (!opened) disclosureReveal.request(spendProviderCard, modelList)
                                 }
                                 objectName: "analysisProviderToggle-" + modelData.provider
                                 Accessible.checkable: true
@@ -890,7 +922,6 @@ ColumnLayout {
             Components.DisclosureButton {
                 id: compareModelsToggle
                 objectName: "analysisCompareModelsToggle"
-                property bool revealPending: false
                 plainText: view.selectedDay ? i18n("Compare models on %1",
                     historyChart.pointLabel({label: view.selectedDay})) : i18n("Compare models")
                 visible: view.providerCosts.length > 0
@@ -898,16 +929,7 @@ ColumnLayout {
                     providerFilter.forceActiveFocus(Qt.TabFocusReason)
                 onClicked: {
                     expanded = !expanded
-                    revealPending = expanded
-                }
-
-                Connections {
-                    // Wrapped model rows can move the disclosure during layout of the opening frame.
-                    target: compareModelsToggle.revealPending ? view.Window.window : null
-                    function onFrameSwapped() {
-                        compareModelsToggle.revealPending = false
-                        if (comparisonList.visible) view.revealHistoryItem(compareModelsToggle, comparisonList)
-                    }
+                    if (expanded) disclosureReveal.request(compareModelsToggle, comparisonList)
                 }
             }
 
@@ -936,6 +958,7 @@ ColumnLayout {
                 onClicked: {
                     if (view.activityExpanded) forceActiveFocus(Qt.OtherFocusReason)
                     view.activityExpanded = !view.activityExpanded
+                    if (view.activityExpanded) disclosureReveal.request(activityToggle, activitySummary)
                 }
             }
 

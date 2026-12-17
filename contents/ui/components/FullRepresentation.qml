@@ -8,6 +8,7 @@ import org.kde.plasma.components as PlasmaComponents
 import "." as Components
 import "../PopupHiddenRows.js" as PopupHiddenRows
 import "../PopupHiddenSections.js" as PopupHiddenSections
+import "../ThemeContrast.js" as ThemeContrast
 
 Item {
     id: fullRoot
@@ -326,25 +327,32 @@ Item {
                     readonly property color accent: applet.providerReadableColor(
                         modelData.provider,
                         Kirigami.Theme.backgroundColor)
-                    readonly property color foreground: selected
-                        ? Kirigami.Theme.textColor
-                        : applet.withAlpha(Kirigami.Theme.textColor, 0.72)
-                    // Icon and gauge dim together on unselected tabs so each
-                    // tab reads as one unit and keeps its provider hue.
-                    readonly property real identityOpacity: selected ? 1.0 : 0.72
-                    readonly property color identityColor: applet.withAlpha(accent, identityOpacity)
+                    // Dim before correcting contrast. A failed refresh can
+                    // leave the previous quota visible on the tinted track.
+                    readonly property bool dimmed: modelData.error.length > 0 && !selected
+                        && !keyboardFocusVisible && !providerTabMouse.containsMouse
+                    readonly property real identityOpacity: selected ? 1.0 : (dimmed ? 0.45 : 0.72)
+                    readonly property color surfaceColor: Qt.tint(providerTabsBar.surfaceColor, color)
+                    readonly property color foreground: ThemeContrast.readableAccentColor(
+                        Qt.tint(surfaceColor, applet.withAlpha(Kirigami.Theme.textColor, identityOpacity)),
+                        surfaceColor, Kirigami.Theme.textColor, 4.5)
+                    readonly property color identityColor: ThemeContrast.readableBorderColor(
+                        Qt.tint(surfaceColor, applet.withAlpha(accent, identityOpacity)),
+                        meter >= 0 ? Qt.tint(surfaceColor, providerTabQuotaGauge.color) : surfaceColor,
+                        surfaceColor, Kirigami.Theme.textColor)
                     readonly property real gaugeGap: Math.round(Kirigami.Units.smallSpacing * 0.75)
                     readonly property real gaugeHeight: Math.max(3, Math.round(Kirigami.Units.gridUnit * 0.16))
                     // Raise the icon by half the bar so icon and bar are centered
                     // together; a tab without a quota centers its icon. Labels
                     // stay on the same line as the global tab labels.
                     readonly property real gaugeShift: meter >= 0 ? (gaugeGap + gaugeHeight) / 2 : 0
+                    readonly property real labelWidth: Math.ceil(providerTabLabelSizing.implicitWidth)
                     // Center the icon and label in the tab, as GlobalTab does. A
                     // title capped at the maximum tab width keeps the minimum inset.
                     readonly property real contentInset: applet.showPopupTabLabels
                         ? Math.max(Kirigami.Units.smallSpacing, Math.floor((width
                             - Kirigami.Units.iconSizes.small - Kirigami.Units.smallSpacing
-                            - Math.ceil(providerTabLabelSizing.implicitWidth)) / 2))
+                            - labelWidth) / 2))
                         : Kirigami.Units.smallSpacing
 
                     function activate() {
@@ -358,11 +366,15 @@ Item {
                         providerTabsBar.claimSelectedTab(providerTab, selected)
                     }
 
+                    Layout.fillWidth: applet.showPopupTabLabels
+                    Layout.minimumWidth: applet.showPopupTabLabels
+                        ? providerTabsBar.minimumTabWidth(labelWidth, Layout.preferredWidth)
+                        : Layout.preferredWidth
                     Layout.preferredWidth: applet.showPopupTabLabels
                         ? Math.min(
                             Kirigami.Units.gridUnit * 7,
                             Math.max(Kirigami.Units.gridUnit * 4.2,
-                                Math.ceil(providerTabLabelSizing.implicitWidth) + Kirigami.Units.gridUnit * 2.2))
+                                labelWidth + Kirigami.Units.gridUnit * 2.2))
                         : providerTabsBar.tabHeight
                     Layout.preferredHeight: providerTabsBar.tabHeight
                     radius: providerTabsBar.tabRadius
@@ -375,9 +387,7 @@ Item {
                         : (providerTabMouse.containsMouse ? applet.withAlpha(Kirigami.Theme.textColor, 0.05) : "transparent")
                         ))
                     border.width: keyboardFocusVisible ? 1 : 0
-                    border.color: Kirigami.Theme.focusColor
-                    opacity: modelData.error.length > 0 && !selected && !keyboardFocusVisible
-                        && !providerTabMouse.containsMouse ? 0.62 : 1
+                    border.color: keyboardFocusVisible ? providerTabsBar.focusBorderColor(color) : Kirigami.Theme.focusColor
                     scale: pressedInViewport ? 0.985 : 1
                     onSelectedChanged: providerTab.claimSelectedTab()
                     Component.onCompleted: providerTab.claimSelectedTab()

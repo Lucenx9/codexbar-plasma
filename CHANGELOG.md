@@ -12,6 +12,12 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Keep all popup tabs in view when reducing the space around their labels
+  is enough. Improve the contrast of quota bars and keyboard focus outlines
+  on light themes.
+- In **Usage & Spend**, keep wrapped captions close to their totals and
+  separate chart labels at large font sizes. Scroll newly opened provider
+  models and the **Daily activity** calendar into view.
 - Keep cleared quotas from reappearing during startup after a partial refresh,
   an account change, or a failed retry that omits the account.
 - Bring a scrolled-out tab back into view when reactivating it with the keyboard.

@@ -19,28 +19,28 @@ Rectangle {
     readonly property bool keyboardFocusVisible: tabFocus.visualFocus
     readonly property bool pressedInViewport: tabMouse.containsPress && (!tabStrip
         || tabStrip.containsPointer(tabMouse, tabMouse.mouseX, tabMouse.mouseY))
-    readonly property color accent: applet.readableAccentColor(
-        Kirigami.Theme.highlightColor,
-        Kirigami.Theme.backgroundColor)
     readonly property color foreground: selected
         ? Kirigami.Theme.textColor
         : applet.withAlpha(Kirigami.Theme.textColor, 0.72)
     readonly property bool textTruncated: tabLabel.truncated
+    readonly property real labelWidth: Math.ceil(tabLabelSizing.implicitWidth)
     // Split the width reserved around the label evenly, so the icon and label
     // sit centered in the selection surface instead of hugging its leading
     // edge. A tab too narrow for its label keeps the minimum inset.
     readonly property real contentInset: showLabel
         ? Math.max(Kirigami.Units.smallSpacing, Math.floor((width
             - Kirigami.Units.iconSizes.small - Kirigami.Units.smallSpacing
-            - Math.ceil(tabLabelSizing.implicitWidth)) / 2))
+            - labelWidth) / 2))
         : Kirigami.Units.smallSpacing
 
     signal activated()
 
+    Layout.fillWidth: showLabel
+    Layout.minimumWidth: showLabel && tabStrip
+        ? tabStrip.minimumTabWidth(labelWidth, Layout.preferredWidth)
+        : Layout.preferredWidth
     Layout.preferredWidth: showLabel
-        ? Math.max(
-            Kirigami.Units.gridUnit * 5.2,
-            Math.ceil(tabLabelSizing.implicitWidth) + Kirigami.Units.gridUnit * 2.2)
+        ? Math.max(Kirigami.Units.gridUnit * 5.2, labelWidth + Kirigami.Units.gridUnit * 2.2)
         : tabHeight
     Layout.preferredHeight: tabHeight
     implicitWidth: Layout.preferredWidth
@@ -54,7 +54,7 @@ Rectangle {
         ? applet.withAlpha(Kirigami.Theme.focusColor, 0.06)
         : (tabMouse.containsMouse ? applet.withAlpha(Kirigami.Theme.textColor, 0.05) : "transparent")))
     border.width: keyboardFocusVisible ? 1 : 0
-    border.color: Kirigami.Theme.focusColor
+    border.color: keyboardFocusVisible && tabStrip ? tabStrip.focusBorderColor(color) : Kirigami.Theme.focusColor
     scale: pressedInViewport ? 0.985 : 1
 
     function claimSelectedTab() {
@@ -183,7 +183,9 @@ Rectangle {
         Kirigami.Icon {
             source: tab.iconName
             isMask: true
-            color: tab.selected ? tab.accent : tab.foreground
+            color: tab.selected ? tab.applet.readableAccentColor(Kirigami.Theme.highlightColor,
+                Qt.tint(tab.tabStrip ? tab.tabStrip.surfaceColor : Kirigami.Theme.backgroundColor, tab.color))
+                : tab.foreground
             Layout.preferredWidth: Kirigami.Units.iconSizes.small
             Layout.preferredHeight: Kirigami.Units.iconSizes.small
         }

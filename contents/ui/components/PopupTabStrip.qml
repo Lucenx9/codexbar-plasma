@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import "../TabStripGeometry.js" as TabStripGeometry
+import "../ThemeContrast.js" as ThemeContrast
 
 // Tab contents and activation belong to the caller. This module owns the
 // viewport, overflow controls, selection reveal and keyboard focus navigation.
@@ -13,6 +14,7 @@ Item {
 
     default property alias tabs: providerTabs.data
     required property real surfaceRadius
+    readonly property color surfaceColor: Qt.tint(Kirigami.Theme.backgroundColor, providerTabsSurface.color)
     readonly property real tabHeight: providerTabsFlickable.height
     readonly property real tabRadius: Math.max(0, surfaceRadius - providerTabsFlickable.anchors.margins)
     readonly property real tabPageStep: Math.max(Kirigami.Units.gridUnit * 4, providerTabsFlickable.width * 0.6)
@@ -39,13 +41,25 @@ Item {
         }
         return node || selectedTab;
     }
-    // Reserve button space only after comparing the full strip width.
-    readonly property bool tabsOverflow: width > 0 && providerTabs.implicitWidth > width - Kirigami.Units.smallSpacing
+    // Let the tabs give up padding before reserving space for scroll buttons.
+    // Measure against the full strip so the buttons cannot trigger overflow.
+    readonly property bool tabsOverflow: width > 0 && providerTabs.Layout.minimumWidth > width - Kirigami.Units.smallSpacing
 
     implicitHeight: Kirigami.Units.gridUnit * 2.35
 
     function withAlpha(color, alpha) {
         return Qt.rgba(color.r, color.g, color.b, alpha);
+    }
+
+    function focusBorderColor(tabColor) {
+        return ThemeContrast.readableBorderColor(Kirigami.Theme.focusColor,
+            Qt.tint(surfaceColor, tabColor), surfaceColor, Kirigami.Theme.textColor);
+    }
+
+    function minimumTabWidth(labelWidth, preferredWidth) {
+        // Keep the icon gap and both insets, even for a short label.
+        var contentWidth = labelWidth + Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 4;
+        return Math.min(preferredWidth, Math.max(implicitHeight - Kirigami.Units.smallSpacing, contentWidth));
     }
 
     function scrollTo(position, immediate) {
@@ -251,7 +265,7 @@ Item {
         anchors.rightMargin: strip.tabsOverflow ? nextTabsButton.width + Kirigami.Units.smallSpacing : Kirigami.Units.smallSpacing / 2
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        contentWidth: providerTabs.implicitWidth
+        contentWidth: providerTabs.width
         contentHeight: height
         interactive: contentWidth > width
 
@@ -288,6 +302,7 @@ Item {
         RowLayout {
             id: providerTabs
 
+            width: strip.tabsOverflow ? implicitWidth : Math.min(implicitWidth, providerTabsFlickable.width)
             height: providerTabsFlickable.height
             spacing: Kirigami.Units.smallSpacing / 2
         }

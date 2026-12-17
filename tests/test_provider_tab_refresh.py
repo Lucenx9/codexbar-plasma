@@ -20,6 +20,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import "COMPONENTS_URL"
 import "COMPONENTS_URL" as Components
+import "COMPONENTS_URL/../ThemeContrast.js" as ThemeContrast
 
 TestCase {
     id: fullRoot
@@ -281,26 +282,44 @@ TestCase {
             compare(item.color, applet.withAlpha(Kirigami.Theme.focusColor, 0.18));
     }
 
-    function test_failedTabKeepsInteractionFeedbackLegible() {
-        var failed = provider("claude", "Claude", -1);
+    function test_failedTabKeepsInteractionFeedbackLegible_data() {
+        return [{tag: "no-data", used: -1}, {tag: "retained", used: 68}];
+    }
+
+    function test_failedTabKeepsInteractionFeedbackLegible(data) {
+        var failed = provider("claude", "Claude", data.used);
         failed.error = "Synthetic provider timeout";
         applet.presentedProviders = [provider("codex", "Codex", 10), failed];
         var tab = providerTabRepeater.itemAt(1);
         verify(waitForPolish(fullRoot.Window.window));
         fullRoot.forceActiveFocus(Qt.OtherFocusReason);
         mouseMove(fullRoot, fullRoot.width - 1, fullRoot.height - 1);
-        compare(tab.opacity, 0.62);
+        var gauge = findChild(tab, "providerTabQuotaGauge");
+        var fill = findChild(tab, "providerTabQuotaFill");
+        var label = findChild(tab, "providerTabLabel");
+        var background = providerTabsBar.surfaceColor;
+        function painted(color, surface) {
+            return Qt.tint(surface, applet.withAlpha(color, color.a * tab.opacity));
+        }
+        compare(gauge.visible, data.used >= 0);
+        if (gauge.visible) {
+            var track = painted(gauge.color, background);
+            verify(ThemeContrast.contrastRatio(painted(fill.color, track), track) >= 3);
+        }
+        var restingContrast = ThemeContrast.contrastRatio(painted(label.color, background), background);
+        verify(restingContrast >= 4.5);
         mouseMove(tab, tab.width / 2, tab.height / 2);
-        compare(tab.opacity, 1);
+        var activeLabel = label.color;
+        verify(ThemeContrast.contrastRatio(painted(activeLabel, background), background) > restingContrast);
         mouseMove(fullRoot, fullRoot.width - 1, fullRoot.height - 1);
         var focus = tab.nextItemInFocusChain(true);
         focus.forceActiveFocus(Qt.TabFocusReason);
         verify(tab.keyboardFocusVisible);
-        compare(tab.opacity, 1);
+        verify(ThemeContrast.contrastRatio(painted(label.color, background), background) > restingContrast);
         keyClick(Qt.Key_Space);
         compare(applet.selectedProviderID, "claude");
         fullRoot.forceActiveFocus(Qt.OtherFocusReason);
-        compare(tab.opacity, 1);
+        compare(label.color, tab.Kirigami.Theme.textColor);
         compare(tab.modelData.error, failed.error);
     }
 
@@ -404,6 +423,40 @@ TestCase {
         tryCompare(tip, "visible", true);
         providerActionsToggle.expanded = false;
         tryCompare(tip, "visible", false);
+    }
+
+    function test_overviewFocusAndMeterUseThePaintedBackgrounds() {
+        var row = overviewProviderRepeater.itemAt(0);
+        row.Kirigami.Theme.inherit = false;
+        try {
+            row.Kirigami.Theme.backgroundColor = "#eff0f1";
+            row.Kirigami.Theme.textColor = "#232629";
+            row.Kirigami.Theme.focusColor = "#3daee9";
+            var focus = row.nextItemInFocusChain(true);
+            focus.forceActiveFocus(Qt.TabFocusReason);
+            var surface = Qt.tint(row.Kirigami.Theme.backgroundColor, row.color);
+            verify(ThemeContrast.contrastRatio(focus.background.border.color, surface) >= 3);
+            var fill = findChild(row, "overviewMeterFill");
+            verify(fill !== null);
+            var track = Qt.tint(surface, fill.parent.color);
+            tryCompare(fill, "color", ThemeContrast.readableAccentColor(fill.meterColor, track, row.Kirigami.Theme.textColor));
+            verify(ThemeContrast.contrastRatio(fill.color, track) >= 3);
+        } finally {
+            row.Kirigami.Theme.inherit = true;
+        }
+    }
+
+    function test_quotaGaugeContrastsWithItsTrackAcrossSelection() {
+        var tab = providerTabRepeater.itemAt(0);
+        var gauge = findChild(tab, "providerTabQuotaGauge");
+        var fill = findChild(tab, "providerTabQuotaFill");
+        for (var providerID of ["claude", "codex"]) {
+            applet.selectedProviderID = providerID;
+            var surface = Qt.tint(providerTabsBar.surfaceColor, tab.color);
+            var track = Qt.tint(surface, gauge.color);
+            verify(ThemeContrast.contrastRatio(Qt.tint(track, fill.color), track) >= 3, providerID);
+            verify(ThemeContrast.contrastRatio(Qt.tint(surface, tab.identityColor), surface) >= 3, providerID);
+        }
     }
 
     function test_quotaGaugeKeepsSmallValuesProportional() {

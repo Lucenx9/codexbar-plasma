@@ -61,7 +61,7 @@ GridLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.preferredWidth: 1
-            Layout.alignment: Qt.AlignTop
+            Layout.alignment: Qt.AlignBottom
             text: modelData.label
             font: Kirigami.Theme.smallFont
             opacity: applet.secondaryTextOpacity

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import "../UsageRowLayout.js" as UsageRowLayout
+import "../ThemeContrast.js" as ThemeContrast
 
 ColumnLayout {
     id: usageRow
@@ -215,6 +216,7 @@ ColumnLayout {
     Rectangle {
         id: usageBar
         objectName: "usageBar"
+        readonly property color trackColor: Qt.tint(Kirigami.Theme.backgroundColor, color)
 
         visible: usageRow.rowData.hasPercent
         Layout.fillWidth: true
@@ -239,7 +241,8 @@ ColumnLayout {
                     : Math.max(parent.height, parent.width * usageRow.shownPercent / 100)
                 height: parent.height
                 radius: usageBar.radius
-                color: usageRow.meterColor
+                color: ThemeContrast.readableAccentColor(usageRow.meterColor, usageBar.trackColor,
+                    usageBar.Kirigami.Theme.textColor)
 
                 Behavior on color {
                     ColorAnimation {

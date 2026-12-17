@@ -143,6 +143,7 @@ import QtTest
 import org.kde.kirigami as Kirigami
 import "SOURCE_URL/components" as Components
 import "SOURCE_URL/CostAmounts.mjs" as CostAmounts
+import "SOURCE_URL/ThemeContrast.js" as ThemeContrast
 TestCase {
     id: fullRoot
     property alias applet: applet
@@ -202,14 +203,6 @@ TestCase {
             if (hasVisibleText(child, text)) return true;
         return false;
     }
-    function findItem(item, name) {
-        if (item.objectName === name) return item;
-        for (var child of item.children) {
-            var found = findItem(child, name);
-            if (found) return found;
-        }
-        return null;
-    }
     function init() {
         applet.showPopupPace = true;
         applet.presentedProviderData = ({provider: "codex"});
@@ -223,9 +216,9 @@ TestCase {
             usedPercent: 15, leftPercent: 85, pace: "On pace", resetsAt: "in 7d"};
         var row = createTemporaryObject(providerUsageDelegate, fullRoot, {index: 0, modelData: model, width: 500});
         verify(row !== null);
-        var fill = findItem(row, "usageBarFill");
-        var percent = findItem(row, "usagePercentLabel");
-        var hide = findItem(row, "hideUsageRowButton");
+        var fill = findChild(row, "usageBarFill");
+        var percent = findChild(row, "usagePercentLabel");
+        var hide = findChild(row, "hideUsageRowButton");
         compare(row.shownPercent, 85);
         verify(percent.text.indexOf("85") >= 0);
         compare(row.warningMarkers.length, 0);
@@ -250,7 +243,10 @@ TestCase {
         compare(row.shownPercent, 2);
         verify(percent.text.indexOf("2") >= 0);
         compare(row.meterColor, Qt.rgba(1, 0, 0, 1));
-        tryCompare(fill, "color", row.meterColor);
+        var track = Qt.tint(row.Kirigami.Theme.backgroundColor, findChild(row, "usageBar").color);
+        tryCompare(fill, "color", ThemeContrast.readableAccentColor(row.meterColor, track, row.Kirigami.Theme.textColor));
+        verify(fill.color.r > fill.color.g && fill.color.r > fill.color.b);
+        verify(ThemeContrast.contrastRatio(fill.color, track) >= 3);
         compare(row.warningMarkers.length, 1);
         compare(row.warningMarkers[0].percent, 20);
         compare(row.warningMarkers[0].color.a, 0.72);
@@ -263,9 +259,9 @@ TestCase {
         compare(applet.hideRequests, [
             {provider: "codex", label: "Session"}, {provider: "claude", label: "Weekly"}]);
         applet.showPopupPace = false;
-        verify(!findItem(row, "usagePaceLabel").visible);
+        verify(!findChild(row, "usagePaceLabel").visible);
         applet.showPopupPace = true;
-        verify(findItem(row, "usagePaceLabel").visible);
+        verify(findChild(row, "usagePaceLabel").visible);
     }
     function test_summaryAndForecastSettingsAreIndependent() {
         var limit = {title: "Monthly credit limit", used: 15, remaining: 85,
