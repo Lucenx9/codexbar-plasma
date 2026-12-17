@@ -1954,11 +1954,20 @@ Item {
                 return applet.selectedProviderID === "codex" && !!applet.tokenCosts.codex;
             return applet.overviewSelected;
         }
-        if (settingsScenario) {
-            var preview = configurationPreview.item as SettingsPreview;
-            if (preview === null || !preview.ready)
-                return false;
-            if (scenario.indexOf("settings-general") === 0 && !navigationVerified) {
+        if (settingsScenario)
+            return settingsReady();
+        return popupReady();
+    }
+
+    // Keep page checks in separate functions. Analyzing them all in
+    // scenarioReady exhausted memory in qmllint on a 4 GiB machine.
+    function settingsReady() {
+        var preview = configurationPreview.item as SettingsPreview;
+        if (preview === null || !preview.ready)
+            return false;
+
+        function generalReady() {
+            if (!navigationVerified) {
                 var managed = findItem(preview.page, "managedCliController");
                 verifyScenario(managed !== null, "General must expose the managed CLI controller");
                 if (scenario.indexOf("settings-general-updates") === 0 && settingsBehaviorStep === 0) {
@@ -2006,8 +2015,7 @@ Item {
                 }
                 navigationVerified = true;
                 return false;
-            }
-            if (scenario.indexOf("settings-general") === 0) {
+            } else {
                 var generalForm = findItem(preview.page, "generalSettingsForm");
                 verifyScenario(generalForm !== null, "General form must be available");
                 var formPosition = generalForm.mapToItem(preview.page, 0, 0);
@@ -2028,8 +2036,11 @@ Item {
                     for (var childIndex = 0; childIndex < generalChildren.length; childIndex++)
                         pendingLabels.push(generalChildren[childIndex]);
                 }
-
             }
+            return true;
+        }
+
+        function providersReady() {
             if (scenario === "settings-providers-linux-setup") {
                 var guidancePage = preview.page;
                 if (!guidancePage.providerByID("azureopenai") || guidancePage.providerSourcesLoading) return false;
@@ -2045,8 +2056,7 @@ Item {
                     && hasVisibleText(guidancePage, i18n("Required input: %1 (%2)", "deployment", "AZURE_OPENAI_DEPLOYMENT_NAME")),
                     "Azure OpenAI setup must explain the request and all three prerequisites");
                 return true;
-            }
-            if (scenario.indexOf("settings-providers-0840") === 0) {
+            } else if (scenario.indexOf("settings-providers-0840") === 0) {
                 var setupPage = preview.page;
                 if (setupPage.providers.length !== 4 || setupPage.loading || setupPage.providerSourcesLoading) return false;
                 var setupTarget = scenario.endsWith("-keys") ? "siliconflow"
@@ -2067,8 +2077,7 @@ Item {
                 verifyScenario(hasVisibleText(setupPage, setupTarget === "claudeplatform" ? i18n("Validate and import session…")
                     : setupTarget === "workbuddy" ? i18n("Set cookie…") : i18n("Set API key…")), "setup action is not visible");
                 return true;
-            }
-            if (scenario.indexOf("settings-providers-keys") === 0) {
+            } else if (scenario.indexOf("settings-providers-keys") === 0) {
                 var keyPage = preview.page;
                 if (keyPage.providers.length !== 3 || !keyPage.abliterationChatboxKeySetupSupported) return false;
                 var target = scenario.endsWith("soniox") ? "soniox" : "chatbox";
@@ -2086,8 +2095,7 @@ Item {
                     "key action has incorrect wording");
                 verifyScenario(hasVisibleText(keyPage, keyPage.apiKeyPrompt(target)), "key guidance is not visible");
                 return true;
-            }
-            if (scenario.indexOf("settings-providers-auth") === 0) {
+            } else if (scenario.indexOf("settings-providers-auth") === 0) {
                 var authPage = preview.page;
                 var legacy = scenario === "settings-providers-auth-legacy";
                 if (authPage.providers.length !== 7 || !authPage.providerSourceSetupSupported || authPage.providerSourcesLoading) return false;
@@ -2161,8 +2169,7 @@ Item {
                     && (hints.indexOf("codexbar config login --provider copilot") >= 0) === !legacy,
                     "read-only authentication hints are missing or fabricated for the legacy CLI");
                 return true;
-            }
-            if (scenario.indexOf("settings-providers") === 0) {
+            } else {
                 var providersPage = preview.page;
                 if (scenario === "settings-providers-error") {
                     if (providersPage.errorText.length === 0 || providersPage.providers.length !== 0
@@ -2213,6 +2220,9 @@ Item {
                 return !providersPage.providerDiagnosticLoadingFor("codex")
                     && providersPage.providerDiagnosticFor("codex") !== null;
             }
+        }
+
+        function otherSettingsReady() {
             if (scenario.indexOf("settings-diagnostics") === 0 && !navigationVerified) {
                 var widgetVersionLabel = findItem(preview.page, "widgetVersionLabel");
                 verifyScenario(widgetVersionLabel !== null
@@ -2415,6 +2425,15 @@ Item {
             }
             return true;
         }
+
+        if (scenario.indexOf("settings-general") === 0)
+            return generalReady();
+        if (scenario.indexOf("settings-providers") === 0)
+            return providersReady();
+        return otherSettingsReady();
+    }
+
+    function popupReady() {
         if (scenario === "provider-settings") {
             var page = providerSettingsPage;
             if (!page || page.loading || page.providers.length !== 5)
