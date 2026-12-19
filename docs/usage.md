@@ -130,9 +130,9 @@ back inside before release restores its pressed feedback.
   provider tab.
 
 Overview shows each provider's primary and secondary quotas separately, so a
-low session reading cannot hide an exhausted weekly window. Cursor can also
-show its included-plan meter after the total quota is exhausted. Panel quota
-selection does not change Overview.
+low session reading cannot hide an exhausted weekly window. The Cursor provider,
+named Grok Build in CLI 0.87.0, can also show its included-plan meter after the
+total quota is exhausted. Panel quota selection does not change Overview.
 
 **Popup** independently controls pace forecasts, credits/reset credits, and
 additional provider details. These display choices do not change fetching,
@@ -411,7 +411,7 @@ This table calls out provider-specific requirements; other supported single-key
 actions appear directly in settings. Exa and Cosmic AI need additional key/project
 IDs; FLORA needs a workspace ID; Future AGI needs both `FI_API_KEY` and
 `FI_SECRET_KEY`. Their incomplete Linux writers provide no key setup action.
-Scoped checks through CLI 0.86.0 find no generic settings descriptors, so
+Scoped checks through CLI 0.87.0 find no generic settings descriptors, so
 additional base URL, workspace/project, region, and similar editors remain
 unavailable. The [descriptor proposal](cli-provider-settings-descriptor.md)
 describes an unshipped contract.
@@ -527,10 +527,10 @@ The saved SSH host remains editable in General, including in privacy mode.
 Loads time out after 120 seconds; without GNU `timeout`, collection refuses to run.
 Real SSH connectivity remains unverified; regression coverage uses synthetic transport.
 
-**Known CLI limitation:** Linux 0.83.0 through 0.86.0 return an empty identified ledger
+**Known CLI limitation:** Linux 0.83.0 through 0.87.0 return an empty identified ledger
 when the Codex `sessions` root is a symbolic link. The widget cannot detect the
 omission. The ordinary-history symlink fix in 0.84.0 does not cover this command.
-See the [verified case](research/2026-12-12-macos-parity-0.86.0.md#routing-and-discovery)
+See the [verified case](research/2026-12-19-macos-parity-0.87.0.md#local-costs-and-scope)
 and [CLI blocker](../TODO.md#identified-history-discovery).
 
 See [identified-request contracts](cost-history.md#identified-request-subtotals)
@@ -571,7 +571,8 @@ does not filter these local scans. Antigravity estimates use public
 API prices by default. CLI 0.86.0 also honors
 [custom pricing](https://github.com/steipete/CodexBar/blob/v0.86.0/docs/model-pricing.md#custom-pricing-overlay).
 Models without a price can still show tokens. Muse Code
-supplies token-only history. The verified Linux CLI rejects Cursor cost queries.
+supplies token-only history. Linux CLI 0.87.0 rejects Grok Build cost queries
+under both the new name and the legacy Cursor name.
 
 - **Month to date** and **All history** require CLI 0.67.0 or later. Day ranges
   remain available on older versions. Choosing a day range or changing General's

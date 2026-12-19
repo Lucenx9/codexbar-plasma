@@ -10,6 +10,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+## 0.2.61 - 2026-12-19
+
 ### Fixed
 
 - Release completed refresh requests so their history does not keep growing
@@ -20,11 +22,13 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   malformed usage. Invalid quota windows no longer hide a valid reading
   from the same refresh. A credit balance's timestamp can no longer make
   a new quota expire early.
+- Show the CLI's diagnostic when an aggregate refresh fails before returning
+  any provider records.
 - Keep the automatically selected tab in view when labels or popup width
   change after a click. Clicking the visible edge of the active tab brings
   it back into view.
 - Keep all popup tabs in view when reducing the space around their labels
-  is enough. Improve the contrast of global tab labels on muted themes
+  is enough. Improve the contrast of tab labels on muted themes
   and of quota bars and keyboard focus outlines on light themes.
 - In **Usage & Spend**, keep wrapped captions close to their totals and
   separate chart labels at large font sizes. Scroll newly opened provider
@@ -35,6 +39,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
   Show keyboard focus when switching from mouse to keyboard. Preserve it when
   automatic selection or scrolling reaches either end of the strip, or when
   resizing hides the scroll buttons.
+
+[Full diff](https://github.com/Lucenx9/codexbar-plasma/compare/v0.2.60...v0.2.61)
 
 ## 0.2.60 - 2026-12-12
 

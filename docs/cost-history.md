@@ -207,7 +207,7 @@ See the
 Muse Code supplies token-only history. Keep absent costs unavailable and tokens
 usable. No frontend provider fetching or source parsing is authorized by these
 shapes. Remaining work includes [cost availability](../TODO.md#cost-availability),
-[Cursor cost](../TODO.md#cursor-cost), and
+[Grok Build cost](../TODO.md#grok-build-cost), and
 [service-tier totals](../TODO.md#service-tier-totals).
 
 ## Identified-request subtotals

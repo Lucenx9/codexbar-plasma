@@ -8,12 +8,12 @@ Issues linked below preserve discussion; this file owns parity status.
 
 ## Review baseline
 
-- Last release reviewed: [CodexBar 0.86.0](https://github.com/steipete/CodexBar/releases/tag/v0.86.0),
-  commit `c440f9992fc9076beaba66c5347c120678d5f111`, checked 2026-12-12.
-- Coverage: [review PR](https://github.com/Lucenx9/codexbar-plasma/pull/904)
-  and [Linux evidence](docs/research/2026-12-12-macos-parity-0.86.0.md)
-  against Plasma `239204eb` cover provider dispatch, Claude usage and costs,
-  Antigravity history, plugin routing and identified tokens.
+- Last release reviewed: [CodexBar 0.87.0](https://github.com/steipete/CodexBar/releases/tag/v0.87.0),
+  commit `edd7b8be10ddb4deb3138c8dd4c443d1b0d88626`, checked 2026-12-19.
+- Coverage: [review PR](https://github.com/Lucenx9/codexbar-plasma/pull/913)
+  and [Linux evidence](docs/research/2026-12-19-macos-parity-0.87.0.md)
+  against Plasma `55541bd8` cover source selection, named Antigravity quotas,
+  Mistral setup, Grok Build identity and Codex cost output.
 - Earlier reviews: each dated note in the
   [research index](docs/research/README.md) records its own
   release coverage, probes, and unverified cases. Shared payload structs retain
@@ -40,6 +40,22 @@ Issues linked below preserve discussion; this file owns parity status.
   focus, selection and unchanged membership without rewriting saved order.
   [Sort and Linux fields](docs/research/2026-12-12-macos-parity-0.86.0.md#scope-and-limits).
 
+- [ ] Offer Mistral stdin key setup when CLI 0.87.0 advertises the writer
+  and API mode. Test setup, clearing, source choice and older cookie support.
+  Explain that API retrieves allowances and Web supplies detailed billing.
+
+- [ ] Offer Antigravity's advertised `statusline` source on CLI 0.87.0.
+  Explain the user-configured callback and waiting state. Test selecting it
+  and returning to Auto through the CLI writer.
+
+- [ ] Show both Antigravity weekly pools in Overview and allow panel
+  selection of named five-hour and weekly windows. Test CLI 0.87.0 IDs,
+  equal-valued families, legacy lanes and missing or unknown windows.
+
+- [ ] Use the 0.87.0 Grok Build inventory name across widget surfaces.
+  Test tabs, Overview, privacy mode and legacy fallback with the existing
+  `cursor` ID and saved settings.
+
 ### Cost availability
 
 - [ ] Preserve verified Antigravity zero estimates in summaries. Linux 0.86.0
@@ -51,6 +67,10 @@ Issues linked below preserve discussion; this file owns parity status.
   [Zero estimates](docs/research/2026-12-12-macos-parity-0.86.0.md#antigravity-zero-estimates)
   and [prior discussion #173](https://github.com/Lucenx9/codexbar-plasma/issues/173).
 
+- [ ] Use `historyCoverageIsEstablished` to continue a Codex scan after an
+  explicit refresh with bounded retries and visible partial results.
+  Test stopping on failure, completion or a query change.
+
 ## Blocked on official Linux CLI contracts
 
 These are useful Linux features once the named contract exists. Do not fill
@@ -59,10 +79,10 @@ these gaps with provider scraping, auth flows, or config parsing in QML.
 ### Private account selection
 
 - [ ] Avoid passing account labels, which may be email addresses, in usage
-  process arguments. Official Linux CLI 0.86.0 advertises `--account` and
+  process arguments. Official Linux CLI 0.87.0 advertises `--account` and
   `--account-index`, but rejects `usage --account-stdin --format json --json-only`
   with `Unknown option --account-stdin` (isolated probe,
-  2026-12-12, exit 1). A private-input selector would close this exposure.
+  2026-12-19, exit 1). A private-input selector would close this exposure.
   Before choosing an index workaround, verify a supported mapping from the
   discovered account identities to CLI indexes across refreshes and config
   changes; the frontend currently deduplicates account options by identity.
@@ -79,7 +99,7 @@ these gaps with provider scraping, auth flows, or config parsing in QML.
   [Future AGI](docs/research/2026-10-17-macos-parity-0.77.0.md#linux-cli-contract-changes).
 
 - [ ] Enable generic settings and token-account editing through official
-  descriptors and writes. Linux 0.86.0 still rejects `config providers
+  descriptors and writes. Linux 0.87.0 still rejects `config providers
   --descriptors`; its read-only `authentication` record (see the
   [provider settings guide](docs/usage.md#providers-and-accounts)) names source
   modes, key/cookie support, and environment variables,
@@ -112,7 +132,7 @@ these gaps with provider scraping, auth flows, or config parsing in QML.
   [prior discussion #167](https://github.com/Lucenx9/codexbar-plasma/issues/167).
 
 - [ ] Support MiMo's Token Plan region, WorkBuddy's manual User-Agent and
-  SiliconFlow's regional API origin through official writers. Linux 0.86.0
+  SiliconFlow's regional API origin through official writers. Linux 0.87.0
   rejects `set-api-key --provider mimo --region` (external
   `MIMO_TOKEN_PLAN_REGION`), `set-cookie --provider workbuddy --user-agent`
   and `set-api-key --provider siliconflow --base-url`. The CLI reads
@@ -127,9 +147,9 @@ these gaps with provider scraping, auth flows, or config parsing in QML.
 ### Provider onboarding
 
 - [ ] Add CLI-described browser-cookie import, local-file setup, OAuth/device
-  flow, CLI-auth setup, and token-account actions. Linux 0.86.0 still has no
+  flow, CLI-auth setup, and token-account actions. Linux 0.87.0 still has no
   generic `config action` command (`set-api-key`, `set-source`, `set-cookie`,
-  and `clear-credential` are field writers; the 0.86.0 inventory names only
+  and `clear-credential` are field writers; the 0.87.0 inventory names only
   Copilot's `loginCommand`; the `usage_updated` hook event
   is CLI automation surface, not a setup action). Copilot device login
   has a version-gated Plasma action; 0.84.0 adds the separate Claude Platform
@@ -193,24 +213,25 @@ these gaps with provider scraping, auth flows, or config parsing in QML.
   `config enable`. Dashboard sharing uses a separate interface.
   [Recheck](docs/research/2026-12-12-macos-parity-0.86.0.md#routing-and-discovery).
 
-### Cursor cost
+### Grok Build cost
 
-- [ ] Show Cursor cost history through the generic Linux `cost` path. Linux
-  0.86.0 still rejects Cursor and lists Antigravity, Claude, Codex, Muse
-  Code, OpenCode Go, and Pi as supported; the 0.74.0 `cursor-agent` login
+- [ ] Show Grok Build cost history and Grok Bot charged spend and request
+  counts through the generic Linux `cost` path. Linux 0.87.0 rejects all three
+  provider spellings in JSON cost and lists Antigravity, Claude, Codex, Muse
+  Code, OpenCode Go, and Pi as supported. The 0.74.0 `cursor-agent` login
   (#4397) changes usage authentication only;
   the descriptor gate keeps the new cookie-source availability errors unreachable.
   The 0.68.0 all-history date-range fix (#4028) targets macOS Usage & Spend
   refreshes, not the Linux cost allowlist.
   Done when a released Linux command emits supported cost data and Plasma tests
-  cover its amounts, currencies, and trust metadata.
+  cover its amounts, currencies, zero-cost requests, and trust metadata.
   [Prior discussion #171](https://github.com/Lucenx9/codexbar-plasma/issues/171).
 
 ### Account-scoped local costs
 
 - [ ] Filter local cost history by the account selected in the widget only
-  through a released official Linux CLI contract. Linux 0.86.0 rejects
-  `cost --account` for Codex and Claude. Claude combines native and claude-swap
+  through a released official Linux CLI contract. Linux 0.87.0 rejects
+  `cost --account` for Codex and Claude. At 0.86.0 Claude combines native and claude-swap
   projects without identifying owners or shared and unassigned amounts.
   Done when a supported selector and emitted identity
   establish attribution, with regressions for account changes and late cost
@@ -229,7 +250,7 @@ these gaps with provider scraping, auth flows, or config parsing in QML.
 ### Identified history discovery
 
 - [ ] Restore identified-token collection through symlinked Codex session
-  roots in the official CLI. Isolated Linux probes from 0.83.0 through 0.86.0
+  roots in the official CLI. Isolated Linux probes from 0.83.0 through 0.87.0
   report the identified request in a normal `sessions` directory and an
   empty schema 2 ledger with `partial: false` when that root is a symlink.
   Ordinary cost discovery gained symlink support in 0.84.0. Done when a
@@ -248,6 +269,12 @@ these gaps with provider scraping, auth flows, or config parsing in QML.
   identifies tiers and bounded amounts with tested legacy fallback. Never infer
   tier from models, prices, or tokens. [Cost evidence](docs/cost-history.md#pinned-cli-evidence);
   [prior discussion #172](https://github.com/Lucenx9/codexbar-plasma/issues/172).
+
+### Antigravity snapshot age
+
+- [ ] Use a structured Antigravity statusLine capture timestamp. CLI 0.87.0
+  advances `usage.updatedAt` on each read and emits a formatted Source detail.
+  Done when official JSON supports stable quota age across repeated reads.
 
 ### Structured localization
 
@@ -268,7 +295,7 @@ these gaps with provider scraping, auth flows, or config parsing in QML.
   contract. The 0.56.2 audit records no display-currency setter or descriptor;
   the scoped 0.57.0, 0.58.0, 0.60.4, 0.67.0, 0.69.0, 0.72.0, 0.73.0,
   0.74.0, 0.74.1, 0.75.0, 0.76.0, 0.77.0, 0.80.0, 0.81.0, 0.82.0,
-  0.83.0, 0.84.0, 0.85.0, and 0.86.0 config probes expose neither,
+  0.83.0, 0.84.0, 0.85.0, 0.86.0, and 0.87.0 config probes expose neither,
   although macOS 0.67.0 adds twelve spend-estimate currencies. Plasma currently
   displays the CLI-emitted currency. Done when released settings and converted
   amounts define currency, rate provenance, and unavailable-conversion behavior,
@@ -342,12 +369,16 @@ Prioritize the account identity and balance cases first.
   [Dispatch and limits](docs/research/2026-12-12-macos-parity-0.86.0.md).
 
 - [ ] Verify 0.86.0 Claude product shares and uncapped Enterprise spend, Kiro
-  bonus grants with expiry and pace, Kimi missing monthly totals, Copilot
-  unknown usage and Antigravity model families. Check independent versus
+  bonus grants with expiry and pace, Kimi missing monthly totals, and Copilot
+  unknown usage. Check independent versus
   shared pools, equal percentages, unavailable readings, matching resets,
   pace and notification identity. Only accept changes for observed mismatches
   with Plasma's generic details, quota and spend handling.
   [Limits](docs/research/2026-12-12-macos-parity-0.86.0.md#scope-and-limits).
+
+- [ ] Compare the [0.87.0 authenticated cases](docs/research/2026-12-19-macos-parity-0.87.0.md#unverified-cases)
+  with Plasma's generic quota, detail and cost paths. Confirm Antigravity
+  family quotas with signed-in agy and Nous allowances with legacy credits.
 
 - [ ] Verify account identity and stale-data behavior against the 0.56.3–0.57.0
   changes: same-email workspaces, measurement timestamps, and transient
@@ -481,12 +512,11 @@ Prioritize the account identity and balance cases first.
   [0.69.0 addition](docs/research/2026-09-29-macos-parity-0.69.0.md#unverified-in-this-review);
   [0.72.0 shapes](docs/research/2026-10-05-macos-parity-0.72.0.md#unverified-in-this-review).
 - [ ] Verify Mistral's Included API and Vibe Monthly Plan windows in official
-  Linux `usage` output. 0.68.0 lifts the macOS-only runtime gate for the
-  manual-cookie path (#4024), so a subscription with `cookieSource` and
-  `cookieHeader` set should now return allowance windows on Linux. Reproduce
-  with a Mistral subscription safely, then classify the window shape against
-  Plasma's generic quota rendering.
-  [Unverified at 0.69.0](docs/research/2026-09-29-macos-parity-0.69.0.md#unverified-in-this-review).
+  Linux `usage` output, using 0.87.0 API mode with an authorized key and Web
+  mode with a supported manual cookie. Both dispatch paths reached their fetch
+  stage in isolation. Classify the emitted windows and optional Web billing
+  fields against Plasma's generic rendering.
+  [Dispatch evidence](docs/research/2026-12-19-macos-parity-0.87.0.md#mistral-api-allowances).
 - [ ] Verify Claude web-source allowance windows in official Linux `usage`
   output. 0.72.0 attempts the claude.ai fetch with an explicitly configured
   manual `sessionKey` cookie (#4241), so a web subscription should now return
