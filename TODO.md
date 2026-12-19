@@ -10,7 +10,7 @@ Issues linked below preserve discussion; this file owns parity status.
 
 - Last release reviewed: [CodexBar 0.87.0](https://github.com/steipete/CodexBar/releases/tag/v0.87.0),
   commit `edd7b8be10ddb4deb3138c8dd4c443d1b0d88626`, checked 2026-12-19.
-- Coverage: [tagged comparison](https://github.com/steipete/CodexBar/compare/v0.86.0...v0.87.0)
+- Coverage: [review PR](https://github.com/Lucenx9/codexbar-plasma/pull/913)
   and [Linux evidence](docs/research/2026-12-19-macos-parity-0.87.0.md)
   against Plasma `55541bd8` cover source selection, named Antigravity quotas,
   Mistral setup, Grok Build identity and Codex cost output.
