@@ -12,6 +12,7 @@ blockers, and probe limits. The dates below are review dates.
 
 | Official release | Reviewed | Main evidence |
 | --- | --- | --- |
+| [0.87.0](2026-12-19-macos-parity-0.87.0.md) | 2026-12-19 | Antigravity source and quota windows, Mistral API setup, and Grok Build identity |
 | [0.86.0](2026-12-12-macos-parity-0.86.0.md) | 2026-12-12 | Linux provider dispatch, Claude costs and Antigravity zero estimates |
 | [0.85.0](2026-11-22-macos-parity-0.85.0.md) | 2026-11-22 | Provider setup routes and Linux contract changes |
 | [0.84.0](2026-11-10-macos-parity-0.84.0.md) | 2026-11-10 | Provider setup, session validation, and history discovery |
