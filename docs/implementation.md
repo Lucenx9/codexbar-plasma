@@ -269,7 +269,9 @@ requests that the applet open the URL, after removal.
 
 `WidgetUpdateController.checkNow()` respects disabled checks;
 `runNow(install)` permits manual checks/install while automatic settings are off.
-Startup honors the saved successful-check timestamp. Pending version state must
+Startup honors the saved successful-check timestamp. Normal scheduled
+waits recheck the wall clock at least hourly because QML timers omit suspended time;
+failure retries keep their own backoff. Pending version state must
 survive restart so a failed install remains retryable. `main.qml` services the
 runtime `widgetUpdateRequest` through a deferred handler: rewriting a key read by
 the same binding synchronously loses the write. Mark accepted work `running:<mode>`;
@@ -501,7 +503,8 @@ silent baseline. Keep quota, pace and reset recovery rules distinct.
 Automatic meters use primary then secondary; either displayed quota can satisfy
 a visibility rule. Missing explicit quotas stay omitted. Run-out requires an
 authoritative quota and a CLI forecast. Presentation settings must not fetch data,
-change notification state or break the minute clock/icon fallback.
+change notification state or break the minute clock/icon fallback. The minute
+clock also runs without providers, since local cost history and AI Insights use it.
 
 `PanelProviders.js` filters only panel meters, text and tooltip roster. Empty
 stored text means automatic/all enabled, `__none__` means none, and absent IDs

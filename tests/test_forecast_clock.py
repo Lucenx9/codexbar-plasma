@@ -217,6 +217,44 @@ TestCase {
 }
 '''
 
+IDLE_CLOCK_QML = '''import QtQuick
+import QtTest
+import "SOURCE_URL/UsageAnalysis.js" as Analysis
+TestCase {
+    name: "IdleClock"
+    Component {
+        id: harness
+        Item {
+            id: root
+            property var providers: []
+            property double testNowMs: new Date(2026, 8, 14, 23, 59).getTime()
+            property double panelClockMs: new Date(2026, 8, 14, 23, 59).getTime()
+            property int panelClockIntervalMs: 1
+            function expireStaleUsage() {}
+            Timer { TIMER_BODY }
+        }
+    }
+
+    // Local cost history stays available without quota providers, so its
+    // seven-day comparison must follow midnight without them too.
+    function test_costComparisonCrossesMidnightWithoutProviders() {
+        var applet = createTemporaryObject(harness, this);
+        var daily = [];
+        for (var day = 1; day <= 15; day++) {
+            daily.push({label: "2026-09-" + ("0" + day).slice(-2), cost: day, tokens: day, currency: "USD"});
+        }
+        var costs = [{provider: "codex", historyDays: 30, currency: "USD", daily: daily,
+            totals: {cost: 120, tokens: 120, currency: "USD"}}];
+        var before = JSON.stringify(Analysis.comparison(costs, true, applet.panelClockMs));
+        applet.testNowMs += 2 * 60000;
+        var expected = JSON.stringify(Analysis.comparison(costs, true, applet.testNowMs));
+        verify(before !== expected);
+        tryCompare(applet, "panelClockMs", applet.testNowMs, 1000);
+        compare(JSON.stringify(Analysis.comparison(costs, true, applet.panelClockMs)), expected);
+    }
+}
+'''
+
 
 def run_qml(test, qml, name):
     with tempfile.TemporaryDirectory(prefix="codexbar-forecast-clock-") as temporary:
@@ -258,6 +296,11 @@ class ForecastClockTests(unittest.TestCase):
         qml = POPUP_PACE_QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
         qml = qml.replace("SOURCE_FUNCTIONS", "\n".join(functions))
         run_qml(self, qml, "tst_popup_pace_clock.qml")
+
+    def test_clock_runs_without_quota_providers(self):
+        body = Surface("applet", ROOT).id_block("panelClockTimer").replace("Date.now()", "root.testNowMs")
+        qml = IDLE_CLOCK_QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
+        run_qml(self, qml.replace("TIMER_BODY", body), "tst_idle_clock.qml")
 
 
 if __name__ == "__main__":

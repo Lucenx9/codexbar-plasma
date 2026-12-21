@@ -44,6 +44,15 @@ TestCase {
         compare(UpdateLogic.nextUpdateCheckDelay(true, recent, 12, nowMs, 60000), 60 * 60 * 1000)
     }
 
+    // QML timers stop while the system sleeps, so a day-long wait needs to
+    // look at the wall clock again soon after resume.
+    function test_nextDelayRechecksTheWallClockHourly() {
+        var recent = new Date(nowMs).toISOString()
+        compare(UpdateLogic.nextUpdateCheckDelay(true, recent, 24, nowMs, 60000), 60 * 60 * 1000)
+        var resumedMs = nowMs + 30 * 60 * 60 * 1000
+        compare(UpdateLogic.updateCheckDue(true, recent, 24, resumedMs, false), true)
+    }
+
     function test_nextDelayRunsSoonWhenAlreadyDueOrMissing() {
         var stale = new Date(nowMs - 13 * 60 * 60 * 1000).toISOString()
         compare(UpdateLogic.nextUpdateCheckDelay(true, stale, 12, nowMs, 60000), 60000)
