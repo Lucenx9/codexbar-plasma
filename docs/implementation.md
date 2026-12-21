@@ -269,8 +269,9 @@ requests that the applet open the URL, after removal.
 
 `WidgetUpdateController.checkNow()` respects disabled checks;
 `runNow(install)` permits manual checks/install while automatic settings are off.
-Startup honors the saved successful-check timestamp. Scheduled waits recheck the
-wall clock at least hourly because QML timers omit suspended time. Pending version state must
+Startup honors the saved successful-check timestamp. Normal scheduled
+waits recheck the wall clock at least hourly because QML timers omit suspended time;
+failure retries keep their own backoff. Pending version state must
 survive restart so a failed install remains retryable. `main.qml` services the
 runtime `widgetUpdateRequest` through a deferred handler: rewriting a key read by
 the same binding synchronously loses the write. Mark accepted work `running:<mode>`;
