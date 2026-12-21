@@ -10,6 +10,13 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Fixed
+
+- Keep the seven-day comparison in Usage & Spend on the current day when no
+  provider quotas are available.
+- Check for widget updates on time after the computer has been asleep.
+  Previously, time spent asleep postponed the next automatic check.
+
 ## 0.2.61 - 2026-12-19
 
 ### Fixed

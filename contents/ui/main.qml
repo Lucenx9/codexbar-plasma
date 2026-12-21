@@ -1974,7 +1974,8 @@ PlasmoidItem {
 
         interval: root.panelClockIntervalMs
         repeat: true
-        running: root.providers.length > 0
+        // Local cost history and AI Insights need the time without providers.
+        running: true
         triggeredOnStart: false
         onTriggered: {
             root.panelClockMs = Date.now()

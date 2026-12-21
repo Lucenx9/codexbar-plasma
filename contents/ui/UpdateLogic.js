@@ -7,6 +7,9 @@ var maximumAssetUrlLength = 2048
 var maximumErrorCodeLength = 128
 var maximumErrorDetailLength = 500
 var maximumLastCheckLength = 64
+// QML timers do not count suspended time. Rechecking the wall clock hourly
+// keeps a sleeping laptop from postponing a due check by days.
+var maximumCheckDelayMs = 60 * 60 * 1000
 
 function boundedString(value, maximumLength) {
     return typeof value === "string"
@@ -128,7 +131,6 @@ function nextUpdateCheckDelay(updateChecksEnabled, lastCheck, intervalHours, now
         return minimum
     }
 
-    var intervalMs = hours * 60 * 60 * 1000
     var parsedLastCheckMs = lastCheckMs(lastCheck)
     if (!isFinite(parsedLastCheckMs)) {
         return minimum
@@ -138,8 +140,8 @@ function nextUpdateCheckDelay(updateChecksEnabled, lastCheck, intervalHours, now
     if (!isFinite(now) || now < parsedLastCheckMs) {
         return minimum
     }
-    var remainingMs = parsedLastCheckMs + intervalMs - now
-    return Math.max(minimum, Math.min(intervalMs, remainingMs))
+    var remainingMs = parsedLastCheckMs + hours * 60 * 60 * 1000 - now
+    return Math.max(minimum, Math.min(maximumCheckDelayMs, remainingMs))
 }
 
 function updateRetryDelay(consecutiveFailures, baseDelayMs, maximumDelayMs) {
