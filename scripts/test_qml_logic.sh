@@ -58,6 +58,7 @@ if [[ -x "$QT_PATHS_TOOL" ]] \
   QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_QPA_PLATFORMTHEME=kde \
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
     run_qml_tests -input "$ROOT_DIR/tests/tst_visual_layout.qml" \
+    VisualLayout::test_longAccountButtonsFitAndKeepFullAccessibleNames \
     VisualLayout::test_providerResetCountdownDoesNotTruncate \
     VisualLayout::test_providerResetPlacement \
     VisualLayout::test_providerUsageMetadataAdaptsToAvailableWidth
