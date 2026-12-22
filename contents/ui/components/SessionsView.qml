@@ -112,7 +112,6 @@ ColumnLayout {
         id: sessionsHeaderRow
 
         Layout.fillWidth: true
-        Layout.rightMargin: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing
 
         ColumnLayout {
@@ -171,8 +170,8 @@ ColumnLayout {
         clip: true
         PlasmaComponents.ScrollBar.horizontal.policy: PlasmaComponents.ScrollBar.AlwaysOff
 
-        ColumnLayout {
-            width: Math.max(0, parent.width - Kirigami.Units.smallSpacing)
+        Components.ScrollColumn {
+            scrollView: sessionsBodyScroll
             height: view.applet.sessions.length > 0
                 ? implicitHeight : Math.max(implicitHeight, sessionsBodyScroll.availableHeight)
             spacing: Kirigami.Units.smallSpacing
@@ -362,8 +361,6 @@ ColumnLayout {
                                         ? sessionCard.activeStateColor
                                         : Kirigami.Theme.textColor
                                     opacity: sessionCard.activeSession ? 1 : view.applet.secondaryTextOpacity
-                                    font.pixelSize: sessionCard.activeSession
-                                        ? Kirigami.Theme.defaultFont.pixelSize : Kirigami.Theme.smallFont.pixelSize
                                     font.weight: sessionCard.activeSession ? Font.DemiBold : Font.Normal
                                     horizontalAlignment: Text.AlignRight
                                     elide: Text.ElideRight

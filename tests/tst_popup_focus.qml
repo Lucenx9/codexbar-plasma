@@ -52,15 +52,16 @@ TestCase {
         property string selectedProviderID: "codex"
         property string selectedAccountKey: ""
         property bool selectionInitialized: true
-        readonly property int selectedProviderIndex: 0
+        property int providerTabIndex: 0
+        readonly property int selectedProviderIndex: sessionsSelected ? -1 : providerTabIndex
         readonly property var selectedProviderData: providers.length > 0 ? providers[0] : null
         readonly property var presentedProviderData: selectedProviderData
         readonly property bool overviewAvailable: false
         readonly property bool overviewSelected: false
         readonly property bool spendAvailable: false
         readonly property bool spendSelected: false
-        readonly property bool sessionsAvailable: false
-        readonly property bool sessionsSelected: false
+        property bool sessionsAvailable: false
+        property bool sessionsSelected: false
         readonly property bool globalViewSelected: false
         readonly property bool globalNavigationAvailable: false
         readonly property bool providerUsageFeedbackVisible: true
@@ -304,6 +305,9 @@ TestCase {
     }
 
     function init() {
+        applet.providerTabIndex = 0;
+        applet.sessionsAvailable = false;
+        applet.sessionsSelected = false;
         applet.selectedAccountKey = "";
         applet.hiddenUsageRowsConfig = "";
         applet.hiddenDetailSectionsConfig = "";
@@ -313,6 +317,56 @@ TestCase {
     function cleanupTestCase() {
         for (var i = 0; i < componentHolders.length; i++)
             componentHolders[i].destroy();
+    }
+
+    function test_contentReachesTheStripEdgeUntilAScrollBarAppears_data() {
+        return [{tag: "ltr", mirrored: false}, {tag: "rtl", mirrored: true}];
+    }
+
+    function test_contentReachesTheStripEdgeUntilAScrollBarAppears(data) {
+        failOnWarning(/Binding loop|recursive rearrange/);
+        var popup = createPopup();
+        if (!popup) return;
+        popup.LayoutMirroring.enabled = data.mirrored;
+        popup.LayoutMirroring.childrenInherit = true;
+        var strip = findByObjectName(popup, "popupTabStrip");
+        var scroll = findByObjectName(popup, "providerScroll");
+        var bar = findByObjectName(popup, "usageBar");
+        // Distance between the trailing edges of the tab strip and a quota track.
+        function trailingInset() {
+            return data.mirrored ? bar.mapToItem(strip, 0, 0).x
+                : strip.width - bar.mapToItem(strip, bar.width, 0).x;
+        }
+        tryCompare(scroll, "availableWidth", scroll.width);
+        tryVerify(function() { return Math.abs(trailingInset()) < 0.5; }, 1000, "content stops short of the strip");
+        popup.height = 260;
+        tryVerify(function() { return scroll.availableWidth < scroll.width; });
+        tryVerify(function() { return trailingInset() > scroll.width - scroll.availableWidth; }, 1000,
+            "content touches the scroll bar");
+    }
+
+    function test_tabGroupDividerYieldsToAnAdjacentSelection_data() {
+        return [
+            {tag: "last-global-tab", sessions: true, index: 0, shown: false},
+            {tag: "first-provider", sessions: false, index: 0, shown: false},
+            {tag: "second-provider", sessions: false, index: 1, shown: true},
+            {tag: "first-provider-rtl", sessions: false, index: 0, shown: false, mirrored: true},
+            {tag: "second-provider-rtl", sessions: false, index: 1, shown: true, mirrored: true}
+        ];
+    }
+
+    function test_tabGroupDividerYieldsToAnAdjacentSelection(data) {
+        applet.sessionsAvailable = true;
+        applet.providers = [makeProvider(), Object.assign(makeProvider(), {provider: "claude", title: "Claude"})];
+        applet.sessionsSelected = data.sessions;
+        applet.providerTabIndex = data.index;
+        var popup = createPopup();
+        if (!popup) return;
+        popup.LayoutMirroring.enabled = data.mirrored === true;
+        popup.LayoutMirroring.childrenInherit = true;
+        var divider = findByObjectName(popup, "tabGroupDivider");
+        verify(divider.visible);
+        tryCompare(divider, "opacity", data.shown ? 1 : 0);
     }
 
     function test_clearingDefaultOverrideWithNoAccountsKeepsFocusVisible() {

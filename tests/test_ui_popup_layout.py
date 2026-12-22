@@ -40,8 +40,8 @@ class PopupGeometryTest(unittest.TestCase):
                 f"{scroll_id} content width must follow Plasma ScrollView availableWidth",
             )
             self.assertTrue(
-                code_contains(scroll_body, f"{scroll_id}.availableWidth - Kirigami.Units.smallSpacing"),
-                f"{scroll_id} must retain one quiet content inset before its scrollbar",
+                code_contains(scroll_body, f"scrollView: {scroll_id}"),
+                f"{scroll_id} must take its scrollbar gap from the shared ScrollColumn",
             )
             for stale_scroll_gutter in (
                 "readonly property real contentRightInset:",
@@ -158,7 +158,7 @@ class PopupHeadersTest(unittest.TestCase):
         self.sessions_view_text = sessions_view_qml.read_text(encoding="utf-8")
         self.spend_view_text = spend_view_qml.read_text(encoding="utf-8")
 
-    def test_header_actions_align_with_inset_and_top(self):
+    def test_header_actions_align_with_strip_edge_and_top(self):
         header_sources = {
             "overviewHeaderRow": self.applet.text,
             "providerHeaderRow": self.provider_header_text,
@@ -167,9 +167,10 @@ class PopupHeadersTest(unittest.TestCase):
         }
         for header_id, source_text in header_sources.items():
             header_body = id_block(source_text, header_id)
-            self.assertTrue(
-                code_contains(header_body, "Layout.rightMargin: Kirigami.Units.smallSpacing"),
-                f"{header_id} must align header actions with the inset scroll content",
+            self.assertNotIn(
+                "Layout.rightMargin",
+                header_body,
+                f"{header_id} must end on the same edge as the tab strip and unscrolled content",
             )
             self.assertTrue(
                 code_contains(header_body, "Layout.alignment: Qt.AlignTop"),
