@@ -643,7 +643,8 @@ TestCase {
         var viewport = findChild(host, "providerTabsFlickable");
         var preferred = viewport.contentWidth;
         host.width = preferred - Kirigami.Units.smallSpacing * 2;
-        verify(waitForRendering(host));
+        waitForPolish(findChild(host, "tab0").parent);
+        wait(0);
         verify(!host.tabsOverflow);
         verify(!viewport.interactive);
         verifyRevealed(host, 0);
@@ -652,7 +653,7 @@ TestCase {
             var tab = findChild(host, "tab" + i);
             var width = tab.width;
             host.selectedIndex = i;
-            verify(waitForRendering(host));
+            waitForPolish(findChild(host, "tab0").parent);
             compare(tab.width, width);
             verify(!tab.textTruncated);
         }
@@ -660,7 +661,8 @@ TestCase {
         host.width = 280;
         tryCompare(host, "tabsOverflow", true);
         tryCompare(viewport, "contentWidth", preferred);
-        verify(waitForRendering(host));
+        waitForPolish(findChild(host, "tab0").parent);
+        wait(0);
         verify(viewport.interactive);
         verifyRevealed(host, 7);
     }
