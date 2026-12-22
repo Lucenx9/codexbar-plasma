@@ -298,6 +298,21 @@ TestCase {
         compare(Analysis.comparison([], false, now), null)
     }
 
+    function test_comparisonAfterLocalDateRollback() {
+        var cost = CostResponse.normalizeSnapshot({
+            provider: "codex", updatedAt: new Date(now).toISOString(),
+            totals: {totalCost: 1, totalTokens: 10},
+            daily: [{date: "2026-11-02", totalCost: 1, totalTokens: 10}]
+        }, 30)
+        var yesterday = new Date(2026, 10, 12, 12).getTime()
+        for (var item of [cost, Privacy.cost(cost, true)]) {
+            for (var tokens of [false, true]) {
+                compare(Analysis.comparison([item], tokens, now).changePercent, -100)
+                compare(Analysis.comparison([item], tokens, yesterday), null)
+            }
+        }
+    }
+
     function test_incompletePricingDoesNotHideCompleteTokenComparison_data() {
         return [
             {tag: "unpriced", field: "unpriced", privacy: false},

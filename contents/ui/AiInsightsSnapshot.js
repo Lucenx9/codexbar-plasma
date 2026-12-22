@@ -148,14 +148,17 @@ function periodComparison(totals, metric) {
 
 // Two complete, adjacent seven-day periods ending yesterday, or nothing. Today
 // is partial and a missing or unknown day would make the comparison invented.
-// The history ends at the day it was scanned, so it must reach today: a scan
-// from before midnight saw only part of yesterday.
+// After a clock rollback even a scan from tomorrow can contain today's row.
+// Legacy snapshots without a scan date still rely on that row alone.
 function periods(tokenCost, nowMs, metric) {
     var daily = field(tokenCost, "daily")
     if (!Array.isArray(daily) || field(tokenCost, "historyCoverageEstablished") === false) return null
-    var byDate = historyDates(daily)
     var now = new Date(nowMs)
-    if (!Guards.hasOwnKey(byDate, dateKey(now)) || byDate[dateKey(now)] === null) return null
+    var today = dateKey(now)
+    var scanDay = field(tokenCost, "scanDay")
+    if (scanDay && scanDay !== today) return null
+    var byDate = historyDates(daily)
+    if (!Guards.hasOwnKey(byDate, today) || byDate[today] === null) return null
     var totals = periodTotals(byDate, now, metric)
     return totals ? periodComparison(totals, metric) : null
 }

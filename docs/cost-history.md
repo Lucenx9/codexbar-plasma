@@ -32,10 +32,12 @@ before a share can be displayed. Missing prices, incomplete breakdowns, or
 failed scans suppress the affected shares while keeping available amounts
 visible. Token rankings use the separate token breakdown.
 
-Weekly comparisons require fourteen complete days before today, a scan reaching
-today, unambiguous dates, and finite amounts. Money also requires complete
-pricing; unpriced history can still support a token comparison. Excluded
-incomplete requests invalidate either comparison. Comparisons never fetch extra
+Weekly comparisons require fourteen complete days before today, a row for
+today, unambiguous dates, and finite amounts. When the scan date is known,
+it must match the current local date, including after a clock rollback.
+Money requires complete pricing. Unpriced history can still support a token
+comparison. Excluded incomplete requests invalidate either comparison.
+Comparisons never fetch extra
 history. Arithmetic uses unrounded weekly sums, including sub-cent values;
 displayed money and AI payloads round to cents. Numeric comparisons survive
 privacy projection. Model lists share a 128-row bound and mark truncation.

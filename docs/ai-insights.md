@@ -104,10 +104,11 @@ no free-text prompt.
   cannot establish headroom. Legacy confidence behavior is retained. Stale,
   empty, or unavailable providers are excluded; no current provider means no
   request. Forecasts come only from normalized CLI pace, never extrapolation.
-- Spend and token comparisons require already loaded history covering all
-  fourteen complete days before today and reaching today, with finite amounts,
-  established coverage, and no missing, unknown, partial, or duplicate dates in
-  that span or today. Duplicates outside it do not invalidate comparisons.
+- Spend and token comparisons use the same
+  [scan date check](cost-history.md#global-analysis) as Usage & Spend. Loaded
+  history must cover the fourteen complete days before today, with finite
+  amounts, established coverage, and no missing, unknown, partial, or duplicate
+  dates in that span or today. Duplicates outside it do not invalidate comparisons.
   Generating an insight never starts a cost scan.
 - Currencies remain per provider and are never summed across providers.
   Approximate or estimated sources, including an estimated share, set
