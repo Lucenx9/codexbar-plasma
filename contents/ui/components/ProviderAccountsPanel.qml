@@ -157,9 +157,10 @@ ColumnLayout {
                 readonly property bool textTruncated: accountFontMetrics.advanceWidth(fullLabel)
                     > Math.max(0, width - labelPadding)
 
-                // Measure the full label independently: measuring elided text
-                // through implicitWidth would feed the truncation back into sizing.
-                width: Math.min(accountFontMetrics.advanceWidth(fullLabel) + labelPadding, parent.width)
+                // The desktop style otherwise measures the elided text, which
+                // depends on the button width and can trigger a binding loop.
+                implicitWidth: accountFontMetrics.advanceWidth(fullLabel) + labelPadding
+                width: Math.min(implicitWidth, parent.width)
                 hoverEnabled: true
                 checkable: true
                 checked: accountSelected

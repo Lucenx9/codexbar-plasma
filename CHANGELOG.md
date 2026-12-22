@@ -23,6 +23,7 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Avoid a layout loop when the popup shortens long account names.
 - Keep weekly comparisons in Usage & Spend and AI Insights tied to today's
   scan when a clock or time zone change moves the local date backward.
 - Warn again about predicted exhaustion in a new quota window even if the

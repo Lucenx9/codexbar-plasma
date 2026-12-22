@@ -1913,6 +1913,7 @@ TestCase {
     }
 
     function test_longAccountButtonsFitAndKeepFullAccessibleNames(data) {
+        failOnWarning(/Binding loop detected/);
         applet.selectedAccount = "";
         var view = createControl("ProviderAccountsPanel", {
             applet: applet,
@@ -1933,6 +1934,11 @@ TestCase {
         var fullLabel = applet.accountItems[0].account + " · " + applet.accountItems[0].subtitle;
         compare(button.Accessible.name, fullLabel);
         verify(button.plainText.length < fullLabel.length);
+        var fullWidth = button.implicitWidth;
+        view.width = 360;
+        tryCompare(button, "width", 360);
+        compare(button.implicitWidth, fullWidth);
+        compare(button.Accessible.name, fullLabel);
         button.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         compare(applet.selectedAccount, applet.accountItems[0].account);
