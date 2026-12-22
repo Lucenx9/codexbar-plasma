@@ -171,7 +171,8 @@ Rectangle {
         id: globalTabContent
 
         anchors.fill: parent
-        anchors.margins: Kirigami.Units.smallSpacing
+        // Provider tabs center in the full height too, so labels in both groups
+        // share a baseline when a large font fills the strip.
         anchors.leftMargin: tab.contentInset
         anchors.rightMargin: tab.contentInset
         // Spacing around the empty centering spacers would push the icon

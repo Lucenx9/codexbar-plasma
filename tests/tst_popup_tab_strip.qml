@@ -169,6 +169,33 @@ TestCase {
         verifyLabelContrast();
     }
 
+    function test_largeLabelsStayCenteredInTheTab() {
+        var host = createStrip();
+        var tab = findChild(host, "tab0");
+        var label = findLabel(tab);
+        verify(label !== null);
+        // Shrinking the strip stands in for a label that outgrows its insets.
+        host.height = label.height + Kirigami.Units.smallSpacing;
+        tryVerify(function () {
+            return tab.height < label.height + Kirigami.Units.smallSpacing * 2;
+        });
+        tryVerify(function () {
+            return Math.abs(label.mapToItem(tab, 0, label.height / 2).y - tab.height / 2) <= 1;
+        }, 1000, "the label drifted off center");
+    }
+
+    function findLabel(item) {
+        for (var i = 0; i < item.children.length; i++) {
+            var child = item.children[i];
+            if (child.visible && child.text !== undefined && child.elide !== undefined)
+                return child;
+            var nested = findLabel(child);
+            if (nested)
+                return nested;
+        }
+        return null;
+    }
+
     function test_keyboardRingContrastsWithTheStripAndTheSelectedTab() {
         var host = createStrip();
         host.Kirigami.Theme.inherit = false;

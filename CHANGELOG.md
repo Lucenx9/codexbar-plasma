@@ -10,8 +10,21 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Changed
+
+- Give provider page sections more room above their dividers, and separate
+  detail rows that have meters, so each meter reads with its own label.
+- Align popup cards, quota bars and header buttons with the right edge of the
+  tab strip. Content now makes room for a scroll bar only when one is shown.
+- Hide the divider between general and provider tabs when a tab next to it is
+  selected.
+- Show every session state at the same text size. Color and weight still set
+  active sessions apart.
+
 ### Fixed
 
+- Keep general and provider tab labels on the same line at large font sizes.
+- Keep content clear of the scroll bar in right-to-left layouts.
 - Keep the seven-day comparison in Usage & Spend on the current day when no
   provider quotas are available.
 - Run a due automatic widget update check within about an hour of the

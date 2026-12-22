@@ -18,7 +18,6 @@ RowLayout {
         Kirigami.Theme.backgroundColor)
 
     Layout.fillWidth: true
-    Layout.rightMargin: Kirigami.Units.smallSpacing
     spacing: Kirigami.Units.largeSpacing
 
     Rectangle {

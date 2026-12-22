@@ -245,7 +245,7 @@ ColumnLayout {
                 visible: detailEntry.progress !== null
                 Layout.fillWidth: true
                 Layout.preferredHeight: detailSection.applet.compactMeterTrackHeight
-                Layout.bottomMargin: Kirigami.Units.smallSpacing / 2
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
                 radius: height / 2
                 color: Qt.alpha(Kirigami.Theme.textColor, 0.1)
                 clip: true

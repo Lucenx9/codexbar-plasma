@@ -225,7 +225,6 @@ ColumnLayout {
         id: spendHeaderRow
 
         Layout.fillWidth: true
-        Layout.rightMargin: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing
 
         ColumnLayout {
@@ -306,7 +305,6 @@ ColumnLayout {
         visible: view.applet.costUsageEnabled !== false
 
         Layout.fillWidth: true
-        Layout.rightMargin: Kirigami.Units.smallSpacing
         columnSpacing: Kirigami.Units.smallSpacing
         rowSpacing: Kirigami.Units.smallSpacing
 
@@ -490,9 +488,9 @@ ColumnLayout {
         clip: true
         PlasmaComponents.ScrollBar.horizontal.policy: PlasmaComponents.ScrollBar.AlwaysOff
 
-        ColumnLayout {
+        Components.ScrollColumn {
             id: historyContent
-            width: Math.max(0, parent.width - Kirigami.Units.smallSpacing)
+            scrollView: spendHistoryScroll
             height: !view.historyAvailable || view.providerCosts.length > 0 || view.applet.identifiedTokensEnabled === true
                 ? implicitHeight : Math.max(implicitHeight, spendHistoryScroll.availableHeight)
             spacing: Kirigami.Units.largeSpacing

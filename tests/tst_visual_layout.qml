@@ -1357,6 +1357,8 @@ TestCase {
         verify(ThemeContrast.contrastRatio(active.color, card.surfaceColor) >= 4.5);
         verify(active.color !== applet.brandAccent);
         compare(idle.opacity, applet.secondaryTextOpacity);
+        // Color and weight carry the state; the type size stays the same.
+        compare(idle.font.pixelSize, active.font.pixelSize);
     }
 
     function test_sessionSummaryCountsKnownActiveStates() {

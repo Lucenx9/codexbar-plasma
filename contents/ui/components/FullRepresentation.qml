@@ -296,12 +296,22 @@ Item {
             }
 
             Rectangle {
+                id: tabGroupDivider
+                objectName: "tabGroupDivider"
+
+                // A selected neighbour's surface already marks the boundary.
+                readonly property var selectedTab: providerTabsBar.selectedTab
+                readonly property bool besideSelection: selectedTab !== null
+                    && Math.max(selectedTab.x - x - width, x - selectedTab.x - selectedTab.width)
+                        <= Kirigami.Units.smallSpacing
+
                 visible: applet.providers.length > 0
                     && (applet.overviewAvailable || applet.spendAvailable || applet.sessionsAvailable)
                 Layout.preferredHeight: providerTabsBar.tabHeight - Kirigami.Units.smallSpacing * 2
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignVCenter
                 color: applet.withAlpha(Kirigami.Theme.textColor, 0.12)
+                opacity: besideSelection ? 0 : 1
             }
 
             Repeater {
@@ -795,7 +805,6 @@ Item {
                 id: overviewHeaderRow
 
                 Layout.fillWidth: true
-                Layout.rightMargin: Kirigami.Units.smallSpacing
                 spacing: Kirigami.Units.smallSpacing
 
                 ColumnLayout {
@@ -865,10 +874,8 @@ Item {
                 clip: true
                 PlasmaComponents.ScrollBar.horizontal.policy: PlasmaComponents.ScrollBar.AlwaysOff
 
-                ColumnLayout {
-                    width: Math.max(
-                        0,
-                        overviewScroll.availableWidth - Kirigami.Units.smallSpacing)
+                Components.ScrollColumn {
+                    scrollView: overviewScroll
                     spacing: Kirigami.Units.largeSpacing
 
                     Item {
@@ -967,12 +974,10 @@ Item {
                 clip: true
                 PlasmaComponents.ScrollBar.horizontal.policy: PlasmaComponents.ScrollBar.AlwaysOff
 
-                ColumnLayout {
+                Components.ScrollColumn {
                     id: providerScrollContent
 
-                    width: Math.max(
-                        0,
-                        providerScroll.availableWidth - Kirigami.Units.smallSpacing)
+                    scrollView: providerScroll
                     spacing: Kirigami.Units.largeSpacing
 
                     Item {
@@ -1154,8 +1159,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
 
-                        Kirigami.Separator {
-                            Layout.fillWidth: true
+                        Components.SectionSeparator {
                             opacity: applet.secondaryTextOpacity
                         }
 
@@ -1189,8 +1193,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
 
-                        Kirigami.Separator {
-                            Layout.fillWidth: true
+                        Components.SectionSeparator {
                             opacity: applet.secondaryTextOpacity
                         }
 
@@ -1264,8 +1267,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
 
-                        Kirigami.Separator {
-                            Layout.fillWidth: true
+                        Components.SectionSeparator {
                             opacity: applet.secondaryTextOpacity
                         }
 
@@ -1350,8 +1352,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
 
-                        Kirigami.Separator {
-                            Layout.fillWidth: true
+                        Components.SectionSeparator {
                             opacity: applet.secondaryTextOpacity
                         }
 
@@ -1362,6 +1363,7 @@ Item {
 
                             delegate: Components.ProviderDetailSection {
                                 required property int index
+                                Layout.topMargin: index > 0 ? Kirigami.Units.largeSpacing : 0
                                 applet: fullRoot.applet
                                 providerData: applet.presentedProviderData
                                 onHideRequested: fullRoot.hideDetailSection(index, sectionData, visibilityAction.visualFocus)
@@ -1431,8 +1433,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
 
-                        Kirigami.Separator {
-                            Layout.fillWidth: true
+                        Components.SectionSeparator {
                             opacity: applet.secondaryTextOpacity
                         }
 
@@ -1586,15 +1587,13 @@ Item {
                             providerActionsToggle.expanded = false
                         }
 
-                        Kirigami.Separator {
-                            Layout.fillWidth: true
+                        Components.SectionSeparator {
                             opacity: applet.secondaryTextOpacity
                         }
 
                         Components.DisclosureButton {
                             id: providerActionsToggle
                             objectName: "providerActionsToggle"
-                            Layout.topMargin: Kirigami.Units.smallSpacing
                             plainText: i18n("Provider actions")
                             onClicked: expanded = !expanded
                         }

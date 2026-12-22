@@ -108,16 +108,12 @@ ColumnLayout {
         id: timeLabels
     }
 
-    Kirigami.Separator {
-        Layout.fillWidth: true
+    Components.SectionSeparator {
         opacity: tokenCostSection.applet.secondaryTextOpacity
     }
 
-    // Matches the gap above the separator so the metric toggle does not
-    // crowd the rule.
     RowLayout {
         Layout.fillWidth: true
-        Layout.topMargin: Kirigami.Units.smallSpacing
 
         PlainHeading {
             text: i18n("Cost")
