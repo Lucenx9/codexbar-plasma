@@ -491,7 +491,8 @@ authoritative recovery/escalation can change them. Nonauthoritative observations
 preserve announced quota severity and same-window pace warnings but disarm reset
 notifications. Stale usage never rebuilds baselines.
 
-Pace memo uses stable row identity and the last validated reset instant. Missing
+For each stable row identity, pace memo keeps the last validated reset instant
+even on a quiet first reading or after a warning clears. Missing
 reset metadata cannot split a warning or hide measured recovery. Only a distinct
 known reset instant starts a new window; untrusted rows cannot alter it.
 Predictive notifications fire on a new projected-exhaustion transition, after a

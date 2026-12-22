@@ -240,6 +240,49 @@ TestCase {
         compare(recurring.intents[0].kind, "pace");
         compare(observe("observe", recurring.nextMemo).intents.length, 0);
     }
+    function test_paceWindowAcrossUndatedWarning_data() {
+        var first = "2026-11-12T18:00:00Z";
+        var next = "2026-11-19T18:00:00Z";
+        return [
+            {tag: "quiet-baseline", initial: first, finalReset: next, expected: ["pace"]},
+            {tag: "measured-sibling", initial: first, sibling: true, finalReset: next, expected: ["pace"]},
+            {tag: "reset-only", initial: first, resetOnly: true, finalReset: next, expected: ["pace"]},
+            {tag: "recovery", initial: first, recover: true, finalReset: next, expected: ["pace"]},
+            {tag: "same-window", initial: first, finalReset: first, expected: []},
+            {tag: "first-known-date", initial: "", finalReset: next, expected: []}
+        ];
+    }
+    function test_paceWindowAcrossUndatedWarning(data) {
+        notifyPredictivePaceWarnings = true;
+        var payload = {provider: "codex", usage: {primary: {resetsAt: data.initial}}, pace: {}};
+        if (data.sibling) {
+            payload.usage.secondary = {usedPercent: 20};
+        } else if (!data.resetOnly) {
+            payload.usage.primary.usedPercent = 60;
+            payload.pace.primary = {willLastToReset: !data.recover, etaSeconds: 3600};
+        }
+        providers = [ProviderSnapshot.normalize(payload, 1000)];
+        var baseline = observe("prime");
+        compare(baseline.intents.length, 0);
+
+        payload.usage.primary = {usedPercent: 60};
+        if (data.recover) {
+            payload.pace.primary.willLastToReset = true;
+            providers = [ProviderSnapshot.normalize(payload, 2000)];
+            baseline = observe("observe", baseline.nextMemo);
+            compare(baseline.intents.length, 0);
+        }
+        payload.pace.primary = {willLastToReset: false, etaSeconds: 3600};
+        providers = [ProviderSnapshot.normalize(payload, 3000)];
+        var warning = observe("observe", baseline.nextMemo);
+        compare(warning.intents.map(intent => intent.kind), data.resetOnly ? [] : ["pace"]);
+
+        payload.usage.primary.resetsAt = data.finalReset;
+        providers = [ProviderSnapshot.normalize(payload, 4000)];
+        var dated = observe("observe", warning.nextMemo);
+        compare(dated.intents.map(intent => intent.kind), data.expected);
+        compare(observe("observe", dated.nextMemo).intents.length, 0);
+    }
     function test_oldSuccessfulQuotaPreservesNotificationBaseline_data() {
         return [
             {

@@ -215,6 +215,19 @@ TestCase {
         verify(JSON.parse(build([provider("claude", {tokenCost: history(20, 3, 2)})]).text).providers[0].spend)
     }
 
+    function test_mismatchedScanDayKeepsQuotasWithoutChangeSignals() {
+        var cost = history(20, 3, 1)
+        for (var offset of [-1, 1]) {
+            cost.scanDay = dayLabel(offset)
+            var snapshot = JSON.parse(build([provider("claude", {tokenCost: cost})]).text)
+            compare(snapshot.providers[0].quotas.length, 2)
+            verify(snapshot.providers[0].spend === undefined)
+            verify(snapshot.providers[0].tokens === undefined)
+            verify(!snapshot.signals.some(signal =>
+                signal.kind === "spendChange" || signal.kind === "tokenChange"))
+        }
+    }
+
     function test_overflowingPeriodsProduceNoComparison() {
         // 7 x 1e308 overflows a double; the totals are unknown, not null.
         var overflowing = history(20, 1e308, 1e308)

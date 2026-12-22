@@ -194,15 +194,12 @@ function primeRow(nextMemo, observation, index, settings) {
     if (settings.quotaEnabled && level.length > 0) {
         nextMemo[quotaKey(observation, row, index)] = level
     }
-    if (settings.paceEnabled && paceActive(row, false)) {
-        nextMemo[paceKey(observation, row, index)] = {reset: paceReset(row)}
-    }
     if (settings.resetEnabled && resetDecision(row, false, settings).armed) {
         nextMemo[resetKey(observation, row, index)] = "1"
     }
 }
 
-function primeScope(nextMemo, observation, settings) {
+function primeScope(nextMemo, observation, settings, previousMemo) {
     var rows = Array.isArray(observation.rows) ? observation.rows : []
     for (var i = 0; i < rows.length; i++) {
         if (!rows[i]) continue
@@ -217,6 +214,9 @@ function primeScope(nextMemo, observation, settings) {
         if (resetUsagePercent(rows[i]) === null && rows[i].paceKnown !== true) continue
         primeRow(nextMemo, observation, i, settings)
     }
+    // Reset dates can arrive before the first measurement. Track them across
+    // startup readings, but discard all warning intents while priming.
+    if (settings.paceEnabled) processPace(previousMemo, nextMemo, observation)
 }
 
 function quotaLevel(row, previousLevel) {
@@ -278,21 +278,20 @@ function processPace(previousMemo, nextMemo, observation) {
         if (decision.notify) {
             intents.push({kind: "pace", rowIndex: i})
         }
-        nextMemo[key] = {reset: decision.reset}
+        nextMemo[key] = decision.state
     }
     return intents
 }
 
 function paceDecision(row, previous) {
-    var reset = Normalizer.authoritativeQuota(row) ? paceReset(row) : ""
-    var changedWindow = paceWindowChanged(previous, reset)
-    if (!paceActive(row, !!previous && !changedWindow)) {
-        return null
-    }
-    // Missing reset metadata is not a new window. Keep its last known
-    // identity while allowing a measured recovery to clear the row state.
-    return {reset: reset || (previous ? previous.reset : ""),
-        notify: !previous || changedWindow}
+    var reset = paceReset(row)
+    var wasActive = previous?.active === true && !paceWindowChanged(previous, reset)
+    var active = paceActive(row, wasActive)
+    // Recovery clears the warning. Keep the window identity so an undated
+    // warning can still be distinguished from one after the next reset.
+    var knownReset = reset || (previous ? previous.reset : "")
+    if (!active && !knownReset) return null
+    return {state: {active: active, reset: knownReset}, notify: active && !wasActive}
 }
 
 function paceWindowChanged(previous, reset) {
@@ -301,6 +300,7 @@ function paceWindowChanged(previous, reset) {
 }
 
 function paceReset(row) {
+    if (!Normalizer.authoritativeQuota(row)) return ""
     var reset = SubscriptionDates.date(row && row.resetsAt, false, "reset")
     return reset ? String(reset.timestampMs) : ""
 }
@@ -379,7 +379,7 @@ function processUsage(previousMemo, nextMemo, observation, settings) {
     }
     clearObservedRowState(nextMemo, observation)
     if (!previousMemo || previousMemo[scopePrimedKey(observation)] !== "1") {
-        primeScope(nextMemo, observation, settings)
+        primeScope(nextMemo, observation, settings, previousMemo)
         return []
     }
     var intents = []
