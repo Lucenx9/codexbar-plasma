@@ -413,6 +413,17 @@ TestCase {
         compare(below.providers[0].spend.changeMultiple, 5.6)
     }
 
+    function test_largeTokenHalfPointAndItsNeighbours() {
+        var cost = history(14, 1, 1)
+        cost.daily.forEach(day => { day.tokens = 0 })
+        cost.daily[0].tokens = 1122927977391400
+        for (var offset of [-1, 0, 1]) {
+            cost.daily[7].tokens = 1690006605974057 + offset
+            var snapshot = JSON.parse(build([provider("codex", {rows: [], tokenCost: cost})]).text)
+            compare(snapshot.providers[0].tokens.changePercent, offset < 0 ? 50 : 51)
+        }
+    }
+
     function test_largeTokenChangesKeepTheirExactThresholdSide() {
         var cost = history(14, 1, 1)
         cost.daily.forEach(function(day) { day.tokens = 0 })

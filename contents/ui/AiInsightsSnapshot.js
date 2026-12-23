@@ -120,12 +120,29 @@ function scaledRatio(amount, previous, scale) {
     return finite(scaled) ? scaled / previous : amount / previous * scale
 }
 
-function changeMultiple(current, previous, relativeTolerance) {
-    var scale = current / previous < 10 ? 10 : 1
-    var ratio = scaledRatio(current, previous, scale)
+function roundTokenRatio(amount, previous, scale, ratio) {
+    if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(previous)) return Math.round(ratio)
+    // Compare against the half point in whole tokens. Split the denominator
+    // before multiplying so that scaling a large count cannot erase a token.
+    var lower = Math.floor(ratio)
+    var numerator = 2 * lower + 1
+    var divisor = 2 * scale
+    var remainder = previous % divisor
+    var cutoff = (previous - remainder) / divisor * numerator + Math.ceil(remainder * numerator / divisor)
+    return amount >= cutoff ? lower + 1 : lower
+}
+
+function roundedChange(amount, previous, scale, relativeTolerance) {
+    var ratio = scaledRatio(amount, previous, scale)
+    if (relativeTolerance === 0 && scale > 1) return roundTokenRatio(amount, previous, scale, ratio)
     // At extreme ratios the error bound can exceed a whole display unit.
     var margin = relativeTolerance * scale
-    return Math.round(margin < 0.5 ? ratio + margin : ratio) / scale
+    return Math.round(margin < 0.5 ? ratio + margin : ratio)
+}
+
+function changeMultiple(current, previous, relativeTolerance) {
+    var scale = current / previous < 10 ? 10 : 1
+    return roundedChange(current, previous, scale, relativeTolerance) / scale
 }
 
 function periodChange(current, previous, isSpend, providerCount = 1) {
@@ -141,7 +158,7 @@ function periodChange(current, previous, isSpend, providerCount = 1) {
     var relativeTolerance = tolerance / previous
     var significantChange = Math.abs(delta / previous) >= changeSignalPercent / 100 - relativeTolerance
     if (current <= previous * 4 + tolerance) {
-        var rounded = Math.round(percent + relativeTolerance * 100)
+        var rounded = roundedChange(delta, previous, 100, relativeTolerance)
         var value = !significantChange && Math.abs(rounded) === changeSignalPercent ? percent : rounded
         return {key: "changePercent", value: value, significantChange: significantChange}
     }
