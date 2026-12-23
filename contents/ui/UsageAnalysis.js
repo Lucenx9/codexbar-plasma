@@ -56,22 +56,10 @@ function applyObservedDayTrust(selected, row) {
 function dailyPoints(format, costs, showsTokens) {
     var items = filterCosts(costs, "").slice(0, Normalizer.maximumCostSnapshots)
     var ambiguous = ambiguousDates(items, showsTokens)
-    var points = Costs.spendDailyPoints(format, items, showsTokens).filter(function(point) {
-        return !Guards.hasOwnKey(ambiguous, point.label)
+    var points = Costs.spendDailyPoints(format, items, showsTokens, ambiguous).filter(function(point) {
+        return Normalizer.costHistoryLabelIsUsable(point.label)
     })
-    // Retain the date even when duplicate values overflowed or had no metric.
-    // A partial sum from healthy providers cannot establish this day's total.
-    Object.keys(ambiguous).forEach(function(label) { points.push({label: label, value: null}) })
-    points.sort(function(a, b) { return a.label.localeCompare(b.label) })
-    var currency = Currency.spendCurrency(items)
-    var formatted = points.slice(-365).filter(function(point) {
-        return !/^\d{4}-\d{2}-\d{2}$/.test(point.label)
-            || Normalizer.parsedCalendarDateKey(point.label) !== null
-    }).map(function(point) {
-        return Object.assign({}, point, {displayValue: point.value === null ? null
-            : Display.metricText(format, point.value, currency, showsTokens)})
-    })
-    return hasCalendarHistory(formatted) ? Lines.calendarPoints(formatted) : formatted
+    return hasCalendarHistory(points) ? Lines.calendarPoints(points) : points
 }
 
 function hasCalendarHistory(points) {
@@ -80,13 +68,13 @@ function hasCalendarHistory(points) {
 
 function ambiguousDates(items, showsTokens) {
     var currency = Currency.spendCurrency(items)
-    var result = ({})
+    var result = new Set()
     items.filter(function(item) {
         return showsTokens || Currency.costMatchesSpendCurrency(item, currency)
     }).forEach(function(item) {
         var dates = Snapshot.historyDates(Array.isArray(item.daily) ? item.daily : [])
         Object.keys(dates).forEach(function(label) {
-            if (dates[label] === null) result[label] = true
+            if (dates[label] === null) result.add(label)
         })
     })
     return result

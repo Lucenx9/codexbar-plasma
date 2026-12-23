@@ -68,8 +68,9 @@ The owning code is [ProviderNormalizer.mjs](../contents/ui/ProviderNormalizer.mj
   prevent zero-day inference. Observed days remain available.
 - Calendar keys must be `YYYY-MM-DD` strings. Impossible calendar dates are
   excluded from daily amounts and model totals; they still prevent zero-day
-  inference. Objects and arrays cannot extend a range. Bounded non-date legacy
-  labels retain sequence behavior and use aggregate bars in Usage & Spend.
+  inference. Objects and arrays cannot extend a range. When a series includes
+  legacy labels such as weekday names, Usage & Spend shows aggregate bars in
+  first-seen order. A series of calendar dates stays chronological.
 - Day models come only from the selected daily record's `modelBreakdowns`, never
   period totals. Daily models are projected after calendar selection and row
   limits. Average-only rows skip that projection. Display at most six models

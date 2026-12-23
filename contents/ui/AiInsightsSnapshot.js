@@ -113,26 +113,40 @@ function periodTotals(byDate, now, metric) {
     return {sums: sums, incomplete: incomplete}
 }
 
+// Scaling first keeps exact half points such as 29/200 (14.5%). Divide
+// first only when the intermediate product would overflow.
+function scaledRatio(amount, previous, scale) {
+    var scaled = amount * scale
+    return finite(scaled) ? scaled / previous : amount / previous * scale
+}
+
+function changeMultiple(current, previous, relativeTolerance) {
+    var scale = current / previous < 10 ? 10 : 1
+    var ratio = scaledRatio(current, previous, scale)
+    // At extreme ratios the error bound can exceed a whole display unit.
+    var margin = relativeTolerance * scale
+    return Math.round(margin < 0.5 ? ratio + margin : ratio) / scale
+}
+
 function periodChange(current, previous, isSpend, providerCount = 1) {
     if (!(previous > 0)) return null
-    var relativeChange = (current - previous) / previous
-    var percent = relativeChange * 100
+    var delta = current - previous
+    var percent = scaledRatio(delta, previous, 100)
     if (!finite(percent)) return null
     // Include rounding from the daily spend sums and from combining provider
     // totals. Token comparisons use no decimal tolerance.
     var tolerance = isSpend
         ? Math.max(current, previous) * Number.EPSILON * (comparisonDays + providerCount - 1)
         : 0
-    var significantChange = Math.abs(relativeChange) >= changeSignalPercent / 100 - tolerance / previous
+    var relativeTolerance = tolerance / previous
+    var significantChange = Math.abs(delta / previous) >= changeSignalPercent / 100 - relativeTolerance
     if (current <= previous * 4 + tolerance) {
-        var rounded = Math.round(percent)
+        var rounded = Math.round(percent + relativeTolerance * 100)
         var value = !significantChange && Math.abs(rounded) === changeSignalPercent ? percent : rounded
         return {key: "changePercent", value: value, significantChange: significantChange}
     }
     // Keep one precomputed form; small models otherwise confuse multiples and percentages.
-    var ratio = current / previous
-    var multiple = ratio < 10 ? Math.round(ratio * 10) / 10 : Math.round(ratio)
-    return {key: "changeMultiple", value: multiple, significantChange: true}
+    return {key: "changeMultiple", value: changeMultiple(current, previous, relativeTolerance), significantChange: true}
 }
 
 function periodComparison(totals, metric) {
@@ -217,11 +231,11 @@ function providerRecord(item, nowMs) {
     if (typeof id !== "string" || !providerPattern.test(id)) {
         return null
     }
-    // A retained measurement is not current consumption, so it carries no numbers.
-    if (field(item, "usageStale") === true) {
-        return {id: id, state: "stale"}
-    }
-    var record = {id: id, state: "current", quotas: []}
+    if (field(item, "usageStale") === true) return null
+    // History loads independently and can still be present after usage failed.
+    var error = field(item, "error")
+    if (typeof error === "string" && error.length > 0) return null
+    var record = {id: id, quotas: []}
     var rows = field(item, "rows")
     for (var i = 0; Array.isArray(rows) && i < rows.length && record.quotas.length < maximumQuotas; i++) {
         var row = quota(rows[i], nowMs)
@@ -242,11 +256,7 @@ function providerRecord(item, nowMs) {
     if (field(item, "statusKnown") === true && severities.indexOf(severity) >= 0) {
         record.incident = severity
     }
-    if (record.quotas.length === 0 && !spent && !used) {
-        var error = field(item, "error")
-        return {id: id, state: typeof error === "string" && error.length > 0 ? "unavailable" : "noData"}
-    }
-    return record
+    return record.quotas.length > 0 || spent || used ? record : null
 }
 
 function quotaSignal(provider, q, warningPercent) {
@@ -306,11 +316,8 @@ function build(items, nowMs, warningPercent) {
     var seen = ({})
     for (var i = 0; Array.isArray(items) && i < items.length && records.length < maximumProviders; i++) {
         var record = providerRecord(items[i], nowMs)
-        // Only current measurements are sent. A stale, unavailable, or empty
-        // provider has nothing to explain, and models mention it anyway.
-        if (record && record.state === "current" && !Guards.hasOwnKey(seen, record.id)) {
+        if (record && !Guards.hasOwnKey(seen, record.id)) {
             seen[record.id] = true
-            delete record.state
             records.push(record)
         }
     }

@@ -164,20 +164,29 @@ export function projectRows(costs, showsTokens) {
     return result
 }
 
-export function spendDailyPoints(fmt, costs, showsTokens) {
+export function spendDailyPoints(fmt, costs, showsTokens, ambiguousDates = new Set()) {
     var items = Array.isArray(costs) ? costs : []
-    var byDate = ({})
+    // Legacy labels can be numeric. A Map keeps their first-seen order too.
+    var byDate = new Map()
     var currency = CostCurrency.spendCurrency(items)
     var incompleteScans = []
-    var context = { currency: currency, showsTokens: showsTokens, excludedDates: new Set() }
+    var context = { currency: currency, showsTokens: showsTokens,
+        excludedDates: new Set(), ambiguousDates: ambiguousDates }
     for (var i = 0; i < items.length; i++) {
         addDailySnapshot(byDate, items[i], context, incompleteScans)
     }
     var rows = spendPointRows(byDate, fmt, showsTokens)
-    rows.sort(function(a, b) { return a.label.localeCompare(b.label) })
+    return visibleSpendPoints(rows, context.excludedDates, incompleteScans)
+}
+
+function visibleSpendPoints(rows, excludedDates, incompleteScans) {
+    if (rows.every(CostChart.calendarDate)) {
+        rows.sort(function(a, b) { return a.label.localeCompare(b.label) })
+    }
     var visible = rows.slice(-CostChart.maximumCostHistoryPoints)
     for (var row of visible) {
-        if (context.excludedDates.has(row.label)
+        if (row.value === null) continue
+        if (excludedDates.has(row.label)
                 || incompleteScans.some(function(dates) { return !dates.has(row.label) })) row.partial = true
     }
     return visible
@@ -291,25 +300,39 @@ export function normalizedSpendDay(point, context) {
 
 export function addSpendDays(byDate, daily, context, measuredDates) {
     for (var i = 0; i < daily.length; i++) {
-        var point = normalizedSpendDay(daily[i], context)
-        if (!point) continue
-        if (measuredDates) measuredDates.add(point.label)
-        if (!Guards.hasOwnKey(byDate, point.label)) {
-            byDate[point.label] = { label: point.label, value: 0, currency: context.currency }
+        var day = daily[i]
+        var point = normalizedSpendDay(day, context)
+        if (measuredDates && point) measuredDates.add(point.label)
+        // Keep a gap in its original position even when no metric survived.
+        // Another provider's subtotal cannot resolve an ambiguous date.
+        if (Guards.isRecord(day) && context.ambiguousDates.has(day.label)) {
+            byDate.set(day.label, {label: day.label, value: null, displayValue: null})
+            continue
         }
-        byDate[point.label].value += point.value
-        if (CostTrust.acceptedIncompleteRequests(daily[i]) > 0) byDate[point.label].partial = true
+        if (!point) continue
+        var total = accumulateSpendDay(byDate, point)
+        if (CostTrust.acceptedIncompleteRequests(day) > 0) total.partial = true
     }
+}
+
+function accumulateSpendDay(byDate, point) {
+    var total = byDate.get(point.label)
+    if (total) {
+        total.value += point.value
+        return total
+    }
+    byDate.set(point.label, point)
+    return point
 }
 
 export function spendPointRows(byDate, fmt, showsTokens) {
     var result = []
-    for (var day in byDate) {
-        if (!Guards.hasOwnKey(byDate, day)) continue
-        var item = byDate[day]
-        // A sum that overflowed is unavailable, never a fabricated zero.
-        if (!isFinite(item.value)) continue
-        item.displayValue = AnalysisAmounts.metricText(fmt, item.value, item.currency, showsTokens)
+    for (var item of byDate.values()) {
+        if (item.value !== null) {
+            // A sum that overflowed is unavailable, never a fabricated zero.
+            if (!isFinite(item.value)) continue
+            item.displayValue = AnalysisAmounts.metricText(fmt, item.value, item.currency, showsTokens)
+        }
         result.push(item)
     }
     return result

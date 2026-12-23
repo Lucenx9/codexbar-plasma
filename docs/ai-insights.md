@@ -98,18 +98,22 @@ no free-text prompt.
 
 - Provider IDs match `^[a-z0-9][a-z0-9._-]{0,63}$`. The builder never reads
   account identity, organizations, login methods, CLI prose, titles, extra-window
-  labels, detail rows, models, projects, paths, sessions, or errors.
+  labels, detail rows, models, projects, paths, or sessions. It checks for a
+  nonempty usage error without including the message in the request.
 - Only current measured providers are included, at most eight, with at most
   four authoritative quota rows each. Estimated and unknown-confidence usage
   cannot establish headroom. Legacy confidence behavior is retained. Stale,
-  empty, or unavailable providers are excluded; no current provider means no
-  request. Forecasts come only from normalized CLI pace, never extrapolation.
+  empty, or unavailable providers are excluded. A failed usage refresh excludes
+  the provider even if history loaded independently. A successful refresh can
+  contribute a weekly comparison without quota rows. With no current provider,
+  no request starts. Forecasts come only from normalized CLI pace.
 - Spend and token comparisons use the same
   [scan date check](cost-history.md#global-analysis) as Usage & Spend. Loaded
-  history must cover the fourteen complete days before today, with finite
-  amounts, established coverage, and no missing, unknown, partial, or duplicate
-  dates in that span or today. Duplicates outside it do not invalidate comparisons.
-  Generating an insight never starts a cost scan.
+  history must have established coverage and an unambiguous row for today.
+  Each metric needs a single finite amount for each of the fourteen complete
+  days before today. Today's amounts are excluded. Duplicates outside this
+  range do not invalidate comparisons. Generating an insight never starts a
+  cost scan.
 - Currencies remain per provider and are never summed across providers.
   Approximate or estimated sources, including an estimated share, set
   `estimated`. Unpriced, unmetered, or incomplete-request days set `incomplete`.

@@ -141,6 +141,25 @@ TestCase {
         compare(build(null).text, "")
     }
 
+    function test_failedUsageCannotQualifyThroughHistoryOrQuotaRows() {
+        var costs = history(14, 3, 1)
+        var failed = provider("claude", {error: "Unavailable", rows: [], tokenCost: costs})
+        var partial = provider("codex", {error: "Unavailable"})
+        var current = provider("gemini")
+
+        var unavailable = build([failed, partial])
+        verify(!unavailable.sufficient)
+        compare(unavailable.text, "")
+        compare(unavailable.id, "")
+        compare(build([failed, partial, current]), build([current]))
+
+        failed.error = ""
+        var recovered = JSON.parse(build([failed]).text).providers[0]
+        compare(recovered.quotas, [])
+        compare(recovered.spend.last7Days, 21)
+        compare(recovered.tokens.last7Days, 14000)
+    }
+
     function test_partialHistoryProducesNoComparison() {
         var snapshot = JSON.parse(build([provider("claude", {tokenCost: history(10, 3, 1)})]).text)
         verify(snapshot.providers[0].spend === undefined)
@@ -250,6 +269,17 @@ TestCase {
         verify(kept.providers[0].spend.changeMultiple === undefined)
     }
 
+    function test_finiteChangesSurviveOverflowInIntermediateScaling() {
+        var costs = history(14, 0, 0)
+        costs.daily.forEach(day => { day.tokens = 0 })
+        costs.daily[0].tokens = 5e307
+        costs.daily[7].tokens = 1e308
+        var item = provider("claude", {rows: [], tokenCost: costs})
+        compare(JSON.parse(build([item]).text).providers[0].tokens.changePercent, 100)
+        costs.daily[0].tokens = 2e307
+        compare(JSON.parse(build([item]).text).providers[0].tokens.changeMultiple, 5)
+    }
+
     function test_completeHistoryComparesAdjacentCompleteWeeks() {
         var snapshot = JSON.parse(build([provider("claude", {tokenCost: history(20, 3, 2)})]).text)
         compare(snapshot.providers[0].spend, {last7Days: 21, previous7Days: 14, changePercent: 50,
@@ -343,6 +373,15 @@ TestCase {
             data.signal ? ["spendChange", "tokenChange"] : [])
     }
 
+    function test_weeklyHalfPercentRoundsUpInAmountsAndSignals() {
+        var cost = history(14, 2.57, 2)
+        cost.daily.forEach(function(day) { day.tokens = Math.round(day.cost * 100) })
+        var snapshot = JSON.parse(build([provider("claude", {rows: [], tokenCost: cost})]).text)
+        compare(snapshot.providers[0].spend.changePercent, 29)
+        compare(snapshot.providers[0].tokens.changePercent, 29)
+        compare(snapshot.signals.map(signal => signal.changePercent), [29, 29])
+    }
+
     function test_changeJustAboveThreeHundredPercentUsesAMultiple() {
         var snapshot = JSON.parse(build([provider("codex", {tokenCost: history(14, 400.25, 100)})]).text)
         compare(snapshot.providers[0].spend.changeMultiple, 4)
@@ -365,6 +404,13 @@ TestCase {
     function test_ratioRoundsAtTheOriginalDisplayBoundary() {
         var snapshot = JSON.parse(build([provider("codex", {tokenCost: history(14, 1.21, 0.20)})]).text)
         compare(snapshot.providers[0].spend.changeMultiple, 6.1)
+        var costs = history(14, 1.13, 0.20)
+        var result = JSON.parse(build([provider("claude", {rows: [], tokenCost: costs})]).text)
+        compare(result.providers[0].spend.changeMultiple, 5.7)
+        compare(result.signals[0].changeMultiple, 5.7)
+        costs.daily[7].cost -= 0.000001
+        var below = JSON.parse(build([provider("claude", {rows: [], tokenCost: costs})]).text)
+        compare(below.providers[0].spend.changeMultiple, 5.6)
     }
 
     function test_largeTokenChangesKeepTheirExactThresholdSide() {

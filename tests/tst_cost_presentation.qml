@@ -1217,6 +1217,16 @@ TestCase {
         compare(points[0].label, "Mon")
     }
 
+    function test_spendDailyPointsKeepLegacyLabelsInFirstSeenOrder() {
+        var costs = [
+            {daily: [dailyPoint("Tue", 2, 20, "USD"), dailyPoint("10", 3, 30, "USD")]},
+            {daily: [dailyPoint("9", 4, 40, "USD"), dailyPoint("Tue", 1, 10, "USD")]}
+        ]
+        var points = CostPresentation.spendDailyPoints(fmt, costs, true)
+        compare(points.map(point => point.label), ["Tue", "10", "9"])
+        compare(points.map(point => point.value), [30, 30, 40])
+    }
+
     function test_spendDailyPointsSortByLabelAndCarryDisplayText() {
         var costs = [{ totals: { currency: "USD" }, daily: [
             dailyPoint("2026-08-02", 1, 0, "USD"),
