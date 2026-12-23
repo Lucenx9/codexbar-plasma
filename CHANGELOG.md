@@ -23,6 +23,12 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Exclude providers whose usage refresh failed from AI Insights, even when
+  their weekly history or some quota readings are available.
+- Round weekly changes consistently in Usage & Spend and AI Insights. For
+  example, a 14.5% increase now reads as 15% for both spend and tokens.
+- Keep older history labels such as weekday names in their original order
+  in Usage & Spend charts.
 - Avoid a layout loop when the popup shortens long account names.
 - Keep weekly comparisons in Usage & Spend and AI Insights tied to today's
   scan when a clock or time zone change moves the local date backward.

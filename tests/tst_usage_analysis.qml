@@ -49,20 +49,34 @@ TestCase {
 
     function test_legacySequenceRemainsInspectable() {
         var cost = snapshot("codex", "USD", 1, 1)
-        cost.daily = [{label: "Mon", cost: 2, tokens: 20, currency: "USD"},
-            {label: "Tue", cost: 3, tokens: 30, currency: "USD"}]
+        cost.daily = [{label: "Tue", cost: 2, tokens: 20, currency: "USD"},
+            {label: "Fri", cost: 3, tokens: 30, currency: "USD"}]
         var points = Analysis.dailyPoints(null, [cost], false)
         compare(points.length, 2)
         compare(Analysis.hasCalendarHistory(points), false)
-        compare(points[0].label, "Mon")
+        compare(points[0].label, "Tue")
         compare(points[0].displayValue, "$2.00")
-        compare(Analysis.dayCosts([cost], "Tue")[0].totals.cost, 3)
+        compare(Analysis.dayCosts([cost], points[1].label)[0].totals.cost, 3)
         cost.daily.push({label: "2026-11-13", cost: 4, currency: "USD"})
         points = Analysis.dailyPoints(null, [cost], false)
-        compare(points.length, 3)
+        compare(points.map(point => point.label), ["Tue", "Fri", "2026-11-13"])
         compare(Analysis.hasCalendarHistory(points), false)
         cost.daily = [{label: "2026-02-30", cost: 2, currency: "USD"}]
         compare(Analysis.dailyPoints(null, [cost], false).length, 0)
+    }
+
+    function test_missingDuplicateKeepsItsPlaceAmongLegacyLabels() {
+        var cost = CostResponse.normalizeSnapshot({
+            provider: "codex", updatedAt: "2026-11-13T12:00:00Z", historyDays: 15,
+            totals: {totalCost: 5}, daily: [
+                {date: "Tue", totalCost: 1}, {date: "2026-11-11", totalTokens: 2},
+                {date: "2026-11-11", totalTokens: 3}, {date: "Fri", totalCost: 4}
+            ]
+        }, 15)
+        var points = Analysis.dailyPoints(null, [cost], false)
+        compare(points.map(point => point.label), ["Tue", "2026-11-11", "Fri"])
+        compare(points.map(point => point.value), [1, null, 4])
+        compare(points[1].displayValue, null)
     }
 
     function snapshot(provider, currency, current, previous) {
@@ -411,6 +425,12 @@ TestCase {
     function test_weeklyHalfPercentRoundsUpForDisplay() {
         var cost = snapshot("codex", "USD", 100.5, 100)
         compare(Analysis.comparison([cost], false, now).changePercent, 1)
+
+        var tokens = snapshot("codex", "USD", 0, 0)
+        tokens.daily.forEach(function(day, index) { day.tokens = index < 8 ? 229 : 200 })
+        compare(Analysis.comparison([tokens], true, now).changePercent, 15)
+        tokens.daily[1].tokens--
+        compare(Analysis.comparison([tokens], true, now).changePercent, 14)
     }
 
     function test_subCentComparisonUsesUnroundedTotals() {
@@ -508,6 +528,19 @@ TestCase {
         }
         if (data.second) compare(lines[0].points[0].value, data.tokens ? 20 : 2)
         compare(JSON.stringify(costs), original)
+    }
+
+    function test_duplicateAmountsStillEstablishPartialCoverageOnOtherDays() {
+        var partial = snapshot("codex", "USD", 2, 1)
+        partial.historyCoverageEstablished = false
+        partial.totals.cost = null
+        partial.daily = [partial.daily[1], partial.daily[1]]
+        var healthy = snapshot("claude", "USD", 3, 1)
+        healthy.daily = [healthy.daily[0]]
+        var points = Analysis.dailyPoints(null, [partial, healthy], false)
+        compare(points[0].value, null)
+        compare(points[1].value, 3)
+        verify(points[1].partial)
     }
 
     function test_calendarAndPathsRejectBadDataAndRespectBounds() {
