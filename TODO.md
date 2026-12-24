@@ -10,8 +10,9 @@ Issues linked below preserve discussion; this file owns parity status.
 
 - Last release reviewed: [CodexBar 0.88.3](https://github.com/steipete/CodexBar/releases/tag/v0.88.3),
   commit `d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68`, checked 2026-12-24.
-- Coverage against Plasma `abd71d6e`: [0.88.0–0.88.3 evidence](docs/research/2026-12-24-macos-parity-0.88.3.md)
-  and [tagged comparison](https://github.com/steipete/CodexBar/compare/v0.87.0...v0.88.3).
+- Coverage against Plasma `abd71d6e` is recorded in the
+  [review PR](https://github.com/Lucenx9/codexbar-plasma/pull/921) and
+  [0.88.0–0.88.3 evidence](docs/research/2026-12-24-macos-parity-0.88.3.md).
 - The [research index](docs/research/README.md) links earlier scoped reviews.
   The [0.56.2 audit](docs/research/2026-09-01-macos-parity-0.56.2.md) remains the
   full CLI baseline. Blockers retain their last verified CLI version.
