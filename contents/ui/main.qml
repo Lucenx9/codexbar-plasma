@@ -780,7 +780,8 @@ PlasmoidItem {
             account: i18n("Account hidden"),
             status: statusBadgeText(item.statusSeverity),
             error: i18n("Details hidden by privacy mode."),
-            placeholder: i18n("No usage yet"),
+            placeholder: item.placeholderKind !== "limitsUnavailable" ? i18n("No usage yet")
+                : i18n("Limits not available"),
             usage: i18n("Usage"),
             rowLabels: (item.rows || []).map(function(row) {
                 return rateWindowLabels.labelForLane(providerKey(item.provider), row.lane)

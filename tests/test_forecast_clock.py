@@ -193,6 +193,16 @@ TestCase {
         ];
     }
 
+    function test_privatePlaceholderKeepsItsMeaning() {
+        var applet = createTemporaryObject(harness, this, {privacyMode: true});
+        function placeholder(kind) {
+            return applet.providerPresentation(
+                {provider: "claude", rows: [], placeholderKind: kind, placeholder: "raw"}).placeholder;
+        }
+        compare(placeholder("noUsage"), "No usage yet");
+        compare(placeholder("limitsUnavailable"), "Limits not available");
+    }
+
     // No periodic refresh (or a long interval) keeps one snapshot on screen.
     // Its reset line counts down, so the run-out line beside it must as well.
     function test_popupRunOutFollowsTheClock(data) {

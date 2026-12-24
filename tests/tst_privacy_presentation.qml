@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import "../contents/ui/PrivacyPresentation.js" as Privacy
 import "../contents/ui/CostResponse.mjs" as CostResponse
+import "../contents/ui/OverviewProviders.js" as OverviewProviders
 
 TestCase {
     name: "PrivacyPresentation"
@@ -66,6 +67,19 @@ TestCase {
         compare(result.credits, 14)
         compare(JSON.stringify(source), before)
         compare(Privacy.provider(source, false, labels()), source)
+    }
+
+    // The popup drops "No usage yet" beside a cost section by this kind.
+    function test_providerKeepsThePlaceholderKind() {
+        var source = { provider: "litellm", placeholderKind: "noUsage", placeholder: "No usage yet" }
+        var result = Privacy.provider(source, true, labels())
+        compare(result.placeholder, "No usage")
+        compare(OverviewProviders.placeholderText(result, true), "")
+        compare(OverviewProviders.placeholderText(result, false), "No usage")
+        source.placeholderKind = "limitsUnavailable"
+        compare(OverviewProviders.placeholderText(Privacy.provider(source, true, labels()), true), "No usage")
+        source.placeholderKind = "confidential"
+        compare(Privacy.provider(source, true, labels()).placeholderKind, "")
     }
 
     function test_quotaPreservesOnlyBoundedSemanticPaceParts() {
