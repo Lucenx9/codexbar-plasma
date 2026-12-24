@@ -38,6 +38,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Keep content clear of the scroll bar in right-to-left layouts.
 - Keep the seven-day comparison in Usage & Spend on the current day when no
   provider quotas are available.
+- Hide "No usage yet" beside a visible cost section in privacy mode too, and
+  keep "Limits not available" for providers that report no limits.
 - Run a due automatic widget update check within about an hour of the
   computer waking up. Previously, time spent asleep postponed it further.
   Retries after a failed check keep their existing delay.

@@ -283,6 +283,7 @@ function provider(snapshot, enabled, labels) {
         statusSeverity: known(field(snapshot, "statusSeverity", ""), ["minor", "major", "critical", "maintenance", "unknown"], ""),
         hasIncident: field(snapshot, "hasIncident", false) === true,
         error: errorText(field(snapshot, "error", ""), true, labels.error),
+        placeholderKind: known(field(snapshot, "placeholderKind", ""), ["noUsage", "limitsUnavailable"], ""),
         placeholder: hasText(snapshot, "placeholder") ? labels.placeholder : "",
         usageStale: field(snapshot, "usageStale", false) === true,
         lastGoodAtMs: numeric(snapshot, "lastGoodAtMs", 0),
