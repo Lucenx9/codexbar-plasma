@@ -10,6 +10,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+## 0.2.62 - 2026-12-24
+
 ### Changed
 
 - Give provider page sections more room above their dividers, and separate
@@ -28,10 +30,12 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Round weekly changes consistently in Usage & Spend and AI Insights. For
   example, a 14.5% increase now reads as 15% for both spend and tokens.
 - Keep older history labels such as weekday names in their original order
-  in Usage & Spend charts.
+  in Usage & Spend charts. A duplicate day no longer erases partial-coverage
+  warnings on other days.
 - Avoid a layout loop when the popup shortens long account names.
-- Keep weekly comparisons in Usage & Spend and AI Insights tied to today's
-  scan when a clock or time zone change moves the local date backward.
+- After a clock or time zone change moves the local date backward, wait for a
+  current-day scan before showing weekly comparisons in Usage & Spend and
+  AI Insights.
 - Warn again about predicted exhaustion in a new quota window even if the
   previous warning arrived without a reset date.
 - Keep general and provider tab labels on the same line at large font sizes.
@@ -43,6 +47,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Run a due automatic widget update check within about an hour of the
   computer waking up. Previously, time spent asleep postponed it further.
   Retries after a failed check keep their existing delay.
+
+[Full diff](https://github.com/Lucenx9/codexbar-plasma/compare/v0.2.61...v0.2.62)
 
 ## 0.2.61 - 2026-12-19
 
