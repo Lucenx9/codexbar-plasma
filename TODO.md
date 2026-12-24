@@ -8,20 +8,13 @@ Issues linked below preserve discussion; this file owns parity status.
 
 ## Review baseline
 
-- Last release reviewed: [CodexBar 0.87.0](https://github.com/steipete/CodexBar/releases/tag/v0.87.0),
-  commit `edd7b8be10ddb4deb3138c8dd4c443d1b0d88626`, checked 2026-12-19.
-- Coverage: [review PR](https://github.com/Lucenx9/codexbar-plasma/pull/913)
-  and [Linux evidence](docs/research/2026-12-19-macos-parity-0.87.0.md)
-  against Plasma `55541bd8` cover source selection, named Antigravity quotas,
-  Mistral setup, Grok Build identity and Codex cost output.
-- Earlier reviews: each dated note in the
-  [research index](docs/research/README.md) records its own
-  release coverage, probes, and unverified cases. Shared payload structs retain
-  optional credit-availability and detail-row fields awaiting authenticated
-  output evidence.
-- Full CLI baseline remains the [0.56.2 audit](docs/research/2026-09-01-macos-parity-0.56.2.md).
-  Later probes verify only their named cases. Older blockers below retain their
-  last verified version; source inspection is not authenticated output evidence.
+- Last release reviewed: [CodexBar 0.88.3](https://github.com/steipete/CodexBar/releases/tag/v0.88.3),
+  commit `d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68`, checked 2026-12-24.
+- Coverage against Plasma `abd71d6e`: [0.88.0–0.88.3 evidence](docs/research/2026-12-24-macos-parity-0.88.3.md)
+  and [tagged comparison](https://github.com/steipete/CodexBar/compare/v0.87.0...v0.88.3).
+- The [research index](docs/research/README.md) links earlier scoped reviews.
+  The [0.56.2 audit](docs/research/2026-09-01-macos-parity-0.56.2.md) remains the
+  full CLI baseline. Blockers retain their last verified CLI version.
 
 ## Plasma-native and implementable now
 
@@ -55,6 +48,10 @@ Issues linked below preserve discussion; this file owns parity status.
 - [ ] Use the 0.87.0 Grok Build inventory name across widget surfaces.
   Test tabs, Overview, privacy mode and legacy fallback with the existing
   `cursor` ID and saved settings.
+
+- [ ] Offer countdown plus local clock time for popup quota resets. Preserve
+  the current choices and test invalid dates, translation and narrow layouts.
+  [0.88.0 comparison](docs/research/2026-12-24-macos-parity-0.88.3.md#plasma-presentation).
 
 ### Cost availability
 
@@ -217,14 +214,11 @@ these gaps with provider scraping, auth flows, or config parsing in QML.
 
 - [ ] Show Grok Build cost history and Grok Bot charged spend and request
   counts through the generic Linux `cost` path. Linux 0.87.0 rejects all three
-  provider spellings in JSON cost and lists Antigravity, Claude, Codex, Muse
-  Code, OpenCode Go, and Pi as supported. The 0.74.0 `cursor-agent` login
-  (#4397) changes usage authentication only;
-  the descriptor gate keeps the new cookie-source availability errors unreachable.
-  The 0.68.0 all-history date-range fix (#4028) targets macOS Usage & Spend
-  refreshes, not the Linux cost allowlist.
-  Done when a released Linux command emits supported cost data and Plasma tests
-  cover its amounts, currencies, zero-cost requests, and trust metadata.
+  provider spellings in JSON cost. Tagged 0.88.3 still gates `cursor` cost to
+  macOS. Local xAI Grok CLI cost uses `grok`. Done when released Linux output
+  supports Grok Build and Plasma tests cover amounts, zero-cost requests,
+  currencies, and trust metadata.
+  [0.87.0 evidence](docs/research/2026-12-19-macos-parity-0.87.0.md#grok-build-identity-and-cost),
   [Prior discussion #171](https://github.com/Lucenx9/codexbar-plasma/issues/171).
 
 ### Account-scoped local costs
@@ -379,6 +373,11 @@ Prioritize the account identity and balance cases first.
 - [ ] Compare the [0.87.0 authenticated cases](docs/research/2026-12-19-macos-parity-0.87.0.md#unverified-cases)
   with Plasma's generic quota, detail and cost paths. Confirm Antigravity
   family quotas with signed-in agy and Nous allowances with legacy credits.
+
+- [ ] Verify Linux 0.88.x provider setup, allowances, WorkBuddy and dashboard
+  account identity, local `grok` and `muse` costs, and Codex archive recovery.
+  Compare the emitted records with existing Plasma handling before adding
+  controls or changing refreshes. [Cases](docs/research/2026-12-24-macos-parity-0.88.3.md).
 
 - [ ] Verify account identity and stale-data behavior against the 0.56.3–0.57.0
   changes: same-email workspaces, measurement timestamps, and transient
