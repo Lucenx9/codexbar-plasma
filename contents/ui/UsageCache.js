@@ -64,6 +64,13 @@ function measurementTime(item, nowMs) {
     return !isFinite(measuredAt) || measuredAt > receivedAt ? receivedAt : measuredAt
 }
 
+// A later account scan can still describe an older measurement. Compare the
+// original timestamps before an empty result is treated as a fresh clear.
+function canPreviewAccount(current, option, nowMs) {
+    if (!current || !(current.lastGoodAtMs > 0)) return true
+    return option.error === "" && measurementTime(option, nowMs) > current.lastGoodAtMs
+}
+
 // Until the first checksum, a retry can omit a provider or lose its account
 // identity. Neither should make an older, anonymous disk quota eligible again.
 function restoreExclusions(previous, items, invalidatedProvider) {

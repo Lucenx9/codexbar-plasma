@@ -14,7 +14,7 @@ from qml_surfaces import Surface
 
 FUNCTIONS = (
     "presentUsageWindow", "replaceProviderSnapshot", "runOutTextForRow", "paceEtaText",
-    "selectAccount", "providerMapKey", "copyObject",
+    "selectAccount", "providerMapKey", "providerIndexForID", "copyObject",
     "accountKey", "accountOptionsForProvider", "markUsageSnapshotReceived",
 )
 

@@ -129,7 +129,7 @@ function retainRecentKeys(keys, keptKeys, eligibleKeys) {
 function memoSubset(source, keys, keptKeys) {
     var result = ({})
     for (var i = 0; i < keys.length; i++) {
-        if (Guards.hasOwnKey(keptKeys, keys[i])) {
+        if (!keptKeys || Guards.hasOwnKey(keptKeys, keys[i])) {
             result[keys[i]] = source[keys[i]]
         }
     }
@@ -137,15 +137,24 @@ function memoSubset(source, keys, keptKeys) {
 }
 
 function boundedMemo(memo, observations) {
-    var source = copyMemo(memo)
-    var keys = Object.keys(source)
-    if (keys.length <= maximumMemoEntries) {
-        return source
+    var keys = Object.keys(memo).filter(function(key) {
+        return memo[key] !== undefined && !Guards.isUnsafeObjectKey(key)
+    })
+    var keptKeys = null
+    if (keys.length > maximumMemoEntries) {
+        keptKeys = ({})
+        retainRecentKeys(keys, keptKeys, currentMemoKeys(observations))
+        retainRecentKeys(keys, keptKeys, null)
     }
-    var keptKeys = ({})
-    retainRecentKeys(keys, keptKeys, currentMemoKeys(observations))
-    retainRecentKeys(keys, keptKeys, null)
-    return memoSubset(source, keys, keptKeys)
+    return memoSubset(memo, keys, keptKeys)
+}
+
+// Qt 6.10 can lose other baselines when many keys are deleted and reinserted.
+// Keep their slots until boundedMemo copies only the values still in use.
+function clearEntry(memo, key) {
+    if (Guards.hasOwnKey(memo, key)) {
+        memo[key] = undefined
+    }
 }
 
 // Missing rows are not evidence of recovery. Retain their bounded memo until
@@ -153,9 +162,9 @@ function boundedMemo(memo, observations) {
 function clearObservedRowState(nextMemo, observation) {
     var rows = Array.isArray(observation.rows) ? observation.rows : []
     for (var i = 0; i < rows.length; i++) {
-        delete nextMemo[quotaKey(observation, rows[i], i)]
-        delete nextMemo[resetKey(observation, rows[i], i)]
-        delete nextMemo[paceKey(observation, rows[i], i)]
+        clearEntry(nextMemo, quotaKey(observation, rows[i], i))
+        clearEntry(nextMemo, resetKey(observation, rows[i], i))
+        clearEntry(nextMemo, paceKey(observation, rows[i], i))
     }
 }
 
@@ -202,13 +211,7 @@ function primeRow(nextMemo, observation, index, settings) {
 function primeScope(nextMemo, observation, settings, previousMemo) {
     var rows = Array.isArray(observation.rows) ? observation.rows : []
     for (var i = 0; i < rows.length; i++) {
-        if (!rows[i]) continue
-        if (!Normalizer.authoritativeQuota(rows[i])) {
-            delete nextMemo[quotaKey(observation, rows[i], i)]
-            delete nextMemo[paceKey(observation, rows[i], i)]
-            delete nextMemo[resetKey(observation, rows[i], i)]
-            continue
-        }
+        if (!rows[i] || !Normalizer.authoritativeQuota(rows[i])) continue
         // An empty window supplies no baseline. Measured zero or a known
         // forecast does, even below warning levels.
         if (resetUsagePercent(rows[i]) === null && rows[i].paceKnown !== true) continue

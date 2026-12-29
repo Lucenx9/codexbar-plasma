@@ -21,6 +21,7 @@ Item {
     property double retryAfter: 0
     readonly property int retryCooldownMs: 60 * 60 * 1000
     property bool initialized: false
+    // Keep a changed command due until a check succeeds, even across cancellation.
     property bool forceNextCheck: false
     signal checkedRelease(string timestamp)
     signal updateAvailable(string version, string releaseUrl, bool managedSelected)
@@ -100,7 +101,6 @@ Item {
             retryAfter = Date.now() + retryCooldownMs
             return
         }
-        forceNextCheck = false
         serial += 1
         activeSource = CommandLedger.withRunNonce(command, serial, Date.now() + "-" + Math.random())
         deadline.restart()

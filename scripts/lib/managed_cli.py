@@ -408,6 +408,13 @@ def _replace_release(root, target, extracted, current_target):
             pass  # The verified replacement is already in place.
 
 
+def _rollback_target(root, state, current, version):
+    # A repair has no valid current copy to retain. Keep the existing rollback
+    # target if it still identifies a different installed release.
+    previous = current or installed(root, state.get("previous", ""))
+    return previous["target"] if previous and previous["version"] != version else ""
+
+
 def install(root, automatic=False):
     current = installed(root)
     state = state_record(root)
@@ -425,11 +432,11 @@ def install(root, automatic=False):
         return status(root)
     if automatic and state.get("blockedVersion") == version:
         return status(root)
-    current_target = current["target"] if current else ""
+    previous = _rollback_target(root, state, current, version)
     with tempfile.TemporaryDirectory(prefix=".install-", dir=root) as staging:
         extracted, target = _prepare_release(Path(staging), version, assets)
-        _replace_release(root, target, extracted, current_target)
-        activate(root, target, state, current_target)
+        _replace_release(root, target, extracted, current["target"] if current else "")
+        activate(root, target, state, previous)
     return {**status(root), "status": "installed"}
 
 

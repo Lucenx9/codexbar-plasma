@@ -895,19 +895,27 @@ PlasmoidItem {
             return
         }
         var identity = String(accountIdentity || "")
-        var next = copyObject(selectedAccounts)
-        if (identity.length > 0) {
-            next[key] = identity
+        var current = null
+        if (identity === selectedAccounts[key]) {
+            // Retire pending work without discarding this account's last good usage.
+            usageController.reset()
+            current = providers[providerIndexForID(key)]
         } else {
-            delete next[key]
+            var next = copyObject(selectedAccounts)
+            if (identity.length > 0) {
+                next[key] = identity
+            } else {
+                delete next[key]
+            }
+            invalidateUsageData(key)
+            selectedAccounts = next
         }
-        invalidateUsageData(key)
-        selectedAccounts = next
         setNotificationProviderRefreshPending(key, true)
 
         var options = accountOptionsForProvider(key)
         for (var i = 0; i < options.length; i++) {
-            if (root.accountKey(options[i]) === identity) {
+            if (root.accountKey(options[i]) === identity
+                    && UsageCache.canPreviewAccount(current, options[i], Date.now())) {
                 replaceProviderSnapshot(key, options[i])
                 scheduleUsageRefresh()
                 return
@@ -1246,6 +1254,10 @@ PlasmoidItem {
     function forgetInstalledWidgetUpdate() {
         var restored = restoredWidgetUpdateVersion()
         if (restored !== (Plasmoid.configuration.widgetUpdateAvailableVersion || "")) {
+            // General falls back to the saved status once the offer is gone.
+            if (!restored && !runtimeConfig.widgetUpdateLastError) {
+                runtimeConfig.widgetUpdateLastStatus = ""
+            }
             Plasmoid.configuration.widgetUpdateAvailableVersion = restored
         }
     }

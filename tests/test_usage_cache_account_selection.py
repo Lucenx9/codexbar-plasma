@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts/lib"))
 from qml_surfaces import Surface
 
 FUNCTIONS = (
-    "copyObject", "providerMapKey", "accountKey", "accountOptionsForProvider",
+    "copyObject", "providerMapKey", "providerIndexForID", "accountKey", "accountOptionsForProvider",
     "usageCacheContext", "applyUsageTransition", "invalidateUsageData", "restoreUsageCache",
     "commitUsageSnapshot", "failUsageRefresh", "selectAccount", "replaceProviderSnapshot",
     "providerErrorPayload", "handleProviderConfigObservation",
@@ -106,6 +106,41 @@ TestCase {
         compare(quotas(restart()), "claude:12")
         verify(hostConfiguration.usageCache.indexOf("work@example.test") < 0)
         applet.failUsageRefresh("offline")
+        compare(quotas(restart()), "claude:12")
+    }
+
+    function test_reselectKeepsLatestMeasurement_data() {
+        return [
+            {tag: "older-quota", used: 44, age: 120, expected: 81},
+            {tag: "expired-empty", age: 25 * 60 * 60, expected: 81},
+            {tag: "same-time", used: 44, age: 60, expected: 81},
+            {tag: "failed-discovery", error: "unavailable", age: 10, expected: 81},
+            {tag: "missing-option", missing: true, expected: 81},
+            {tag: "newer-zero", used: 0, age: 10, expected: 0},
+            {tag: "newer-empty", age: 10, expected: "-"}
+        ]
+    }
+
+    function test_reselectKeepsLatestMeasurement(data) {
+        var applet = launchWithDefaults()
+        applet.selectAccount("codex", "Work")
+        var now = Date.now()
+        var live = snapshot("codex", 81, "Work")
+        live.updatedAt = new Date(now - 60000).toISOString()
+        applet.commitUsageSnapshot([live, snapshot("claude", 12)])
+        if (!data.missing) {
+            var usage = {updatedAt: new Date(now - data.age * 1000).toISOString()}
+            if (data.used !== undefined)
+                usage.primary = {usedPercent: data.used}
+            var option = ProviderSnapshot.normalize({provider: "codex", account: "Work",
+                usage: usage, error: data.error ? {message: data.error} : null}, now)
+            applet.accountOptions = {codex: [option]}
+        }
+        applet.selectAccount("codex", "Work")
+        compare(quotas(applet), "codex:" + data.expected + ",claude:12")
+        applet.failUsageRefresh("offline")
+        compare(quotas(applet), "codex:" + data.expected + ",claude:12")
+        compare(applet.providers[0].usageStale, data.expected !== "-")
         compare(quotas(restart()), "claude:12")
     }
 
