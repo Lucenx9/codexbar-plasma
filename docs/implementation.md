@@ -133,6 +133,8 @@ default command. Different Codex selections may share a command but still retire
 previous request contexts. Reselecting the same explicit account retires pending
 work and schedules a refresh without invalidating the current measurement.
 An account option replaces it only if the scan has a newer successful reading.
+If a failed retry left no measurement, use its receipt time so an old account
+option cannot undo a confirmed empty result.
 
 Account discovery retains a successful list on failure; a confirmed empty list
 clears only that provider. Availability distinguishes named accounts, no accounts,

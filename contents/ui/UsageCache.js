@@ -64,11 +64,12 @@ function measurementTime(item, nowMs) {
     return !isFinite(measuredAt) || measuredAt > receivedAt ? receivedAt : measuredAt
 }
 
-// A later account scan can still describe an older measurement. Compare the
-// original timestamps before an empty result is treated as a fresh clear.
+// Compare the original measurement times. If a failed retry followed an
+// empty result, only a reading newer than the retry can safely replace it.
 function canPreviewAccount(current, option, nowMs) {
-    if (!current || !(current.lastGoodAtMs > 0)) return true
-    return option.error === "" && measurementTime(option, nowMs) > current.lastGoodAtMs
+    if (!current) return true
+    var baseline = current.lastGoodAtMs || current.usageReceivedAtMs || 0
+    return option.error === "" && measurementTime(option, nowMs) > baseline
 }
 
 // Until the first checksum, a retry can omit a provider or lose its account

@@ -144,6 +144,28 @@ TestCase {
         compare(quotas(restart()), "claude:12")
     }
 
+    function test_reselectAfterFailedRetryCannotUndoAnEmptyResult() {
+        var applet = launchWithDefaults()
+        var old = snapshot("codex", 44, "Work")
+        old.updatedAt = new Date(Date.now() - 60000).toISOString()
+        applet.accountOptions = {codex: [old]}
+        applet.selectAccount("codex", "Work")
+        compare(quotas(applet), "codex:44,claude:10")
+        var cleared = ProviderSnapshot.normalize({provider: "codex", account: "Work", usage: {}}, Date.now())
+        applet.commitUsageSnapshot([cleared, snapshot("claude", 12)])
+        applet.failUsageRefresh("offline")
+        applet.selectAccount("codex", "Work")
+        compare(quotas(applet), "codex:-,claude:12")
+        applet.failUsageRefresh("offline")
+        compare(quotas(applet), "codex:-,claude:12")
+
+        var failedAt = applet.providers[0].usageReceivedAtMs
+        tryVerify(function() { return Date.now() > failedAt })
+        applet.accountOptions = {codex: [snapshot("codex", 0, "Work")]}
+        applet.selectAccount("codex", "Work")
+        compare(quotas(applet), "codex:0,claude:12")
+    }
+
     function test_emptyStartupSuccessCannotBeUndoneByDelayedCacheRestore_data() {
         return [{tag: "empty-success", failAfterSuccess: false},
             {tag: "failed-retry-after-empty-success", failAfterSuccess: true}]
