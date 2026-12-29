@@ -156,6 +156,40 @@ TestCase {
         compare(reset.intents.length, 1);
         compare(reset.intents[0].kind, "reset");
     }
+    function test_unchangedRosterDoesNotRepeatQuotaWarnings_data() {
+        return [
+            {tag: "quota-only", count: 65, extras: 0, trackPaceAndResets: false},
+            {tag: "many-windows", count: 2, extras: 21, trackPaceAndResets: true}
+        ];
+    }
+
+    function test_unchangedRosterDoesNotRepeatQuotaWarnings(data) {
+        var reading = {usedPercent: 85, resetsAt: "2026-08-24T00:00:00Z"};
+        var usage = {primary: reading, secondary: reading, extraRateWindows: []};
+        for (var i = 0; i < data.extras; i++)
+            usage.extraRateWindows.push({id: "pool-" + i, title: "Daily", window: reading});
+        var items = [];
+        for (var j = 0; j < data.count; j++)
+            items.push(ProviderSnapshot.normalize({provider: "provider-" + j, usage: usage}, 1000));
+        providers = items;
+        compare(providers[0].rows.length, data.extras + 2);
+        var options = {mode: "prime", statusEnabled: false, quotaEnabled: true,
+            paceEnabled: data.trackPaceAndResets, resetEnabled: data.trackPaceAndResets};
+        var state = NotificationPlanner.transition(observations(), {}, options);
+        options.mode = "observe";
+        for (var refresh = 0; refresh < 2; refresh++) {
+            state = NotificationPlanner.transition(observations(), state.nextMemo, options);
+            compare(state.intents.length, 0);
+        }
+
+        providers[0] = ProviderSnapshot.normalize({provider: "provider-0",
+            usage: {primary: {usedPercent: 96}}}, 2000);
+        var escalated = NotificationPlanner.transition(observations(), state.nextMemo, options);
+        compare(escalated.intents.length, 1);
+        compare(escalated.intents[0].kind, "quota");
+        compare(escalated.intents[0].observationIndex, 0);
+    }
+
     function test_namedWindowReorderDoesNotInventQuotaCrossingsOrResets() {
         var nearLimit = {
             id: "requests",

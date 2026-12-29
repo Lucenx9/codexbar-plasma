@@ -87,6 +87,21 @@ TestCase {
         tryCompare(succeeded, "count", 1);
         updater.checkIfDue(); wait(50); verify(!updater.busy);
     }
+    function test_interruptedRetargetResumesDespitePreviousCommandTimestamp() {
+        var updater = create({automaticChecks: true, lastCheck: new Date().toISOString()});
+        if (!updater) return;
+        updater.commandPath = "changed";
+        tryCompare(updater, "busy", true);
+        updater.automaticChecks = false;
+        verify(!updater.busy);
+        compare(succeeded.count, 0);
+
+        updater.automaticChecks = true;
+        tryCompare(succeeded, "count", 1);
+        compare(available.count, 1);
+        updater.checkIfDue();
+        verify(!updater.busy);
+    }
     function test_clockRollbackResumesChecks_data() {
         return [{tag: "successful-check", command: "normal", status: "available"},
                 {tag: "failed-check", command: "network", status: "network_error"}];

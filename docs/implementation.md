@@ -130,7 +130,11 @@ Selected Codex usage uses `--all-accounts` and matches the exact selected key
 before provider deduplication. A missing or failed selection cannot borrow healthy
 sibling quotas. Other providers use `--account`; clearing selection restores the
 default command. Different Codex selections may share a command but still retire
-previous request contexts.
+previous request contexts. Reselecting the same explicit account retires pending
+work and schedules a refresh without invalidating the current measurement.
+An account option replaces it only if the scan has a newer successful reading.
+If a failed retry left no measurement, use its receipt time so an old account
+option cannot undo a confirmed empty result.
 
 Account discovery retains a successful list on failure; a confirmed empty list
 clears only that provider. Availability distinguishes named accounts, no accounts,
@@ -247,6 +251,9 @@ commits pending state before publishing fresh providers. `NotificationPlanner.js
 returns intents from observations and opaque memo; localization and dispatch stay
 in QML. Intents preserve observation/row indexes and status, quota, pace, reset
 order. Bounded memo selection protects current keys before recent stale scopes.
+When rebuilding observed rows, mark cleared entries in place and omit them
+from the final copy. Repeated deletion and reinsertion can lose unrelated
+baselines on Qt 6.10.
 See [behavioral contracts](#behavioral-contracts-to-preserve) for transition rules.
 
 `ProviderNotificationText.qml` takes an intent, normalized row/provider and
@@ -272,7 +279,9 @@ requests that the applet open the URL, after removal.
 Startup honors the saved successful-check timestamp. Normal scheduled
 waits recheck the wall clock at least hourly because QML timers omit suspended time;
 failure retries keep their own backoff. Pending version state must
-survive restart so a failed install remains retryable. `main.qml` services the
+survive restart so a failed install remains retryable. When startup discards an
+offer already installed elsewhere, it also clears the corresponding saved
+status unless the last run reported a failure. `main.qml` services the
 runtime `widgetUpdateRequest` through a deferred handler: rewriting a key read by
 the same binding synchronously loses the write. Mark accepted work `running:<mode>`;
 clear only after `busy` drops in `onBusyChanged`. Both settings buttons follow that
@@ -282,8 +291,9 @@ never reads the root or writes configuration itself.
 CLI release checks are read-only. General also runs a separate offline probe on
 open/command changes to confirm first-install eligibility; Diagnostics uses local
 mode only. Shared Python probes have output/deadline bounds and validate official
-release metadata. Failed retargeted checks can retry after one hour even if the
-prior command had a recent successful timestamp. Automatic release checks
+release metadata. Changing commands keeps a check due until it succeeds, even
+when automatic checks are interrupted. Failures still wait one hour before
+retrying, regardless of the previous command's timestamp. Automatic release checks
 ignore a retry deadline more than one hour ahead after a wall-clock rollback.
 
 Diagnostics compares transient identifiers derived from validated resolved paths
@@ -303,7 +313,8 @@ selection separately from ownership of the resolved executable so a PATH lookup
 or version-specific path still receives release announcements. Mutations, cleanup and
 rollback share the lock; healthy offline reuse bypasses it and release requests.
 First-time install rechecks for a newly activated copy under the lock before
-contacting GitHub.
+contacting GitHub. Repairs keep the prior rollback target only if its installation
+and receipt still match a version distinct from the repaired one.
 Rollback compares the displayed stable `--expected-previous` target after locking
 and before probing/pruning/activation. Stale targets return `stale` unchanged.
 Probe the rollback executable before activation; failure returns `no_previous`.

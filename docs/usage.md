@@ -352,9 +352,11 @@ disabling a provider: the older command drops their entries and stored secrets.
 ### Select accounts and sources
 
 Use **Accounts…** or the account reload action to discover accounts. Up to three
-choices appear inline; longer lists use the **Accounts** disclosure. Selecting
-one changes displayed usage, not your underlying Codex login. **Use default
-account** returns to the CLI default if a selected account disappears.
+choices appear inline. Longer lists use the **Accounts** disclosure. Selecting
+one changes the displayed usage and leaves your Codex login unchanged.
+Selecting it again refreshes usage and keeps the latest reading if the refresh
+fails. **Use default account** returns to the CLI default if a selected account
+disappears.
 Reloading keeps keyboard focus on **Reload accounts** while the scan runs. If an
 account change closes **Provider actions** while keyboard focus is inside it,
 focus moves to **Refresh** in the provider header.
@@ -755,7 +757,8 @@ In **General → Updates → CodexBar CLI → Managed CLI**:
   **Apply** or **OK** saves its command path. **Cancel** leaves the downloaded
   copy unused and preserves the saved command. If the active copy or its
   installation receipt is missing, this action reinstalls the latest release
-  even when its version matches the previous copy.
+  even when its version matches the previous copy. Repair keeps a distinct,
+  intact previous version available for rollback.
 - A working external CLI requires confirmation before creating this second copy.
   Its original updater will no longer update the widget's selected copy. The
   initial offline probe must succeed; **Retry** repeats it. Selecting an already

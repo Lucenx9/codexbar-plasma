@@ -10,6 +10,19 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Fixed
+
+- Keep the latest quota when you select the same account again, even if the
+  next refresh fails.
+- Avoid repeated quota alerts for unchanged readings across many providers or
+  quota windows on Qt 6.10.
+- Stop offering a widget update in General after the same or a newer version
+  has been installed another way.
+- Resume an interrupted release check for a newly selected CLI when daily
+  checks are turned back on.
+- Keep a previous CLI version available for rollback after repairing a damaged
+  managed installation.
+
 ## 0.2.62 - 2026-12-24
 
 ### Changed

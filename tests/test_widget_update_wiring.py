@@ -180,10 +180,21 @@ TestCase {
     }
     function test_startupForgetsAReleaseThatIsAlreadyInstalled(data) {
         var applet = createTemporaryObject(harness, this);
-        applet.plasmoid.configuration.widgetUpdateAvailableVersion = data.persisted;
+        var status = data.persisted ? "Update " + data.persisted + " available" : "Up to date";
+        applet.onStatusRecorded(status, "", data.persisted);
         applet.forgetInstalledWidgetUpdate();
         compare(applet.plasmoid.configuration.widgetUpdateAvailableVersion, data.expected);
         compare(applet.restoredWidgetUpdateVersion(), data.expected);
+        compare(applet.plasmoid.configuration.widgetUpdateLastStatus, data.persisted && !data.expected ? "" : status);
+    }
+
+    function test_startupKeepsFailureDetailsWhenAnOfferExpires() {
+        var applet = createTemporaryObject(harness, this);
+        applet.onStatusRecorded("Update failed", "checksum mismatch", "v0.2.47");
+        applet.forgetInstalledWidgetUpdate();
+        compare(applet.plasmoid.configuration.widgetUpdateAvailableVersion, "");
+        compare(applet.plasmoid.configuration.widgetUpdateLastStatus, "Update failed");
+        compare(applet.plasmoid.configuration.widgetUpdateLastError, "checksum mismatch");
     }
 
     function test_staleOrInvalidRequestsAreClearedWithoutRunning_data() {

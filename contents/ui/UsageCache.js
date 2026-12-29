@@ -64,6 +64,14 @@ function measurementTime(item, nowMs) {
     return !isFinite(measuredAt) || measuredAt > receivedAt ? receivedAt : measuredAt
 }
 
+// Compare the original measurement times. If a failed retry followed an
+// empty result, only a reading newer than the retry can safely replace it.
+function canPreviewAccount(current, option, nowMs) {
+    if (!current) return true
+    var baseline = current.lastGoodAtMs || current.usageReceivedAtMs || 0
+    return option.error === "" && measurementTime(option, nowMs) > baseline
+}
+
 // Until the first checksum, a retry can omit a provider or lose its account
 // identity. Neither should make an older, anonymous disk quota eligible again.
 function restoreExclusions(previous, items, invalidatedProvider) {

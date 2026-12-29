@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts/lib"))
 from qml_surfaces import Surface
 
 FUNCTIONS = (
-    "copyObject", "providerMapKey", "accountLabel",
+    "copyObject", "providerMapKey", "providerIndexForID", "accountLabel",
     "accountKey", "selectedAccountForProvider", "accountOptionsForProvider",
     "selectAccount", "scheduleUsageRefresh", "refreshNow",
 )
@@ -22,6 +22,7 @@ QML = '''import QtQuick
 import QtTest
 import "SOURCE_URL/ProviderNormalizer.mjs" as Normalizer
 import "SOURCE_URL/Guards.js" as Guards
+import "SOURCE_URL/UsageCache.js" as UsageCache
 import "SOURCE_URL/controllers" as Controllers
 TestCase {
     name: "AccountRefresh"
@@ -34,6 +35,7 @@ TestCase {
             property string source: ""
             property bool includeStatus: false
             property var selectedAccounts: ({codex: "initial"})
+            property var providers: []
             property var accountOptions: ({})
             readonly property bool usageRefreshScheduled: usageController.refreshScheduled
             property QtObject usageController: Controllers.UsageController {
@@ -135,6 +137,14 @@ TestCase {
         compare(applet.refreshes[0].command, applet.commandSource);
         verify(applet.refreshes[0].pending);
         tryCompare(applet.usageController, "loading", false);
+
+        applet.pending = false;
+        applet.selectAccount("codex", "target");
+        tryVerify(function() { return applet.refreshes.length === 2; });
+        tryCompare(applet.usageController, "loading", false);
+        compare(applet.invalidations, ["initial"]);
+        verify(applet.refreshes[1].pending);
+        compare(applet.refreshes.length, 2);
     }
 
     function test_codexClickRefreshAndDefault_data() {
