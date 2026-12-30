@@ -10,6 +10,11 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Changed
+
+- Reduce pauses when saving last known quotas for many providers with multiple
+  quota windows.
+
 ### Fixed
 
 - Keep the latest quota when you select the same account again, even if the
