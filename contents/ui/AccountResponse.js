@@ -14,6 +14,21 @@ function response(stdoutValue, stderrValue, providerID, receivedAtMs, exitCode) 
     return records(payload, providerID, receivedAtMs);
 }
 
+// Skip sibling quota windows, but keep all candidates for the normal scope
+// check and healthy-duplicate preference. If none survives, the full reply
+// distinguishes a missing selection from a command-wide failure.
+function selectedCodexAccounts(payload, receivedAtMs, selectedAccount) {
+    if (Array.isArray(payload) && payload.length > 1) {
+        var candidates = payload.slice(0, Normalizer.maximumAccountSnapshots).filter(function(item) {
+            return Normalizer.isCliRecord(item)
+                && Normalizer.accountKey(ProviderSnapshot.accountIdentity(item)) === selectedAccount;
+        });
+        var matches = records(candidates, "codex", receivedAtMs);
+        if (matches.outcome === "success" && matches.options.length > 0) return matches;
+    }
+    return records(payload, "codex", receivedAtMs);
+}
+
 function records(payload, providerID, receivedAtMs) {
     var key = Normalizer.normalizedProviderID(providerID);
     if (key.length === 0) return {outcome: "empty", message: ""};
