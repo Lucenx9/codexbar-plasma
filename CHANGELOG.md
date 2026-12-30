@@ -10,6 +10,10 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Changed
+
+- Apply custom provider order faster when refreshing large provider lists.
+
 ### Fixed
 
 - Keep the latest quota when you select the same account again, even if the
