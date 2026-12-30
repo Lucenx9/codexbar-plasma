@@ -70,6 +70,7 @@ TestCase {
             function setNotificationProviderRefreshPending(key, value) {
                 pending = value;
             }
+            function presentProviderSnapshot(snapshot) { return snapshot; }
             function replaceProviderSnapshot(key, snapshot) {
                 cachedSnapshot = snapshot;
             }

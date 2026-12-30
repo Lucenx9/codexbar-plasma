@@ -186,7 +186,7 @@ PlasmoidItem {
     property string selectedGlobalView: "overview"
     property bool selectionInitialized: false
     property var selectedAccounts: ({})
-    readonly property var accountOptions: presentAccountOptions(accountsController.options)
+    readonly property var accountOptions: accountsController.options
     property var notificationMemo: ({})
     property var notificationRefreshPending: ({})
     property bool notificationsPrimed: false
@@ -914,12 +914,15 @@ PlasmoidItem {
 
         var options = accountOptionsForProvider(key)
         for (var i = 0; i < options.length; i++) {
-            if (root.accountKey(options[i]) === identity
-                    && UsageCache.canPreviewAccount(current, options[i], Date.now())) {
-                replaceProviderSnapshot(key, options[i])
-                scheduleUsageRefresh()
-                return
+            if (root.accountKey(options[i]) !== identity) {
+                continue
             }
+            // Only the match needs current labels, costs and the fallback error.
+            var preview = presentProviderSnapshot(options[i])
+            if (UsageCache.canPreviewAccount(current, preview, Date.now())) {
+                replaceProviderSnapshot(key, preview)
+            }
+            break
         }
         // Coalesce this request with the controller's changed account inputs.
         scheduleUsageRefresh()
@@ -940,17 +943,6 @@ PlasmoidItem {
             nextProviders.push(replacement)
         }
         providers = ProviderOrder.orderedItems(nextProviders, providerOrderRaw)
-    }
-
-    function presentAccountOptions(options) {
-        var result = ({})
-        var keys = Object.keys(options)
-        for (var i = 0; i < keys.length; i++) {
-            result[keys[i]] = options[keys[i]].map(function(item) {
-                return root.presentProviderSnapshot(item)
-            })
-        }
-        return result
     }
 
     function normalizeProvider(item) {
