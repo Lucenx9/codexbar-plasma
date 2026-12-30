@@ -58,6 +58,10 @@ TestCase {
             function resetText() { return ""; }
             function paceSummaryPartsText() { return ""; }
             function providerTokenCost() { return null; }
+            function presentProviderSnapshot(snapshot) {
+                var row = presentUsageWindow(snapshot.rows[0], snapshot.provider);
+                return Object.assign({}, snapshot, {rows: [row], primaryRow: row});
+            }
             function invalidateUsageData() { providers = []; }
             function setNotificationProviderRefreshPending() {}
             function scheduleUsageRefresh() {}
@@ -75,15 +79,13 @@ TestCase {
 
     function test_cachedAccountKeepsItsForecastClock(data) {
         var applet = createTemporaryObject(harness, this);
-        var rows = [];
         // Account discovery normalizes rows before storing the picker options.
-        var row = applet.presentUsageWindow(ProviderSnapshot.windowSnapshot({usedPercent: 85}, {
+        var row = ProviderSnapshot.windowSnapshot({usedPercent: 85}, {
             expectedUsedPercent: 60, willLastToReset: false, etaSeconds: 1800
-        }, true, "primary", "Session", applet.testNowMs), "codex");
-        rows.push(row);
+        }, true, "primary", "Session", applet.testNowMs);
         applet.accountOptions = {codex: [{
             provider: "codex", account: "Synthetic account", accountKey: "Synthetic account",
-            rows: rows, primaryRow: row, updatedAt: "", error: ""
+            rows: [row], updatedAt: "", error: ""
         }]};
         // A newer usage refresh belongs to another account; it cannot restart
         // the forecast stored by the earlier account-discovery response.

@@ -10,6 +10,11 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Changed
+
+- Reduce memory use and idle CPU time after loading account lists by formatting
+  usage details only for the account you select.
+
 ### Fixed
 
 - Keep the latest quota when you select the same account again, even if the

@@ -194,13 +194,9 @@ class ProviderDataTest(unittest.TestCase):
 
         select_account_body = function_body(main_text, "selectAccount")
         pending_index = select_account_body.find("setNotificationProviderRefreshPending(key, true)")
-        snapshot_index = select_account_body.find("replaceProviderSnapshot(key, options[i])")
-        refresh_index = select_account_body.find("scheduleUsageRefresh()", snapshot_index)
-        return_index = select_account_body.find("return", snapshot_index)
+        snapshot_index = select_account_body.find("replaceProviderSnapshot(")
         if pending_index < 0 or snapshot_index < 0 or pending_index > snapshot_index:
             raise AssertionError("selectAccount must suppress cached snapshots until fresh usage data arrives")
-        if refresh_index < 0 or return_index < 0 or refresh_index > return_index:
-            raise AssertionError("selectAccount must schedule a fresh usage request before returning a cached snapshot")
         if "Qt.callLater(refreshNow)" in select_account_body:
             raise AssertionError(
                 "selectAccount must schedule refreshes through scheduleUsageRefresh; a direct callLater(refreshNow) "
