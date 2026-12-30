@@ -28,6 +28,7 @@ TestCase {
                 + 'import "../contents/ui/components" as Components; '
                 + 'QtObject { property Component chartComponent: Component {'
                 + ' Components.InteractiveChart { function i18n(text) { for (var i = 1; i < arguments.length; i++) text = text.replace("%" + i, String(arguments[i])); return text } '
+                + 'function setThemeBackground(value) { Kirigami.Theme.inherit = false; Kirigami.Theme.backgroundColor = value } '
                 + 'function setThemeTextColor(value) { Kirigami.Theme.inherit = false; Kirigami.Theme.textColor = value } '
                 + '} } }', this, Qt.resolvedUrl("InteractiveChartTest.qml"))
             component = holder.chartComponent
@@ -124,6 +125,87 @@ TestCase {
         compare(chart.height, originalHeight)
         compare(plot.width, originalWidth)
         verify(waitForRendering(chart))
+    }
+
+    function createHistoryChart() {
+        var points = [10, null, 10, 10, 10].map(function(value, index) {
+            return {label: "2026-11-" + (10 + index), value: value}
+        })
+        var chart = createChart({
+            applet: {secondaryTextOpacity: 0.7, canvasColor: function(color, alpha) {
+                return Qt.rgba(color.r, color.g, color.b, alpha).toString()
+            }},
+            width: 207, plotHeight: 107, kind: "line", accent: "blue", points: points
+        })
+        if (chart) chart.lineSeries = [{provider: "a", points: points}]
+        return chart
+    }
+
+    function test_inspectionReusesHistoryAndMarksOnlyMeasuredDays() {
+        var chart = createHistoryChart()
+        if (!chart) return
+        failOnWarning(/.*/)
+        var focus = chart.nextItemInFocusChain(true)
+        var history = findChild(chart, "chartHistory")
+        var markers = findChild(chart, "chartMarkers")
+        var strokes = createTemporaryObject(paintSpyComponent, this, {target: history})
+        var dots = createTemporaryObject(paintSpyComponent, this, {target: markers})
+        tryVerify(function() { return strokes.count > 0 && dots.count > 0 })
+        // Five days at 50 px intervals, with a gap after the isolated first day.
+        function marked(x) {
+            var pixel = markers.getContext("2d").getImageData(x, 20, 1, 1).data
+            return pixel[2] > 200 && pixel[0] < 100
+        }
+        verify(marked(3))
+        verify(!marked(6))
+        verify(!marked(103))
+        strokes.clear()
+        dots.clear()
+        mouseMove(focus.parent, 104, 60)
+        tryVerify(function() { return dots.count > 0 })
+        verify(marked(103))
+        verify(marked(3))
+        dots.clear()
+        focus.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Home)
+        tryVerify(function() { return dots.count > 0 })
+        verify(marked(6), "Inspection enlarges an isolated point")
+        verify(!marked(103))
+        dots.clear()
+        keyClick(Qt.Key_Right)
+        tryVerify(function() { return dots.count > 0 })
+        compare(chart.activeIndex, 1)
+        verify(!marked(53), "Unavailable days have no marker")
+        verify(marked(3))
+        compare(strokes.count, 0)
+    }
+
+    function test_historyRepaintsAfterDataColorAndGeometryChanges() {
+        var chart = createHistoryChart()
+        if (!chart) return
+        failOnWarning(/.*/)
+        var history = findChild(chart, "chartHistory")
+        var paints = createTemporaryObject(paintSpyComponent, this, {target: history})
+        tryVerify(function() { return paints.count > 0 })
+        function expectPaint(update) {
+            paints.clear()
+            update()
+            tryVerify(function() { return paints.count > 0 })
+        }
+        expectPaint(function() { chart.accent = "red" })
+        compare(history.getContext("2d").getImageData(130, 20, 1, 1).data[0], 255)
+        expectPaint(function() { chart.seriesColors = {a: Qt.rgba(0, 1, 0, 1)} })
+        compare(history.getContext("2d").getImageData(130, 20, 1, 1).data[1], 255)
+        expectPaint(function() { chart.setThemeTextColor("#ab1234") })
+        expectPaint(function() { chart.setThemeBackground("#ffdcba") })
+        expectPaint(function() { chart.width = 267 })
+        compare(history.width, 267)
+        expectPaint(function() { chart.plotHeight = 127 })
+        compare(history.height, 127)
+        expectPaint(function() { chart.lineSeries = [] })
+        compare(history.getContext("2d").getImageData(170, 23, 1, 1).data[3], 0)
+        chart.lineSeries = null
+        compare(history.visible, false)
     }
 
     function test_linePreviewStaysInsidePlotAndClosesAfterPointerExit_data() {

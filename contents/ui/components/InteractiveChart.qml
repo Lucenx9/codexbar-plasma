@@ -35,9 +35,7 @@ ColumnLayout {
             return Math.ceil(chartReadoutFontMetrics.advanceWidth(label))
         }))) + Kirigami.Units.smallSpacing * 2
     }
-    onLineSeriesChanged: plot.requestPaint()
     property var seriesColors: ({})
-    onSeriesColorsChanged: plot.requestPaint()
     required property color accent
     property string kind: "bar"
     property string accessibleTitle: ""
@@ -118,12 +116,15 @@ ColumnLayout {
         }
     }
 
-    function paintProviderLines(context, width, height) {
-        var projected = lineSeries.map(function(series) {
+    function projectProviderLines(width, height) {
+        return lineSeries.map(function(series) {
             return {color: chart.seriesColors[series.provider] || chart.accent,
                 runs: ChartLines.paths(series.points, {width: width, height: height,
                     maximum: chart.valueDomain.maximum, inset: chart.lineMarkerInset})}
         })
+    }
+
+    function paintProviderLines(context, projected, height) {
         var baseline = CostChart.chartLineY(height, 0, lineMarkerInset)
         for (var fill of projected) {
             // Fade each area toward the baseline so overlapping providers stay legible.
@@ -155,18 +156,21 @@ ColumnLayout {
                 context.stroke()
             }
         }
+    }
+
+    function paintProviderMarkers(context, projected) {
         context.lineWidth = 4
+        context.strokeStyle = applet.canvasColor(lineBackdrop, 1)
         for (var marker of projected) {
             context.fillStyle = applet.canvasColor(marker.color, 1)
-            for (var dots of marker.runs) {
-                for (var point of dots) {
-                    if (point.index !== activeIndex && dots.length > 1) continue
-                    context.beginPath()
-                    context.arc(point.x, point.y, point.index === activeIndex ? lineMarkerInset : 2, 0, Math.PI * 2)
-                    context.strokeStyle = applet.canvasColor(lineBackdrop, 1)
-                    context.stroke()
-                    context.fill()
-                }
+            for (var run of marker.runs) {
+                // Runs contain consecutive indices. Isolated samples stay visible between inspections.
+                var point = run.length === 1 ? run[0] : run[activeIndex - run[0].index]
+                if (!point) continue
+                context.beginPath()
+                context.arc(point.x, point.y, point.index === activeIndex ? lineMarkerInset : 2, 0, Math.PI * 2)
+                context.stroke()
+                context.fill()
             }
         }
     }
@@ -302,6 +306,47 @@ ColumnLayout {
         Layout.preferredHeight: chart.plotHeight
         Layout.leftMargin: chart.axisWidth
 
+        // Keep the inspection guide on plot below the history, and markers
+        // above it. Moving between days leaves the fills and strokes untouched.
+        Canvas {
+            id: history
+            objectName: "chartHistory"
+            visible: chart.hasLineSeries && chart.pointCount > 0
+            width: visible ? plot.width : 0
+            height: plot.height
+            readonly property var projected: visible && width > 0 && height > 0
+                ? chart.projectProviderLines(width, height) : []
+
+            onProjectedChanged: {
+                requestPaint()
+                markers.requestPaint()
+            }
+            onPaint: {
+                if (!visible) return
+                var context = getContext("2d")
+                context.clearRect(0, 0, width, height)
+                for (var rule = 0; rule <= chart.axisIntervals; rule++) {
+                    context.fillStyle = chart.applet.canvasColor(chart.guideColor, rule === 0 ? 0.14 : 0.08)
+                    var guideY = CostChart.chartLineY(height, rule / chart.axisIntervals, chart.lineMarkerInset)
+                    context.fillRect(0, guideY, width, 1)
+                }
+                chart.paintProviderLines(context, projected, height)
+            }
+        }
+
+        Canvas {
+            id: markers
+            objectName: "chartMarkers"
+            anchors.fill: history
+            visible: history.visible
+            onPaint: {
+                if (!visible) return
+                var context = getContext("2d")
+                context.clearRect(0, 0, width, height)
+                chart.paintProviderMarkers(context, history.projected)
+            }
+        }
+
         Repeater {
             model: chart.axisLabels
             delegate: PlainPlasmaLabel {
@@ -389,11 +434,19 @@ ColumnLayout {
             function onValueDomainChanged() { plot.requestPaint() }
             function onAccentChanged() { plot.requestPaint() }
             function onKindChanged() { plot.requestPaint() }
-            function onAxisIntervalsChanged() { plot.requestPaint() }
-            function onSelectedIndexChanged() { plot.requestPaint() }
-            function onHoveredIndexChanged() { plot.requestPaint() }
-            function onGuideColorChanged() { plot.requestPaint() }
-            function onLineBackdropChanged() { plot.requestPaint() }
+            function onAxisIntervalsChanged() { history.requestPaint() }
+            function onActiveIndexChanged() {
+                plot.requestPaint()
+                markers.requestPaint()
+            }
+            function onGuideColorChanged() {
+                plot.requestPaint()
+                history.requestPaint()
+            }
+            function onLineBackdropChanged() {
+                markers.requestPaint()
+                history.requestPaint()
+            }
         }
 
         onPaint: {
@@ -404,7 +457,7 @@ ColumnLayout {
             }
 
             var baseline = ChartScale.barGeometry(height, 0, chart.valueDomain).baseline
-            if (chart.kind === "line" && (chart.valueDomain.minimum < 0 || chart.hasLineSeries)) {
+            if (chart.kind === "line" && chart.valueDomain.minimum < 0) {
                 baseline = CostChart.chartLineY(height,
                     chart.chartFraction(0), chart.lineMarkerInset)
             }
@@ -425,7 +478,7 @@ ColumnLayout {
                 context.fillStyle = chart.applet.canvasColor(chart.guideColor, 0.35)
                 context.fillRect(Math.max(0, Math.min(width - 1, Math.round(guideX))), 0, 1, height)
             }
-            if (chart.pointCount === 0 || (!chart.hasLineSeries && chart.valueDomain.minimum === chart.valueDomain.maximum)) {
+            if (chart.hasLineSeries || chart.valueDomain.minimum === chart.valueDomain.maximum) {
                 return
             }
 
@@ -436,16 +489,6 @@ ColumnLayout {
                     context.fillStyle = chart.applet.canvasColor(chart.guideColor, 0.08)
                     context.fillRect(0, peakY, width, 1)
                 }
-            }
-
-            if (chart.hasLineSeries) {
-                for (var rule = 0; rule <= chart.axisIntervals; rule++) {
-                    context.fillStyle = chart.applet.canvasColor(chart.guideColor, rule === 0 ? 0.14 : 0.08)
-                    var guideY = CostChart.chartLineY(height, rule / chart.axisIntervals, chart.lineMarkerInset)
-                    context.fillRect(0, guideY, width, 1)
-                }
-                chart.paintProviderLines(context, width, height)
-                return
             }
 
             if (chart.kind === "line") {
