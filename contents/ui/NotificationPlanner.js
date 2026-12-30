@@ -49,62 +49,42 @@ function rowIdentityValue(row) {
 // Named extra windows use their CLI ID; legacy rows fall back to their label.
 // Numbering duplicate identities instead of keying on the absolute index keeps
 // baseline state stable when the CLI inserts or reorders unrelated windows.
-function rowOccurrence(rows, index) {
-    var lane = rows[index] && rows[index].lane ? String(rows[index].lane) : ""
-    var identity = rowIdentityValue(rows[index])
-    var occurrences = 0
-    for (var i = 0; i < index; i++) {
-        if (rowIdentityValue(rows[i]) !== identity) {
-            continue
-        }
-        var priorLane = rows[i] && rows[i].lane ? String(rows[i].lane) : ""
-        if (priorLane === lane) {
-            occurrences++
-        }
+function keyedRows(observation) {
+    var rows = Array.isArray(observation.rows) ? observation.rows : []
+    var scope = String(observation.scopeID || "") + ":"
+    var occurrences = Object.create(null)
+    var result = []
+    for (var i = 0; i < rows.length; i++) {
+        var row = rows[i]
+        var lane = row && row.lane ? String(row.lane) : ""
+        var identity = lane + ":" + rowIdentityValue(row)
+        var occurrence = occurrences[identity] || 0
+        occurrences[identity] = occurrence + 1
+        var suffix = scope + identity + ":" + occurrence
+        result.push({
+            row: row,
+            quotaKey: "quota:" + suffix,
+            paceKey: "pace:" + suffix,
+            resetKey: "reset:" + suffix
+        })
     }
-    return occurrences
+    return result
 }
 
-function rowIdentity(observation, row, index) {
-    var rows = Array.isArray(observation && observation.rows)
-        ? observation.rows
-        : []
-    var lane = row && row.lane ? String(row.lane) : ""
-    return lane + ":" + rowIdentityValue(row)
-        + ":" + rowOccurrence(rows, index)
-}
-
-function quotaKey(observation, row, index) {
-    return "quota:" + String(observation.scopeID || "") + ":"
-        + rowIdentity(observation, row, index)
-}
-
-function paceKey(observation, row, index) {
-    return "pace:" + String(observation.scopeID || "") + ":"
-        + rowIdentity(observation, row, index)
-}
-
-function resetKey(observation, row, index) {
-    return "reset:" + String(observation.scopeID || "") + ":"
-        + rowIdentity(observation, row, index)
-}
-
-function currentMemoKeys(observations) {
+function currentMemoKeys(plans) {
     var result = ({})
-    var items = Array.isArray(observations) ? observations : []
-    for (var i = 0; i < items.length; i++) {
-        var item = items[i]
-        if (!item) {
-            continue
-        }
+    for (var i = 0; i < plans.length; i++) {
+        var plan = plans[i]
+        var item = plan.observation
         result[NotificationMemo.statusMemoKey(item.providerID)] = true
         result[NotificationMemo.statusPrimedMemoKey(item.providerID)] = true
-        result[scopePrimedKey(item)] = true
-        var rows = Array.isArray(item.rows) ? item.rows : []
-        for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-            result[quotaKey(item, rows[rowIndex], rowIndex)] = true
-            result[paceKey(item, rows[rowIndex], rowIndex)] = true
-            result[resetKey(item, rows[rowIndex], rowIndex)] = true
+        result[plan.scopeKey] = true
+        // Pending and stale rows still protect their baselines during eviction.
+        var windows = plan.windows || keyedRows(item)
+        for (var j = 0; j < windows.length; j++) {
+            result[windows[j].quotaKey] = true
+            result[windows[j].paceKey] = true
+            result[windows[j].resetKey] = true
         }
     }
     return result
@@ -136,14 +116,14 @@ function memoSubset(source, keys, keptKeys) {
     return result
 }
 
-function boundedMemo(memo, observations) {
+function boundedMemo(memo, plans) {
     var keys = Object.keys(memo).filter(function(key) {
         return memo[key] !== undefined && !Guards.isUnsafeObjectKey(key)
     })
     var keptKeys = null
     if (keys.length > maximumMemoEntries) {
         keptKeys = ({})
-        retainRecentKeys(keys, keptKeys, currentMemoKeys(observations))
+        retainRecentKeys(keys, keptKeys, currentMemoKeys(plans))
         retainRecentKeys(keys, keptKeys, null)
     }
     return memoSubset(memo, keys, keptKeys)
@@ -159,12 +139,11 @@ function clearEntry(memo, key) {
 
 // Missing rows are not evidence of recovery. Retain their bounded memo until
 // they return; clear only the keys that this observation can rebuild.
-function clearObservedRowState(nextMemo, observation) {
-    var rows = Array.isArray(observation.rows) ? observation.rows : []
-    for (var i = 0; i < rows.length; i++) {
-        clearEntry(nextMemo, quotaKey(observation, rows[i], i))
-        clearEntry(nextMemo, resetKey(observation, rows[i], i))
-        clearEntry(nextMemo, paceKey(observation, rows[i], i))
+function clearObservedRowState(nextMemo, windows) {
+    for (var i = 0; i < windows.length; i++) {
+        clearEntry(nextMemo, windows[i].quotaKey)
+        clearEntry(nextMemo, windows[i].resetKey)
+        clearEntry(nextMemo, windows[i].paceKey)
     }
 }
 
@@ -196,30 +175,29 @@ function resetUsagePercent(row) {
     return row && row.hasPercent === true && isFinite(used) ? used : null
 }
 
-function primeRow(nextMemo, observation, index, settings) {
-    var row = observation.rows[index]
-    nextMemo[scopePrimedKey(observation)] = "1"
-    var level = quotaLevel(row, "")
+function primeRow(nextMemo, window, settings) {
+    var level = quotaLevel(window.row, "")
     if (settings.quotaEnabled && level.length > 0) {
-        nextMemo[quotaKey(observation, row, index)] = level
+        nextMemo[window.quotaKey] = level
     }
-    if (settings.resetEnabled && resetDecision(row, false, settings).armed) {
-        nextMemo[resetKey(observation, row, index)] = "1"
+    if (settings.resetEnabled && resetDecision(window.row, false, settings).armed) {
+        nextMemo[window.resetKey] = "1"
     }
 }
 
-function primeScope(nextMemo, observation, settings, previousMemo) {
-    var rows = Array.isArray(observation.rows) ? observation.rows : []
-    for (var i = 0; i < rows.length; i++) {
-        if (!rows[i] || !Normalizer.authoritativeQuota(rows[i])) continue
+function primeScope(nextMemo, plan, settings, previousMemo) {
+    for (var i = 0; i < plan.windows.length; i++) {
+        var row = plan.windows[i].row
+        if (!row || !Normalizer.authoritativeQuota(row)) continue
         // An empty window supplies no baseline. Measured zero or a known
         // forecast does, even below warning levels.
-        if (resetUsagePercent(rows[i]) === null && rows[i].paceKnown !== true) continue
-        primeRow(nextMemo, observation, i, settings)
+        if (resetUsagePercent(row) === null && row.paceKnown !== true) continue
+        nextMemo[plan.scopeKey] = "1"
+        primeRow(nextMemo, plan.windows[i], settings)
     }
     // Reset dates can arrive before the first measurement. Track them across
     // startup readings, but discard all warning intents while priming.
-    if (settings.paceEnabled) processPace(previousMemo, nextMemo, observation)
+    if (settings.paceEnabled) processPace(previousMemo, nextMemo, plan.windows)
 }
 
 function quotaLevel(row, previousLevel) {
@@ -236,13 +214,12 @@ function quotaLevel(row, previousLevel) {
     return row && row.hasPercent !== true ? previousLevel : ""
 }
 
-function processQuota(previousMemo, nextMemo, observation) {
+function processQuota(previousMemo, nextMemo, windows) {
     var intents = []
-    var rows = Array.isArray(observation.rows) ? observation.rows : []
-    for (var i = 0; i < rows.length; i++) {
-        var key = quotaKey(observation, rows[i], i)
+    for (var i = 0; i < windows.length; i++) {
+        var key = windows[i].quotaKey
         var previousLevel = String(previousMemo && previousMemo[key] || "")
-        var level = quotaLevel(rows[i], previousLevel)
+        var level = quotaLevel(windows[i].row, previousLevel)
         if (level.length > 0
                 && NotificationMemo.severityRank(level) > NotificationMemo.severityRank(previousLevel)) {
             intents.push({kind: "quota", rowIndex: i, severity: level})
@@ -269,12 +246,11 @@ function paceActive(row, wasActive) {
     return row.paceKnown !== true && wasActive
 }
 
-function processPace(previousMemo, nextMemo, observation) {
+function processPace(previousMemo, nextMemo, windows) {
     var intents = []
-    var rows = Array.isArray(observation.rows) ? observation.rows : []
-    for (var i = 0; i < rows.length; i++) {
-        var key = paceKey(observation, rows[i], i)
-        var decision = paceDecision(rows[i], previousMemo && previousMemo[key])
+    for (var i = 0; i < windows.length; i++) {
+        var key = windows[i].paceKey
+        var decision = paceDecision(windows[i].row, previousMemo && previousMemo[key])
         if (!decision) {
             continue
         }
@@ -327,13 +303,12 @@ function resetDecision(row, wasArmed, settings) {
     }
 }
 
-function processReset(previousMemo, nextMemo, observation, settings) {
+function processReset(previousMemo, nextMemo, windows, settings) {
     var intents = []
-    var rows = Array.isArray(observation.rows) ? observation.rows : []
-    for (var i = 0; i < rows.length; i++) {
-        var key = resetKey(observation, rows[i], i)
+    for (var i = 0; i < windows.length; i++) {
+        var key = windows[i].resetKey
         var wasArmed = !!previousMemo && previousMemo[key] === "1"
-        var decision = resetDecision(rows[i], wasArmed, settings)
+        var decision = resetDecision(windows[i].row, wasArmed, settings)
         if (decision.notify) {
             intents.push({kind: "reset", rowIndex: i})
         } else if (decision.armed) {
@@ -375,30 +350,40 @@ function usageUnavailable(observation) {
         && Array.isArray(observation.rows) && observation.rows.length === 0
 }
 
-function processUsage(previousMemo, nextMemo, observation, settings) {
+function observationPlan(observation) {
+    return {
+        observation: observation,
+        scopeKey: scopePrimedKey(observation),
+        windows: observation.pending === true || usageUnavailable(observation)
+            ? null : keyedRows(observation)
+    }
+}
+
+function processUsage(previousMemo, nextMemo, plan, settings) {
     if (settings.priming) {
-        primeScope(nextMemo, observation, settings)
+        primeScope(nextMemo, plan, settings)
         return []
     }
-    clearObservedRowState(nextMemo, observation)
-    if (!previousMemo || previousMemo[scopePrimedKey(observation)] !== "1") {
-        primeScope(nextMemo, observation, settings, previousMemo)
+    clearObservedRowState(nextMemo, plan.windows)
+    if (!previousMemo || previousMemo[plan.scopeKey] !== "1") {
+        primeScope(nextMemo, plan, settings, previousMemo)
         return []
     }
     var intents = []
     if (settings.quotaEnabled) {
-        intents = intents.concat(processQuota(previousMemo, nextMemo, observation))
+        intents = intents.concat(processQuota(previousMemo, nextMemo, plan.windows))
     }
     if (settings.paceEnabled) {
-        intents = intents.concat(processPace(previousMemo, nextMemo, observation))
+        intents = intents.concat(processPace(previousMemo, nextMemo, plan.windows))
     }
     if (settings.resetEnabled) {
-        intents = intents.concat(processReset(previousMemo, nextMemo, observation, settings))
+        intents = intents.concat(processReset(previousMemo, nextMemo, plan.windows, settings))
     }
     return intents
 }
 
-function processObservation(previousMemo, nextMemo, observation, settings) {
+function processObservation(previousMemo, nextMemo, plan, settings) {
+    var observation = plan.observation
     if (observation.pending === true) {
         if (settings.priming) {
             NotificationMemo.carryStatusMemo(previousMemo, observation.providerID, nextMemo)
@@ -408,10 +393,10 @@ function processObservation(previousMemo, nextMemo, observation, settings) {
     var intents = processStatus(previousMemo, nextMemo, observation, settings)
     // Status remains useful with stale quotas or a usage error. Neither can
     // rebuild threshold baselines; an unprimed scope must stay unprimed.
-    if (usageUnavailable(observation)) {
+    if (!plan.windows) {
         return intents
     }
-    return intents.concat(processUsage(previousMemo, nextMemo, observation, settings))
+    return intents.concat(processUsage(previousMemo, nextMemo, plan, settings))
 }
 
 function transition(observations, previousMemo, options) {
@@ -426,15 +411,18 @@ function transition(observations, previousMemo, options) {
     }
     var nextMemo = settings.priming ? ({}) : copyMemo(previousMemo)
     var intents = []
+    var plans = []
     for (var i = 0; i < items.length; i++) {
         if (!items[i]) {
             continue
         }
-        var planned = processObservation(previousMemo, nextMemo, items[i], settings)
+        var plan = observationPlan(items[i])
+        plans.push(plan)
+        var planned = processObservation(previousMemo, nextMemo, plan, settings)
         for (var j = 0; j < planned.length; j++) {
             planned[j].observationIndex = i
             intents.push(planned[j])
         }
     }
-    return { nextMemo: boundedMemo(nextMemo, items), intents: intents }
+    return { nextMemo: boundedMemo(nextMemo, plans), intents: intents }
 }

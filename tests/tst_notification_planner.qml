@@ -678,6 +678,69 @@ TestCase {
         compare(unchanged.intents.length, 0)
     }
 
+    function test_duplicateWindowKeysSurviveMixedLanesAndInvalidIDs() {
+        var first = usageRow("minor", 85, true, "Unrelated label", "extra")
+        first.windowId = "__proto__:1"
+        var second = usageRow("", 40, false, "Different label", "extra")
+        second.windowId = first.windowId
+        var legacy = usageRow("minor", 85, false, "constructor:1", "extra")
+        legacy.windowId = "invalid/id"
+        var primary = usageRow("minor", 85, false, legacy.label, "primary")
+        var duplicate = usageRow("major", 96, true, legacy.label, "extra")
+        var item = observation("", "", [first, legacy, primary, second, duplicate], "a:b")
+        var initial = transition("prime", [item])
+        compare(initial.nextMemo['quota:a:b:extra:["__proto__:1",""]:0'], "minor")
+        compare(initial.nextMemo['pace:a:b:extra:["__proto__:1",""]:1'].active, false)
+        compare(initial.nextMemo['quota:a:b:extra:["","constructor:1"]:0'], "minor")
+        compare(initial.nextMemo['quota:a:b:primary:["","constructor:1"]:0'], "minor")
+        compare(initial.nextMemo['quota:a:b:extra:["","constructor:1"]:1'], "major")
+        compare(initial.nextMemo['reset:a:b:extra:["","constructor:1"]:1'], "1")
+
+        item.rows = [primary, legacy, duplicate, first, second]
+        first.usedPercent = 0
+        first.quotaLevel = ""
+        second.quotaLevel = "major"
+        second.usedPercent = 96
+        second.paceActive = true
+        var changed = transition("observe", [item], initial.nextMemo)
+        compare(changed.intents, [
+            {kind: "quota", severity: "major", rowIndex: 4, observationIndex: 0},
+            {kind: "pace", rowIndex: 4, observationIndex: 0},
+            {kind: "reset", rowIndex: 3, observationIndex: 0}
+        ])
+        compare(transition("observe", [item], changed.nextMemo).intents, [])
+    }
+
+    function test_windowIdentityReadsAreLinearAndSkipUnavailableUsage() {
+        var reads = 0
+        var rows = []
+        for (var i = 0; i < 24; i++) {
+            var row = usageRow("minor", 85, true, "Repeated", "extra")
+            Object.defineProperty(row, "windowId", {get: function() {
+                reads++
+                return "duplicate"
+            }})
+            rows.push(row)
+        }
+        var item = observation("", "", rows)
+        var initial = transition("prime", [item])
+        compare(reads, rows.length)
+        reads = 0
+        var stable = transition("observe", [item], initial.nextMemo)
+        compare(reads, rows.length)
+        compare(stable.intents, [])
+        compare(stable.nextMemo, initial.nextMemo)
+
+        reads = 0
+        item.usageStale = true
+        var stale = transition("observe", [item], stable.nextMemo)
+        item.usageStale = false
+        item.pending = true
+        var pending = transition("observe", [item], stale.nextMemo)
+        compare(reads, 0)
+        compare(pending.nextMemo, initial.nextMemo)
+    }
+
     function test_namedWindowsKeepTheirBaselinesWhenReordered() {
         var nearLimit = usageRow("minor", 85, false, "Daily", "extra")
         nearLimit.windowId = "requests"
@@ -883,7 +946,13 @@ TestCase {
     }
 
     function test_memoBudgetProtectsOldCurrentBaselinesBeforeRecentStaleScopes() {
-        var observations = [observation("major", "incident-a", [usageRow("major", 96, true)])]
+        var reads = 0
+        var row = usageRow("major", 96, true, "Weekly", "extra")
+        Object.defineProperty(row, "windowId", {get: function() {
+            reads++
+            return "weekly"
+        }})
+        var observations = [observation("major", "incident-a", [row])]
         var initial = transition("prime", observations)
         var currentKeys = Object.keys(initial.nextMemo)
         var previous = initial.nextMemo
@@ -892,7 +961,9 @@ TestCase {
             previous["scope:stale-" + i] = "1"
         }
         var before = JSON.stringify(previous)
+        reads = 0
         var result = transition("observe", observations, previous)
+        compare(reads, 1)
         compare(result.intents.length, 0)
         compare(Object.keys(result.nextMemo).length, limit)
         for (var key of currentKeys) {

@@ -10,6 +10,10 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ## Unreleased
 
+### Changed
+
+- Reduce CPU use when checking alerts for providers with many quota windows.
+
 ### Fixed
 
 - Keep the latest quota when you select the same account again, even if the
