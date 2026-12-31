@@ -1,13 +1,14 @@
 """Exercise the usage controller with real DataSource processes and deadlines."""
 import os
 from pathlib import Path
-import subprocess
 import tempfile
 import unittest
 
+from qml_runtime_support import run_controller_fixtures
+
 ROOT = Path(__file__).resolve().parents[1]
 
-QML = '''import QtQuick
+SETUP = '''import QtQuick
 import QtTest
 TestCase {
     id: testCase
@@ -45,6 +46,9 @@ TestCase {
     }
     function latest(observed) { return observed.snapshots[observed.snapshots.length - 1]; }
 
+'''
+
+LIFECYCLE = SETUP + '''
     function test_repeatedRefreshesReleaseExecutableSources() {
         var first = create("normal", {sourceMode: "cli"});
         var second = create("normal", {provider: "both"});
@@ -471,6 +475,10 @@ TestCase {
             wait(2500);
         compare(o.snapshots.length, data.snapshots);
     }
+}
+'''
+
+DEADLINE = SETUP + '''
     function test_productionTimeoutsReleaseEveryKindAndRejectLateReplies() {
         var aggregate = create("timeout-aggregate", {sourceMode: "cli"});
         var roster = create("timeout-roster");
@@ -613,21 +621,21 @@ class UsageControllerTests(unittest.TestCase):
                 script.write_text(CLI)
                 script.chmod(0o700)
             (directory / "non-executable").write_text(CLI)
-            fixture = directory / "tst_usage.qml"
-            fixture.write_text(QML.replace("CONTROLLER_URL", (ROOT / "contents/ui/controllers/UsageController.qml").as_uri())
-                               .replace("FIXTURE_PATH", str(directory)))
-            result = subprocess.run([os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(fixture)],
-                                    env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software"},
-                                    capture_output=True, text=True, timeout=300)
-            output = result.stdout + result.stderr
-            self.assertEqual(result.returncode, 0, output)
-            if os.environ.get("QML_TEST_REQUIRE_NO_SKIPS") == "1" and "SKIP" in output:
-                self.fail("QML tests were skipped; the test environment must provide the KDE QML modules.")
-            if "SKIP" in output:
-                self.skipTest("UsageController needs the optional KDE QML modules")
-            warnings = [line for line in output.splitlines() if "QWARN" in line
-                        and 'QProcess: Destroyed while process ("/bin/sh") is still running.' not in line]
-            self.assertEqual(warnings, [])
+            controller = ROOT / "contents/ui/controllers/UsageController.qml"
+            fixtures = {"deadline": DEADLINE, "lifecycle": LIFECYCLE}
+            results = run_controller_fixtures(directory, controller, fixtures, timeout=300)
+            for name, result in results.items():
+                with self.subTest(fixture=name):
+                    output = result.stdout + result.stderr
+                    self.assertEqual(result.returncode, 0, output)
+                    if os.environ.get("QML_TEST_REQUIRE_NO_SKIPS") == "1" and "SKIP" in output:
+                        self.fail("QML tests were skipped; the test environment must provide the KDE QML modules.")
+                    if "SKIP" in output:
+                        self.skipTest("UsageController needs the optional KDE QML modules")
+                    warnings = [line for line in output.splitlines() if "QWARN" in line
+                                and 'QProcess: Destroyed while process ("/bin/sh") is still running.' not in line]
+                    self.assertEqual(warnings, [])
+
 
 if __name__ == "__main__":
     unittest.main()
