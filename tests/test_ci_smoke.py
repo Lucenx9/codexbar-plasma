@@ -13,7 +13,7 @@ from smoke import ci
 
 class CaptureTests(unittest.TestCase):
     def test_isolated_workers_cover_every_scenario_and_batch_once(self):
-        def popup(scenarios, output, args):
+        def popup(scenarios, output, args, capture):
             return [{"scenario": name, "passed": True} for name in scenarios]
 
         def batch(output, theme, count, vertical):

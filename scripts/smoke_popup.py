@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Run the real applet in plasmawindowed with isolated synthetic CLI data."""
 
-import argparse
 import configparser
 import io
 import json
@@ -16,13 +15,11 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-from smoke.fixture_cli import MAX_SCENARIO_TIMEOUT_SECONDS, SCENARIOS
+from smoke.popup_runner import LOCALES, main
 from compile_translations import compile_catalogs
 
 ROOT = Path(__file__).resolve().parent.parent
 APPLET_ID = "app.codexbar.smoke"
-LOCALES = {"it": "it_IT.UTF-8", "fr": "fr_FR.UTF-8", "de": "de_DE.UTF-8", "es": "es_ES.UTF-8",
-           "pt_BR": "pt_BR.UTF-8"}
 QML_ERRORS = re.compile(
     r"ReferenceError|TypeError|SyntaxError|RangeError|SMOKE_FAILED|"
     r"is not a type|is not installed|Error loading QML|"
@@ -235,52 +232,6 @@ def run_preview(command, env, work, log_path, scenario, timeout):
         raise RuntimeError("QML or fixture error; see " + str(log_path))
 
 
-def argument_parser():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=("all",) + SCENARIOS, default="all")
-    parser.add_argument("--output", type=Path, help="New artifact directory; default: dist/smoke/run-*")
-    parser.add_argument("--timeout", type=int, default=30,
-                        help=f"Seconds per scenario, 1–{MAX_SCENARIO_TIMEOUT_SECONDS}")
-    parser.add_argument("--renderer", choices=("software", "opengl"), default="software",
-                        help="Use opengl for visual review of masked provider icons")
-    parser.add_argument("--theme", choices=("light", "dark"),
-                        help="Apply a Breeze color scheme; default: the toolkit palette")
-    parser.add_argument("--language", choices=tuple(LOCALES),
-                        help="Run every selected scenario in this translation")
-    return parser
-
-
-def main():
-    parser = argument_parser()
-    args = parser.parse_args()
-    if not 1 <= args.timeout <= MAX_SCENARIO_TIMEOUT_SECONDS:
-        parser.error(f"--timeout must be between 1 and {MAX_SCENARIO_TIMEOUT_SECONDS}")
-    if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
-        parser.error("A graphical Plasma session is required (DISPLAY or WAYLAND_DISPLAY).")
-    for tool in ("plasmawindowed", "dbus-run-session"):
-        if not shutil.which(tool):
-            parser.error(f"Required command not found: {tool}")
-    output = output_directory(parser, args)
-    scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
-    print(f"Smoke artifacts: {output}", flush=True)
-    results = run_scenarios(scenarios, output, args)
-    (output / "results.json").write_text(json.dumps(results, indent=2) + "\n")
-    return 0 if all(result["passed"] for result in results) else 1
-
-
-def output_directory(parser, args):
-    if args.output:
-        output = args.output.resolve()
-        if output.exists():
-            parser.error("--output must name a new directory; existing artifacts are never overwritten")
-        output.mkdir(parents=True, exist_ok=False)
-    else:
-        parent = ROOT / "dist/smoke"
-        parent.mkdir(parents=True, exist_ok=True)
-        output = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
-    return output
-
-
 def capture_scenario(scenario, output, args):
     with tempfile.TemporaryDirectory(prefix="codexbar-smoke-") as temporary:
         work = Path(temporary)
@@ -303,25 +254,9 @@ def capture_scenario(scenario, output, args):
             raise RuntimeError("Missing or invalid screenshot")
 
 
-def run_scenarios(scenarios, output, args):
-    results = []
-    for scenario in scenarios:
-        started = time.monotonic()
-        try:
-            capture_scenario(scenario, output, args)
-            elapsed = round(time.monotonic() - started, 3)
-            results.append({"scenario": scenario, "passed": True, "seconds": elapsed})
-            print(f"PASS {scenario} ({elapsed:.3f}s)", flush=True)
-        except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
-            results.append({"scenario": scenario, "passed": False, "error": str(error),
-                            "seconds": round(time.monotonic() - started, 3)})
-            print(f"FAIL {scenario}: {error}", file=sys.stderr, flush=True)
-    return results
-
-
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     try:
-        sys.exit(main())
+        sys.exit(main(capture_scenario))
     except KeyboardInterrupt:
         sys.exit(130)

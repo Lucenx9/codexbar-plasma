@@ -10,18 +10,20 @@ import sys
 import tempfile
 
 import panel_matrix as panel
-import smoke_popup as popup
+import smoke_popup
+from smoke import popup_runner as popup
 from smoke.panel_source import prepare_output
 
 POPUP_WORKERS = 4
 WORKERS = range(POPUP_WORKERS + len(panel.BATCHES))
-ROOT = popup.ROOT / "dist/smoke"
+ROOT = smoke_popup.ROOT / "dist/smoke"
 
 
 def capture(worker, output):
     if worker < POPUP_WORKERS:
         scenarios = popup.SCENARIOS[worker::POPUP_WORKERS]
-        return popup.run_scenarios(scenarios, output / "ci", popup.argument_parser().parse_args([]))
+        args = popup.argument_parser().parse_args([])
+        return popup.run_scenarios(scenarios, output / "ci", args, smoke_popup.capture_scenario)
     theme, count = panel.BATCHES[worker - POPUP_WORKERS]
     return panel.capture_batch(output / "panel-matrix", theme, count, False)
 
@@ -29,7 +31,7 @@ def capture(worker, output):
 def run_worker(worker, result):
     command = ["xvfb-run", "-n", str(99 + worker), "-s", "-screen 0 1280x1024x24",
                sys.executable, "-m", "smoke.ci", "--worker", str(worker), "--result", str(result)]
-    return subprocess.run(command, cwd=popup.ROOT / "scripts").returncode
+    return subprocess.run(command, cwd=smoke_popup.ROOT / "scripts").returncode
 
 
 def popup_passed(rows):
@@ -51,7 +53,7 @@ def report(output, results):
 def run():
     output = ROOT
     (output / "ci").mkdir(parents=True)
-    prepare_output(output / "panel-matrix", False, popup.ROOT)
+    prepare_output(output / "panel-matrix", False, smoke_popup.ROOT)
     with tempfile.TemporaryDirectory() as temporary:
         files = [Path(temporary) / f"{worker}.json" for worker in WORKERS]
         with ThreadPoolExecutor(max_workers=len(WORKERS)) as pool:
