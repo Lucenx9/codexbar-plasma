@@ -726,8 +726,12 @@ PlasmoidItem {
 
     function costPresentation(item) {
         var result = PrivacyPresentation.cost(item, privacyMode)
-        if (!privacyMode || !result) {
-            return result
+        return privacyMode ? localizePrivateCost(result) : result
+    }
+
+    function localizePrivateCost(result) {
+        if (!result) {
+            return null
         }
         result.title = i18n("Cost")
         result.sessionLine = costLine(i18n("Today"), result.today.cost,
@@ -786,7 +790,7 @@ PlasmoidItem {
         for (var i = 0; i < result.rows.length; i++) {
             result.rows[i].pace = paceSummaryPartsText(result.rows[i].paceParts)
         }
-        result.tokenCost = costPresentation(item.tokenCost)
+        result.tokenCost = localizePrivateCost(result.tokenCost)
         return result
     }
 
