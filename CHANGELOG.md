@@ -12,6 +12,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Changed
 
+- Reduce pauses when saving last known quotas for many providers with multiple
+  quota windows.
 - Apply custom provider order faster when refreshing large provider lists.
 - Reduce CPU use when refreshing a selected Codex account among many accounts.
 - Reduce memory use and idle CPU time after loading account lists by formatting
