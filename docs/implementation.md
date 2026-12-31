@@ -299,9 +299,11 @@ when automatic checks are interrupted. Failures still wait one hour before
 retrying, regardless of the previous command's timestamp. Automatic release checks
 ignore a retry deadline more than one hour ahead after a wall-clock rollback.
 
-Diagnostics compares transient identifiers derived from validated resolved paths
-before display redaction and truncation. The support report shares the comparison
-result without including the paths or their identifiers.
+Diagnostics probes PATH separately only for a nonempty command other than
+`codexbar` after trimming. Changing the command retires both probes and clears
+their results. Diagnostics compares transient identifiers derived from validated
+resolved paths before display redaction and truncation. The support report shares
+the comparison result without including the paths or their identifiers.
 
 Managed installation selects only a helper-verified executable, never a path from
 metadata-only `status`. General waits for the offline probe and offers install
