@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import smoke_popup as smoke
-from smoke import fixture_cli
+from smoke import catalogs, fixture_cli
 from smoke.fixture_cli import response, usage
 
 
@@ -112,6 +112,26 @@ class SmokePopupTests(unittest.TestCase):
                 self.assertEqual(values[key], "false")
             self.assertIn(json.dumps(str(image)), (package / "contents/ui/main.qml").read_text())
         self.assertEqual(before, {name: (smoke.ROOT / name).read_bytes() for name in sources})
+
+    def test_previews_validate_once_and_receive_independent_catalogs(self):
+        catalogs.preview_catalogs.cache_clear()
+        self.addCleanup(catalogs.preview_catalogs.cache_clear)
+        with patch.object(catalogs, "compile_catalogs", wraps=catalogs.compile_catalogs) as compile_once:
+            for index in range(2):
+                with tempfile.TemporaryDirectory() as temporary:
+                    work = Path(temporary)
+                    smoke.preview_environment(work, "normal")
+                    smoke.stage_applet(work, "normal", work / "capture.png")
+                    locale = work / "data/plasma/plasmoids" / smoke.APPLET_ID / "contents/locale"
+                    files = sorted(locale.rglob("*.mo"))
+                    self.assertEqual(len(files), len(smoke.LOCALES))
+                    actual = {path.relative_to(locale): path.read_bytes() for path in files}
+                    if index == 0:
+                        expected = actual
+                        files[0].write_bytes(b"corrupted by the first preview")
+                    else:
+                        self.assertEqual(actual, expected)
+            compile_once.assert_called_once()
 
     def test_missing_cli_preview_uses_a_nonexistent_isolated_command(self):
         with tempfile.TemporaryDirectory() as temporary:
