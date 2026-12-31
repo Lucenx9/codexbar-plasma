@@ -216,6 +216,10 @@ class ScopeGitTests(unittest.TestCase):
         self.commit()
         self.git("-c", "commit.gpgsign=false", "merge", "--no-ff", "topic", "-m", "PR merge")
         self.assertFalse(self.required(event="pull_request", ref="refs/pull/1/merge"))
+        for depth, required in ((2, False), (1, True)):
+            with self.subTest(depth=depth), tempfile.TemporaryDirectory() as shallow:
+                self.git("clone", "--bare", f"--depth={depth}", self.root.as_uri(), shallow)
+                self.assertEqual(select_runtime("pull_request", "refs/pull/1/merge", {}, shallow)[0], required)
 
     def test_unknown_empty_or_missing_history_runs_graphics(self):
         self.assertTrue(self.required())

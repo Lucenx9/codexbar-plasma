@@ -512,7 +512,6 @@ is_draft="$(jq -r '.draft' "$RELEASE_JSON")"
 is_prerelease="$(jq -r '.prerelease' "$RELEASE_JSON")"
 is_immutable="$(jq -r '.immutable' "$RELEASE_JSON")"
 asset_url="$(jq -r --arg name "$ASSET_NAME" '.assets[]? | select(.name == $name) | .browser_download_url' "$RELEASE_JSON" | head -n1)"
-checksum_url="$(jq -r --arg name "$CHECKSUM_NAME" '.assets[]? | select(.name == $name) | .browser_download_url' "$RELEASE_JSON" | head -n1)"
 
 if [[ ! "$remote_version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   fail "release_metadata_invalid" "release tag must use vX.Y.Z"
@@ -546,15 +545,16 @@ expected_asset_url="${expected_prefix}${remote_version}/${ASSET_NAME}"
 expected_checksum_url="${expected_prefix}${remote_version}/${CHECKSUM_NAME}"
 validate_asset_record "$ASSET_NAME" "$expected_asset_url" "$MAX_PACKAGE_BYTES" "asset"
 validate_asset_record "$CHECKSUM_NAME" "$expected_checksum_url" "$MAX_CHECKSUM_BYTES" "checksum"
-asset_size="$(jq -r --arg name "$ASSET_NAME" '.assets[] | select(.name == $name) | .size' "$RELEASE_JSON")"
-asset_digest="$(jq -r --arg name "$ASSET_NAME" '.assets[] | select(.name == $name) | .digest' "$RELEASE_JSON")"
-checksum_size="$(jq -r --arg name "$CHECKSUM_NAME" '.assets[] | select(.name == $name) | .size' "$RELEASE_JSON")"
-checksum_digest="$(jq -r --arg name "$CHECKSUM_NAME" '.assets[] | select(.name == $name) | .digest' "$RELEASE_JSON")"
 
 if [[ "$MODE" == "check" ]]; then
   emit_status "available" "widget update is available" "$local_version" "$remote_version" "$asset_url" "" "" "$release_page_url"
   exit 0
 fi
+
+asset_size="$(jq -r --arg name "$ASSET_NAME" '.assets[] | select(.name == $name) | .size' "$RELEASE_JSON")"
+asset_digest="$(jq -r --arg name "$ASSET_NAME" '.assets[] | select(.name == $name) | .digest' "$RELEASE_JSON")"
+checksum_size="$(jq -r --arg name "$CHECKSUM_NAME" '.assets[] | select(.name == $name) | .size' "$RELEASE_JSON")"
+checksum_digest="$(jq -r --arg name "$CHECKSUM_NAME" '.assets[] | select(.name == $name) | .digest' "$RELEASE_JSON")"
 
 if [[ -z "$TMP_DIR" ]]; then
   TMP_DIR="$(mktemp -d)"
@@ -570,7 +570,7 @@ curl --fail --location --show-error --silent \
   --proto '=https' \
   --proto-redir '=https' \
   -H "User-Agent: CodexBar-Plasma-Updater" \
-  "$checksum_url" --output "$checksum_path" \
+  "$expected_checksum_url" --output "$checksum_path" \
   || fail "release_download_failed" "failed to download release checksum"
 curl --fail --location --show-error --silent \
   --connect-timeout "$CURL_CONNECT_TIMEOUT_SECONDS" \

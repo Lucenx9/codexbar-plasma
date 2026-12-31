@@ -299,9 +299,16 @@ when automatic checks are interrupted. Failures still wait one hour before
 retrying, regardless of the previous command's timestamp. Automatic release checks
 ignore a retry deadline more than one hour ahead after a wall-clock rollback.
 
-Diagnostics compares transient identifiers derived from validated resolved paths
-before display redaction and truncation. The support report shares the comparison
-result without including the paths or their identifiers.
+Automatic CLI release checks, General's first-install probe and Diagnostics'
+PATH comparison skip external package lookups. They still check managed
+ownership and launcher selection. General's manual release check, Diagnostics'
+selected CLI and support reports retain full package detection.
+
+Diagnostics probes PATH separately only for a nonempty command other than
+`codexbar` after trimming. Changing the command retires both probes and clears
+their results. Diagnostics compares transient identifiers derived from validated
+resolved paths before display redaction and truncation. The support report shares
+the comparison result without including the paths or their identifiers.
 
 Managed installation selects only a helper-verified executable, never a path from
 metadata-only `status`. General waits for the offline probe and offers install
@@ -311,9 +318,12 @@ when the path already equals its default.
 
 `scripts/lib/managed_cli.py` owns per-user locking, throttling, bounded official
 downloads, strict extraction, isolated version probes, atomic activation and
-rollback. Only the configured launcher path is eligible. The release probe reports this
-selection separately from ownership of the resolved executable so a PATH lookup
-or version-specific path still receives release announcements. Mutations, cleanup and
+rollback. `ManagedCliController` skips automatic polling and helper launches
+unless the trimmed command ends in `/codexbar-plasma/cli/current/codexbar`.
+The helper still requires the exact configured launcher and a valid installation.
+The release probe reports launcher selection separately from ownership of the
+resolved executable so a PATH lookup or version-specific path still receives
+release announcements. Mutations, cleanup and
 rollback share the lock; healthy offline reuse bypasses it and release requests.
 First-time install rechecks for a newly activated copy under the lock before
 contacting GitHub. Repairs keep the prior rollback target only if its installation

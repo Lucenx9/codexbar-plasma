@@ -10,6 +10,7 @@ Item {
     property string commandPath: "codexbar"
     property bool automaticChecks: false
     property bool localOnly: false
+    property bool skipPackageLookup: false
     property string lastCheck: ""
     property string completedCheck: ""
     property url scriptUrl: Qt.resolvedUrl("../../../scripts/check-cli-update.py")
@@ -92,7 +93,7 @@ Item {
     }
     function checkNow() {
         if (busy) return
-        var command = CliUpdate.command(scriptUrl, commandPath, localOnly)
+        var command = CliUpdate.command(scriptUrl, commandPath, localOnly, skipPackageLookup)
         if (!command) {
             checked = true
             result = CliUpdate.response(commandPath.trim().length === 0

@@ -41,7 +41,7 @@ function response(text) {
         releaseUrl: tag.length > 0 ? "https://github.com/steipete/CodexBar/releases/tag/" + tag : ""}
 }
 
-function command(scriptUrl, commandPath, localOnly) {
+function command(scriptUrl, commandPath, localOnly, skipPackageLookup) {
     var url = String(scriptUrl)
     var script = ""
     try { script = url.indexOf("file:///") === 0 ? decodeURIComponent(url.slice(7)) : "" }
@@ -50,4 +50,5 @@ function command(scriptUrl, commandPath, localOnly) {
     return "timeout --kill-after=2s 45s python3 " + Guards.shellQuote(script)
         + " --command " + Guards.shellQuote(commandPath.trim())
         + (localOnly ? " --local-only" : "")
+        + (skipPackageLookup === true ? " --skip-package-lookup" : "")
 }

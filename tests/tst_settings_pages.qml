@@ -139,6 +139,8 @@ TestCase {
         managed.activeSource = "synthetic";
         managed.accept("synthetic", {"exit code": 0, stdout: JSON.stringify({status: "absent"})});
         var updater = findChild(page, "installedCliProbe");
+        verify(updater.skipPackageLookup);
+        verify(!findChild(page, "cliReleaseController").skipPackageLookup);
         updater.activeSource = "manual";
         updater.accept("manual", {"exit code": 0, stdout: JSON.stringify({status: "local",
             version: "0.60.4", path: "/usr/bin/codexbar", manager: "external"})});
@@ -302,9 +304,40 @@ TestCase {
     function test_diagnosticsRejectsBlankPath() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "   "});
         page.runEnvironmentProbe();
+        compare(findChild(page, "cliVersionsController").serial, 0);
+        compare(findChild(page, "systemCliVersionsController").serial, 0);
         verify(page.environmentProbeFailed);
         compare(page.resolvedCommandPath, "");
         compare(page.diagnosticError, "Set the codexbar command path above.");
+    }
+
+    function test_diagnosticsProbesPathOnceEvenOnFailure() {
+        var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/opt/codexbar"});
+        var versions = findChild(page, "cliVersionsController");
+        var system = findChild(page, "systemCliVersionsController");
+        system.activeSource = "old-system";
+
+        page.cfg_commandPath = "  codexbar  ";
+        verify(findChild(page, "checkEnvironmentButton").enabled);
+        // Exercise failed requests without running a user-installed CLI.
+        versions.scriptUrl = "file:///nonexistent-helper.py";
+        system.scriptUrl = versions.scriptUrl;
+        page.runEnvironmentProbe();
+        tryCompare(versions, "busy", false);
+        verify(page.environmentProbeFailed);
+        compare(versions.serial, 1);
+        compare(system.serial, 0);
+        system.accept("old-system", {"exit code": 0, stdout: JSON.stringify({
+            status: "local", version: "0.60.4", path: "/usr/bin/codexbar"
+        })});
+        verify(!system.checked);
+        verify(!page.systemCliDiffers);
+
+        page.cfg_commandPath = "codexbar-dev";
+        page.runEnvironmentProbe();
+        verify(versions.busy && system.busy);
+        tryCompare(versions, "busy", false);
+        tryCompare(system, "busy", false);
     }
 
     function test_diagnosticsShowsResolvedPathWithSpaces() {
@@ -408,6 +441,8 @@ TestCase {
         var systemVersions = findChild(page, "systemCliVersionsController");
         verify(systemVersions !== null);
         verify(systemVersions.localOnly);
+        verify(systemVersions.skipPackageLookup);
+        verify(!versions.skipPackageLookup);
         acceptVersion(systemVersions, "system", "0.60.4", data.system);
 
         var label = findChild(page, "systemCliVersionLabel");
@@ -428,14 +463,17 @@ TestCase {
 
         page.cfg_commandPath = "/opt/other/codexbar";
         verify(!versions.checked);
+        verify(!systemVersions.checked);
         verify(!label.visible);
 
         versions.activeSource = "reprobe";
         compare(findChild(page, "cliVersionLabel").text, "Checking…");
+        versions.accept("reprobe", {"exit code": 1});
+        verify(!label.visible);
     }
 
     function test_diagnosticsHidesSystemCliWhenItMatchesSelection() {
-        var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "codexbar"});
+        var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/usr/bin/codexbar"});
 
         var versions = findChild(page, "cliVersionsController");
         acceptVersion(versions, "selected", "0.60.4", "/usr/bin/codexbar");
@@ -446,7 +484,7 @@ TestCase {
     }
 
     function test_diagnosticsReportsUnidentifiedSystemCli() {
-        var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "codexbar"});
+        var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/usr/bin/codexbar"});
 
         var versions = findChild(page, "cliVersionsController");
         acceptVersion(versions, "selected", "", "/usr/bin/codexbar");

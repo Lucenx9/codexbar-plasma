@@ -77,7 +77,19 @@ TestCase {
         updater.checkNow();
         tryCompare(updater, "busy", false);
         compare(updater.result.status, "local");
+        compare(updater.result.manager, "pacman");
         compare(available.count, 1);
+    }
+    function test_skipPackageLookupIsIndependentOfLocalMode() {
+        var updater = create({skipPackageLookup: true, automaticChecks: true});
+        if (!updater) return;
+        tryCompare(available, "count", 1);
+        compare(updater.result.manager, "external");
+        updater.localOnly = true;
+        updater.checkNow();
+        tryCompare(updater, "busy", false);
+        compare(updater.result.status, "local");
+        compare(updater.result.manager, "external");
     }
     function test_recentCheckAndRetarget() {
         var updater = create({automaticChecks: true, lastCheck: new Date().toISOString()});
@@ -218,8 +230,9 @@ if "bad" in sys.argv:
 elif "network" in sys.argv:
     print(json.dumps(dict(status="network_error", version="0.60.4", path="/usr/bin/codexbar", manager="external")))
 else:
+    manager = "external" if "--skip-package-lookup" in sys.argv else "pacman"
     print(json.dumps(dict(status="local" if "--local-only" in sys.argv else "available",
-        version="0.60.4", path="/usr/bin/codexbar", manager="managed" if sys.argv[2] in ("managed", "alias") else "pacman",
+        version="0.60.4", path="/usr/bin/codexbar", manager="managed" if sys.argv[2] in ("managed", "alias") else manager,
         managedSelected=sys.argv[2] == "managed",
         latest="0.62.0", tag="v0.62.0")))
 ''')
