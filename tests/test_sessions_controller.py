@@ -339,13 +339,15 @@ TestCase {
         id: root
         property int refreshCalls: 0
         property QtObject sessionsController: QtObject {
-            function refresh() { root.refreshCalls += 1; return true; }
+            function refresh() { root.refreshCalls += 1; return root.refreshCalls === 1; }
         }
         SOURCE_FUNCTIONS
     }
     function test_refreshSessionsDelegatesToController() {
         verify(root.refreshSessions());
         compare(root.refreshCalls, 1);
+        verify(!root.refreshSessions());
+        compare(root.refreshCalls, 2);
     }
 }
 '''

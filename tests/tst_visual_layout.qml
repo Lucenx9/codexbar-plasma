@@ -121,9 +121,6 @@ TestCase {
         function privateErrorText(text) {
             return text;
         }
-        function amountString(value, currency) {
-            return currency + " " + value;
-        }
         function qualifiedCostValue(value) {
             return value;
         }
@@ -215,7 +212,7 @@ TestCase {
                 ? {provider: "codex", hasIncident: true, statusSeverity: "minor",
                    statusKnown: true, title: "Codex", status: "Degraded"}
                 : {provider: "gemini", hasIncident: true, statusSeverity: "major",
-                   statusKnown: true, title: "Gemini", status: "Degraded"};
+                   statusKnown: true, title: "Gemini <b> & Co", status: "Degraded"};
         }
         function providerIconSource() {
             return "view-statistics";
@@ -232,15 +229,6 @@ TestCase {
         function statusBadgeColor() {
             return Qt.rgba(1, 0.5, 0, 1);
         }
-        function switcherPercent(item) {
-            return item.value;
-        }
-        function switcherMetricRow(item) {
-            return item;
-        }
-        function panelDisplayRow(item, mode) {
-            return item;
-        }
         function panelMeterRows(item) {
             return dualQuota ? [item, {value: 70}] : [item];
         }
@@ -250,14 +238,9 @@ TestCase {
         function displayPercent(row) {
             return row.value;
         }
-        property real meterTrackHeight: 8
         property real compactMeterTrackHeight: 5
-        function resetTextForRow(row) {
-            return row.reset || "";
-        }
         function popupDetailSectionHideable(section) { return section.title.length > 0; }
         function hidePopupDetailSection(providerID, section) {}
-        function usagePercentText(row) { return usageLabels.percentText(row, false); }
         function quotaMeterColor(item, accent) {
             return quotaWarning || (secondaryWarning && item.value === 70) ? Qt.rgba(1, 0.5, 0, 1) : accent;
         }
@@ -301,6 +284,25 @@ TestCase {
         }
     }
 
+    function createSessionsView() {
+        return createControl("SessionsView", {applet: applet, width: 540, height: 300});
+    }
+
+    function createMirroredHolder(mirrored) {
+        var holder = createTemporaryQmlObject(
+            'import QtQuick; Item { LayoutMirroring.childrenInherit: true }', testCase);
+        holder.LayoutMirroring.enabled = mirrored;
+        return holder;
+    }
+
+    function createColumn(width, fileName) {
+        var layout = createTemporaryQmlObject(
+            'import QtQuick; import QtQuick.Layouts; ColumnLayout {}',
+            testCase, String(Qt.resolvedUrl(fileName)));
+        layout.width = width;
+        return layout;
+    }
+
     function createControl(type, properties, parent) {
         var holder;
         try {
@@ -311,12 +313,13 @@ TestCase {
         } catch (error) {
             if (/module "org\.kde\.(kirigami|plasma\.components)" is not installed/.test(String(error))) {
                 skip("Visual layout checks need the optional KDE QML modules");
-                return null;
             }
             throw error;
         }
         holders.push(holder);
-        return createTemporaryObject(holder.control, parent || testCase, properties);
+        var control = createTemporaryObject(holder.control, parent || testCase, properties);
+        verify(control !== null, type);
+        return control;
     }
 
     function cleanupTestCase() {
@@ -359,7 +362,6 @@ TestCase {
 
     function test_meterKeepsPointerPressAfterQuotaValueUpdate() {
         var panel = createControl("CompactRepresentation", {applet: applet, width: 400, height: 44});
-        if (!panel) return;
         var meter = findChild(panel, "panelProviderMeter");
         verify(meter !== null && meter.visible);
         var provider = meter.modelData.provider;
@@ -373,7 +375,6 @@ TestCase {
 
     function test_meterKeepsKeyboardFocusAfterQuotaValueUpdate() {
         var panel = createControl("CompactRepresentation", {applet: applet, width: 400, height: 44});
-        if (!panel) return;
         var meter = findChild(panel, "panelProviderMeter");
         verify(meter !== null && meter.visible);
         meter.forceActiveFocus(Qt.TabFocusReason);
@@ -405,7 +406,6 @@ TestCase {
         var panel = createControl("CompactRepresentation", {applet: applet,
             width: data.vertical ? data.extent : 300, height: data.vertical ? 240 : data.extent,
             animationsEnabled: false});
-        if (!panel) return;
         waitForRendering(panel);
         var rings = [];
         findAllItems(panel, item => item.objectName === "panelMeterRing", rings);
@@ -445,7 +445,6 @@ TestCase {
         var rings = createControl("PanelQuotaRings", {width: 48, height: 48, animationsEnabled: false,
             backgroundColor: data.background, textColor: data.foreground, trackColor: neutral,
             meters: [{percent: 50, color: severity, warning: true}]}, holder);
-        if (!rings) return;
         verify(waitForRendering(rings));
         var image = grabImage(holder);
         var emptyContrast = 1;
@@ -496,7 +495,6 @@ TestCase {
         var panel = createControl("CompactRepresentation", {applet: applet,
             width: data.vertical ? data.extent : 300, height: data.vertical ? 240 : data.extent,
             animationsEnabled: false});
-        if (!panel) return;
         panel.LayoutMirroring.enabled = data.mirrored;
         panel.LayoutMirroring.childrenInherit = true;
         verify(waitForRendering(panel));
@@ -585,7 +583,6 @@ TestCase {
         applet.usageText = "";
         var panel = createControl("CompactRepresentation", {applet: applet, height: 32,
             animationsEnabled: false});
-        if (!panel) return;
         verify(waitForRendering(panel));
         verify(panel.desiredWidth < 64, "A single ring still occupies a capsule-sized slot");
         var meter = findChild(panel, "panelProviderMeter");
@@ -615,7 +612,6 @@ TestCase {
             trackColor: ThemeContrast.readableAccentColor(
                 ThemeContrast.interpolateColor(background, foreground, 0.35), background, foreground),
             meters: [{percent: 0, color: foreground, warning: false}]}, holder);
-        if (!rings) return;
         verify(waitForRendering(rings));
         var image = grabImage(holder);
         var contrast = 1;
@@ -635,8 +631,6 @@ TestCase {
         applet.providerNameText = "";
         applet.usageText = "";
         var panel = createControl("CompactRepresentation", {applet: applet, width: 300, height: 44});
-        if (!panel)
-            return;
         var meters = [];
         findAllItems(panel, item => item.activeFocusOnTab && typeof item.activate === "function", meters);
         compare(meters.length, 2);
@@ -665,8 +659,6 @@ TestCase {
 
     function test_minimalPanelAppearance(data) {
         var panel = createControl("CompactRepresentation", {applet: applet, height: data.extent});
-        if (!panel)
-            return;
         wait(0);
         var standardBarHeight = panel.meterBarHeight;
         var standardIconSize = panel.meterIconSize;
@@ -746,7 +738,6 @@ TestCase {
     function test_selectedTextStaysWithItsMeterAndFits(data) {
         applet.minimalPanel = data.minimal;
         var panel = createControl("CompactRepresentation", {applet: applet, height: data.extent});
-        if (!panel) return;
         verify(panel.inlinePrimaryText && !panel.showPrimaryIdentity);
         for (var id of ["codex", "claude"]) {
             applet.selectedProviderID = id;
@@ -796,7 +787,6 @@ TestCase {
         applet.verticalFormFactor = data.vertical;
         var panel = createControl("CompactRepresentation", {applet: applet,
             width: data.vertical ? 44 : 160, height: data.vertical ? 160 : 44});
-        if (!panel) return;
         waitForRendering(panel);
         var identity = findItem(panel, item => item.Accessible.role === Accessible.Button
             && item.Accessible.name === "Open Synthetic private alias");
@@ -827,7 +817,6 @@ TestCase {
         applet.openedProvider = "claude";
         applet.expanded = data.open;
         var panel = createControl("CompactRepresentation", {applet: applet, height: 44});
-        if (!panel) return;
         wait(0);
         var icon = findItem(panel, item => item.objectName === "panelIdentityIcon");
         verify(icon !== null && icon.visible);
@@ -860,9 +849,7 @@ TestCase {
     function test_standaloneIdentityPreviewDoesNotActivate() {
         applet.metersHidden = true;
         applet.openedProvider = "claude";
-        applet.expanded = false;
         var panel = createControl("CompactRepresentation", {applet: applet, height: 44, interactive: false});
-        if (!panel) return;
         wait(0);
         var icon = findItem(panel, item => item.objectName === "panelIdentityIcon");
         verify(icon !== null && icon.visible);
@@ -894,7 +881,6 @@ TestCase {
         applet.selectedProviderID = data.shown;
         applet.expanded = true;
         var panel = createControl("CompactRepresentation", {applet: applet, height: 44, width: 400});
-        if (!panel) return;
         wait(0);
         var target = data.target === "background" ? panel
             : data.target === "identity"
@@ -929,7 +915,6 @@ TestCase {
         var axis = data.vertical ? "height" : "width";
         var preferred = data.vertical ? "implicitHeight" : "implicitWidth";
         var panel = createControl("CompactRepresentation", {applet: applet, fitPanelMeters: true, width: 32, height: 32});
-        if (!panel) return;
         wait(0);
         var requested = panel[preferred];
         panel[axis] = requested;
@@ -978,7 +963,6 @@ TestCase {
         applet.meterCount = 5;
         applet.providerNameText = "Codex";
         var panel = createControl("CompactRepresentation", {applet: applet, fitPanelMeters: true, width: 32, height: 24});
-        if (!panel) return;
         panel.width = panel.implicitWidth;
         tryCompare(panel, "meterProviders", applet.usageProviders());
         var label = findItem(panel, item => item.objectName === "panelProviderText" && item.visible);
@@ -989,7 +973,6 @@ TestCase {
 
     function test_providerOutsideVisibleMetersKeepsItsStandaloneText() {
         var panel = createControl("CompactRepresentation", {applet: applet, fitPanelMeters: true, height: 44});
-        if (!panel) return;
         verify(panel.inlinePrimaryText);
         applet.meterCount = 8;
         applet.selectedProviderID = applet.usageProviders()[7].provider;
@@ -1027,7 +1010,6 @@ TestCase {
         applet.panelOrder = data.order;
         applet.creditsText = "1,250cr";
         var panel = createControl("CompactRepresentation", {applet: applet, height: 44});
-        if (!panel) return;
 
         // Automatic mode shows up to four meters.
         for (var count = 1; count <= 4; count++) {
@@ -1068,7 +1050,6 @@ TestCase {
         applet.spendText = "Spend $12.00 / $20.00";
         applet.meterCount = 4;
         var panel = createControl("CompactRepresentation", {applet: applet, height: 32});
-        if (!panel) return;
         tryCompare(panel, "primaryText", "Behind pace");
         compare(panel.textCompositionWidths.length, 6);
         var label = findItem(panel, item => item.visible && item.objectName === "panelProviderText");
@@ -1116,7 +1097,6 @@ TestCase {
         applet.creditsText = "9cr";
         applet.usageText = "43% used";
         var panel = createControl("CompactRepresentation", {applet: applet, height: 44});
-        if (!panel) return;
         tryCompare(panel, "inlinePrimaryText", false);
 
         // What the row spends on everything except the text, measured from the
@@ -1152,7 +1132,6 @@ TestCase {
     // it produces must stay an int, not undefined.
     function test_staleCompositionIndexNeverYieldsUndefinedGeometry() {
         var panel = createControl("CompactRepresentation", {applet: applet, height: 44});
-        if (!panel) return;
         for (var index of [-1, 1.5, 99, NaN, undefined]) {
             compare(panel.compositionText(index), "");
             compare(panel.compositionWidth(index), 0);
@@ -1179,8 +1158,6 @@ TestCase {
         applet.minimalPanel = data.minimal;
         applet.quotaWarning = true;
         var panel = createControl("CompactRepresentation", {applet: applet, height: 44});
-        if (!panel)
-            return;
         wait(0);
         var meter = findItem(panel, item => item.modelData && item.modelData.provider === "claude");
         verify(meter !== null);
@@ -1194,7 +1171,6 @@ TestCase {
 
     function test_capsulesKeepGeometryAndAccurateSmallFills() {
         var panel = createControl("CompactRepresentation", {applet: applet, height: 32});
-        if (!panel) return;
         wait(0);
         var meter = findItem(panel, item => item.modelData && item.modelData.provider === "codex");
         var icon = findItem(meter, item => item.objectName === "panelProviderIcon");
@@ -1229,7 +1205,6 @@ TestCase {
     function test_capsulesMuteBrandColorsCloseToWarnings() {
         applet.brandAccent = Qt.rgba(0.95, 0.45, 0.1, 1);
         var panel = createControl("CompactRepresentation", {applet: applet, height: 32});
-        if (!panel) return;
         wait(0);
         var meter = findItem(panel, item => item.modelData && item.modelData.provider === "codex");
         var icon = findItem(meter, item => item.objectName === "panelProviderIcon");
@@ -1273,13 +1248,7 @@ TestCase {
     function test_sessionFeedbackKeepsHeadingAtTop(data) {
         applet.sessionsErrorText = data.errorText;
         applet.sessionsLoading = data.loading;
-        var view = createControl("SessionsView", {
-            applet: applet,
-            width: 540,
-            height: 300
-        });
-        if (!view)
-            return;
+        var view = createSessionsView();
         wait(0);
         var heading = findItem(view, function (item) {
             return item.text === "Sessions";
@@ -1321,13 +1290,7 @@ TestCase {
             {provider: "codex", projectName: "docs", sessionName: "", host: "",
              state: "idle", source: "cli", activityMs: 1}
         ];
-        var view = createControl("SessionsView", {
-            applet: applet,
-            width: 540,
-            height: 300
-        });
-        if (!view)
-            return;
+        var view = createSessionsView();
         wait(0);
         var buttons = [];
         findAllItems(view, function (item) {
@@ -1369,7 +1332,6 @@ TestCase {
                 state: state, source: "cli", activityMs: 1};
         });
         var view = createControl("SessionsView", {applet: applet, width: 320, height: 300});
-        if (!view) return;
         var summary = findChild(view, "sessionsSummary");
         compare(view.activeSessionCount, 3);
         compare(summary.text, "6 local sessions · 3 active · Updated 18:58");
@@ -1391,7 +1353,6 @@ TestCase {
         applet.sessions = [{provider: "codex", projectName: title, sessionName: "Distinct session",
             host: "", state: "active", source: "cli", activityMs: Date.now()}];
         var view = createControl("SessionsView", {applet: applet, width: 240, height: 180});
-        if (!view) return;
         waitForRendering(view);
         testCase.forceActiveFocus();
         var card = findChild(view, "sessionCard");
@@ -1437,7 +1398,6 @@ TestCase {
                 state: "active", source: "cli", activityMs: Date.now()};
         });
         var view = createControl("SessionsView", {applet: applet, width: 320, height: 110});
-        if (!view) return;
         waitForRendering(view);
         var viewport = findChild(view, "sessionsBodyScroll").contentItem;
         var copyButtons = [];
@@ -1470,7 +1430,6 @@ TestCase {
                 state: "active", source: "cli", activityMs: Date.now()};
         });
         var view = createControl("SessionsView", {applet: applet, width: 320, height: 200});
-        if (!view) return;
         waitForRendering(view);
         var viewport = findChild(view, "sessionsBodyScroll").contentItem;
         var firstCard = findChild(view, "sessionCard");
@@ -1502,7 +1461,6 @@ TestCase {
         applet.sessions = [{provider: "codex", projectName: Array(15).join("Workspace "),
             sessionName: "", host: "", state: "idle", source: "cli", activityMs: 1}];
         var view = createControl("SessionsView", {applet: applet, width: data.width, height: 300});
-        if (!view) return;
         waitForRendering(view);
         var title = findItem(view, function(item) {
             return item.visible && item.elide !== undefined && item.text === (data.privacy ? "Session 1" : applet.sessions[0].projectName);
@@ -1562,7 +1520,6 @@ TestCase {
              state: "active", source: longName, activityMs: Date.now()}
         ];
         var view = createControl("SessionsView", {applet: applet, width: 240, height: 300});
-        if (!view) return;
         waitForRendering(view);
         var labels = [];
         findAllItems(view, function(item) {
@@ -1587,9 +1544,6 @@ TestCase {
         }
     }
 
-    // An open Sessions tab rescans every 30 seconds and each scan delivers a
-    // new array. Same-size rescans must update cards in place so hover and
-    // keyboard focus survive, and relative ages must use the scan's clock.
     function test_sessionWithoutProviderUsesNeutralIconAndHighlightInsteadOfProviderDefault() {
         applet.sessionsErrorText = "";
         applet.sessionsLoading = false;
@@ -1597,13 +1551,7 @@ TestCase {
             {provider: "", projectName: "Workspace", sessionName: "", host: "",
              state: "idle", source: "cli", activityMs: 1}
         ];
-        var view = createControl("SessionsView", {
-            applet: applet,
-            width: 540,
-            height: 300
-        });
-        if (!view)
-            return;
+        var view = createSessionsView();
         wait(0);
         var icon = findItem(view, function (item) {
             return item.visible && item.fallback === "system-run-symbolic";
@@ -1613,6 +1561,8 @@ TestCase {
         verify(icon.color !== applet.brandAccent);
     }
 
+    // Same-size rescans keep hover and keyboard focus on existing cards
+    // while relative ages follow the new scan clock.
     function test_sessionRescanKeepsCardsAndResyncsAges() {
         applet.sessionsErrorText = "";
         applet.sessionsLoading = false;
@@ -1620,13 +1570,7 @@ TestCase {
             {provider: "claude", projectName: "CodexBar Plasma", sessionName: "", host: "",
              state: "active", source: "cli", activityMs: Date.now()}
         ];
-        var view = createControl("SessionsView", {
-            applet: applet,
-            width: 540,
-            height: 300
-        });
-        if (!view)
-            return;
+        var view = createSessionsView();
         wait(0);
         var titleBefore = findItem(view, function (item) {
             return item.visible && item.elide !== undefined && item.text === "CodexBar Plasma";
@@ -1690,8 +1634,6 @@ TestCase {
             text: "session text",
             copyAccessibleName: hostile
         });
-        if (!row)
-            return;
         var tips = [];
         findAllItems(row, function (item) {
             return item.toString().indexOf("PlainToolTip") >= 0;
@@ -1737,16 +1679,14 @@ TestCase {
     function test_compactStatusTooltipEscapesIncidentText() {
         applet.incidentOnMeter = false;
         var panel = createControl("CompactRepresentation", {applet: applet, height: 44});
-        if (!panel)
-            return;
         var compactTips = [];
         findAllItems(panel, function (item) {
             return item.toString().indexOf("PlainToolTip") >= 0;
         }, compactTips);
         compare(compactTips.length, 1);
         var tip = compactTips[0];
-        verify(tip.plainText.length > 0);
-        compare(tip.text, SafeText.plainTextAsRichText(tip.plainText));
+        compare(tip.plainText, "Gemini <b> & Co: Degraded");
+        compare(tip.text, "<span>Gemini &lt;b&gt; &amp; Co: Degraded</span>");
     }
 
     // The standalone status hover target must span the full badge slot so
@@ -1755,8 +1695,6 @@ TestCase {
     function test_compactStatusHoverTargetSpansTheBadgeSlot() {
         applet.incidentOnMeter = false;
         var panel = createControl("CompactRepresentation", {applet: applet, height: 44});
-        if (!panel)
-            return;
         wait(0);
         var dot = findItem(panel, function (item) {
             return item.visible && item.objectName === "panelStatusDot";
@@ -1838,8 +1776,6 @@ TestCase {
         var panel = createControl("CompactRepresentation", data.vertical
             ? {applet: applet, width: 44}
             : {applet: applet, height: 32});
-        if (!panel)
-            return;
         wait(0);
         var badge = findItem(panel, function (item) {
             return item.visible && item.objectName === "panelIncidentBadge";
@@ -1922,8 +1858,6 @@ TestCase {
             },
             width: data.width
         });
-        if (!view)
-            return;
         wait(0);
         var button = findItem(view, function (item) {
             return item.checkable && item.Accessible.name.indexOf("engineering-") === 0;
@@ -1961,18 +1895,18 @@ TestCase {
                 providerData: { provider: "codex" },
                 width: 540
             });
-            // The accounts delegate must stay a real button: a swap that no
-            // longer compiles must fail here instead of passing vacuously.
-            verify(view !== null);
             wait(0);
             var button = findItem(view, function (item) {
                 return item.checkable && item.Accessible.name.indexOf("Status <img") === 0;
             });
             verify(button !== null);
-            // The safe-button interface carries the literal label; a delegate
-            // without it cannot route untrusted text through SafeText.
-            compare(button.plainText, hostileAccount + " · " + hostileSubtitle);
-            compare(button.Accessible.name, hostileAccount + " · " + hostileSubtitle);
+            var fullLabel = hostileAccount + " · " + hostileSubtitle;
+            compare(button.Accessible.name, fullLabel);
+            view.width = Math.ceil(button.implicitWidth);
+            tryCompare(button, "textTruncated", false);
+            compare(button.plainText, fullLabel);
+            compare(button.text, SafeText.plainButtonText(fullLabel, button.contentItem !== null));
+            compare(button.Accessible.name, fullLabel);
             button.forceActiveFocus(Qt.TabFocusReason);
             keyClick(Qt.Key_Space);
             compare(applet.selectedAccount, hostileAccount);
@@ -2000,8 +1934,6 @@ TestCase {
             modelData: identity,
             width: 300
         });
-        if (!row)
-            return;
         var tips = [];
         findAllItems(row, item => item.toString().indexOf("PlainToolTip") >= 0, tips);
         compare(tips.length, 1);
@@ -2039,7 +1971,6 @@ TestCase {
     }
 
     function test_providerRowKeyboardSelectionDoesNotToggleEnablement() {
-        applet.selectedProviderID = "codex";
         applet.providerToggleCount = 0;
         applet.providerEnabled = false;
         var row = createControl("ProviderConfigRow", {
@@ -2052,8 +1983,6 @@ TestCase {
             },
             width: 300
         });
-        if (!row)
-            return;
         verify(row.activeFocusOnTab);
         compare(row.Accessible.name, "Gemini");
         row.forceActiveFocus(Qt.TabFocusReason);
@@ -2080,8 +2009,6 @@ TestCase {
         applet.minimalPanel = true;
         applet.verticalFormFactor = true;
         var panel = createControl("CompactRepresentation", {applet: applet, width: data.extent});
-        if (!panel)
-            return;
         wait(0);
         verify(panel.height > 44);
         verify(!panel.showPrimaryIdentity);
@@ -2103,7 +2030,6 @@ TestCase {
         applet.quotaStale = true;
         applet.quotaConfidence = "estimated";
         var panel = createControl("CompactRepresentation", {applet: applet, height: 32});
-        if (!panel) return;
         wait(0);
         function opacityWithinPanel(item) {
             var result = 1;
@@ -2125,7 +2051,6 @@ TestCase {
 
     function test_identityAndMeterScaleTogether() {
         var panel = createControl("CompactRepresentation", {applet: applet, height: 24});
-        if (!panel) return;
         wait(0);
         var small = panel.meterIconSize;
         panel.height = 48;
@@ -2140,14 +2065,10 @@ TestCase {
 
     function test_providerMetersSupportKeyboardAndPointer(data) {
         applet.minimalPanel = data.minimal;
-        applet.openedProvider = "";
-        applet.expanded = false;
         var panel = createControl("CompactRepresentation", {
             applet: applet,
             height: 32
         });
-        if (!panel)
-            return;
         wait(0);
         var meter = findItem(panel, function (item) {
             return item.activeFocusOnTab && typeof item.activate === "function";
@@ -2164,27 +2085,20 @@ TestCase {
     }
 
     function test_panelMeterHoverTracksPerProviderTooltip() {
-        applet.hoveredPanelProviderID = "";
         var panel = createControl("CompactRepresentation", {
             applet: applet,
             height: 44
         });
-        if (!panel)
-            return;
         wait(0);
         var codexMeter = findItem(panel, item => item.modelData && item.modelData.provider === "codex");
         var claudeMeter = findItem(panel, item => item.modelData && item.modelData.provider === "claude");
         verify(codexMeter !== null && claudeMeter !== null);
         mouseMove(codexMeter, codexMeter.width / 2, codexMeter.height / 2);
         tryCompare(applet, "hoveredPanelProviderID", "codex");
-        var codexTip = applet.panelProviderToolTipText(codexMeter.modelData);
-        verify(codexTip.indexOf("Codex") >= 0);
-        verify(codexTip.indexOf("Claude") < 0);
+        verify(codexMeter.Accessible.description.startsWith("Codex: "));
         mouseMove(claudeMeter, claudeMeter.width / 2, claudeMeter.height / 2);
         tryCompare(applet, "hoveredPanelProviderID", "claude");
-        var claudeTip = applet.panelProviderToolTipText(claudeMeter.modelData);
-        verify(claudeTip.indexOf("Claude") >= 0);
-        verify(claudeTip.indexOf("Codex") < 0);
+        verify(claudeMeter.Accessible.description.startsWith("Claude: "));
         mouseMove(testCase, 600, 220);
         tryCompare(applet, "hoveredPanelProviderID", "");
         // A meter filtered out of the rendered set while hovered must not
@@ -2214,8 +2128,6 @@ TestCase {
                 }
             ]
         });
-        if (!chart)
-            return;
         var plot = findItem(chart, function (item) {
             return typeof item.requestPaint === "function";
         });
@@ -2259,8 +2171,6 @@ TestCase {
             points: [{label: data.longLabel ? longText : "Day", value: 0,
                 displayValue: data.longLabel ? "0" : longText}]
         });
-        if (!chart)
-            return;
         var plot = findItem(chart, item => typeof item.requestPaint === "function");
         verify(plot !== null);
         if (data.keyboard) {
@@ -2293,16 +2203,13 @@ TestCase {
 
     function test_providerDetailDestructionDoesNotReadRetiredSection() {
         failOnWarning(/TypeError|ReferenceError/);
-        var layout = createTemporaryQmlObject(
-            'import QtQuick; import QtQuick.Layouts; ColumnLayout { width: 540 }',
-            testCase, String(Qt.resolvedUrl("DetailLifecycleTest.qml")));
+        var layout = createColumn(540, "DetailLifecycleTest.qml");
         var section = UsageDetails.normalizeSections([{
             rows: [{label: "Metric", value: "42", progress: {used: 1, total: 2}}]
         }])[0];
         var view = createControl("ProviderDetailSection", {
             applet: applet, providerData: {provider: "codex"}, modelData: section
         }, layout);
-        if (!view) return;
         wait(0);
         var meter = findChild(view, "detailProgressMeter");
         verify(meter !== null);
@@ -2336,17 +2243,12 @@ TestCase {
         else if (data.field.length > 0)
             rawSection.rows[0][data.field] = longValue;
         var section = UsageDetails.normalizeSections([rawSection])[0];
-        var layout = createTemporaryQmlObject(
-            'import QtQuick; import QtQuick.Layouts; ColumnLayout {}',
-            testCase, String(Qt.resolvedUrl("ProviderDetailBoundsTest.qml")));
-        layout.width = data.width;
+        var layout = createColumn(data.width, "ProviderDetailBoundsTest.qml");
         var view = createControl("ProviderDetailSection", {
             applet: applet,
             providerData: { provider: "codex" },
             modelData: section
         }, layout);
-        if (!view)
-            return;
         tryCompare(view, "width", data.width);
         var expectedTexts = [section.rows[0].label, section.rows[0].value,
             section.rows[0].secondaryValue, section.chart.title, section.chart.unit];
@@ -2393,8 +2295,6 @@ TestCase {
             applet: applet, providerData: {provider: "codex"},
             modelData: UsageDetails.normalizeSections([raw])[0], width: 240
         });
-        if (!view)
-            return;
         var label = findItem(view, item => item.text === longText);
         verify(label !== null);
         tryCompare(label, "truncated", true);
@@ -2444,8 +2344,6 @@ TestCase {
         var view = createControl("ProviderDetailSection", {
             applet: applet, providerData: {provider: "codex"}, modelData: normalized, width: data.width
         });
-        if (!view)
-            return;
         wait(30);
         for (var text of [normalized.title, normalized.chart.title, normalized.chart.unit]) {
             var label = findItem(view, item => item.text === text);
@@ -2471,9 +2369,7 @@ TestCase {
 
     function test_providerDetailNestedLayoutDoesNotRearrangeRecursively() {
         failOnWarning(/Qt Quick Layouts: Detected recursive rearrange/);
-        var layout = createTemporaryQmlObject(
-            'import QtQuick; import QtQuick.Layouts; ColumnLayout { width: 540 }',
-            testCase, String(Qt.resolvedUrl("ProviderDetailLayoutTest.qml")));
+        var layout = createColumn(540, "ProviderDetailLayoutTest.qml");
         var section = UsageDetails.normalizeSections([{
             title: "Details",
             rows: [{ label: "Model", value: "A long model value", secondaryValue: "Included" }],
@@ -2484,8 +2380,6 @@ TestCase {
             providerData: { provider: "codex" },
             modelData: section
         }, layout);
-        if (!view)
-            return;
         tryCompare(view, "width", layout.width);
         layout.width = 240;
         tryCompare(view, "width", layout.width);
@@ -2494,9 +2388,7 @@ TestCase {
     }
 
     function test_providerDetailChartFollowsChartData() {
-        var layout = createTemporaryQmlObject(
-            'import QtQuick; import QtQuick.Layouts; ColumnLayout { width: 540 }',
-            testCase, String(Qt.resolvedUrl("ProviderDetailChartTest.qml")));
+        var layout = createColumn(540, "ProviderDetailChartTest.qml");
         var withChart = UsageDetails.normalizeSections([{
             title: "Details",
             rows: [{ label: "Model", value: "42", secondaryValue: "" }],
@@ -2508,8 +2400,6 @@ TestCase {
             providerData: { provider: "codex" },
             modelData: withChart
         }, layout);
-        if (!plotted)
-            return;
         // The section plots its chart through the shared interactive chart,
         // which appears only while the section carries chart data.
         var chart = findItem(plotted, function (item) {
@@ -2528,8 +2418,6 @@ TestCase {
             providerData: { provider: "codex" },
             modelData: withoutChart
         }, layout);
-        if (!plain)
-            return;
         var hidden = findItem(plain, function (item) {
             return typeof item.pointCount === "number" && typeof item.selectedIndex === "number";
         });
@@ -2542,16 +2430,13 @@ TestCase {
     }
 
     function test_detailSeverityPixelsFollowAccentAndKeepSymbolCutouts(data) {
-        var layout = createTemporaryQmlObject(
-            'import QtQuick; import QtQuick.Layouts; ColumnLayout { width: 240 }',
-            testCase, String(Qt.resolvedUrl("DetailSeverityPixelsTest.qml")));
+        var layout = createColumn(240, "DetailSeverityPixelsTest.qml");
         var view = createControl("ProviderDetailSection", {
             applet: applet, providerData: {provider: "codex"},
             modelData: UsageDetails.normalizeSections([{rows: [
                 {label: "Metric", value: "1", severity: data.severity}
             ]}])[0]
         }, layout);
-        if (!view) return;
         var icon = findChild(view, "detailSeverityIcon");
         verify(icon !== null);
         var accent = Qt.rgba(0.12, 0.56, 0.8, 1);
@@ -2585,10 +2470,7 @@ TestCase {
 
     function test_detailSeverityIsAccessibleAndIndependentOfProgress(data) {
         failOnWarning(/Qt Quick Layouts: Detected recursive rearrange/);
-        var layout = createTemporaryQmlObject(
-            'import QtQuick; import QtQuick.Layouts; ColumnLayout {}',
-            testCase, String(Qt.resolvedUrl("DetailSeverityTest.qml")));
-        layout.width = data.width;
+        var layout = createColumn(data.width, "DetailSeverityTest.qml");
         var progress = data.severity === "warning" ? null : {used: data.severity === "critical" ? 1 : 10, total: 10};
         var section = UsageDetails.normalizeSections([{
             title: "Details", rows: [{label: "Metric", value: "100%", severity: data.severity, progress: progress}]
@@ -2596,7 +2478,6 @@ TestCase {
         var view = createControl("ProviderDetailSection", {
             applet: applet, providerData: {provider: "codex"}, modelData: section
         }, layout);
-        if (!view) return;
         tryCompare(view, "width", data.width);
         var icon = findChild(view, "detailSeverityIcon");
         var value = findChild(view, "detailValue");
@@ -2647,10 +2528,7 @@ TestCase {
 
     function test_providerDetailProgressMeterFollowsRowProgress(data) {
         failOnWarning(/Qt Quick Layouts: Detected recursive rearrange/);
-        var layout = createTemporaryQmlObject(
-            'import QtQuick; import QtQuick.Layouts; ColumnLayout {}',
-            testCase, String(Qt.resolvedUrl("ProviderDetailProgressTest.qml")));
-        layout.width = data.width;
+        var layout = createColumn(data.width, "ProviderDetailProgressTest.qml");
         var section = UsageDetails.normalizeSections([{
             title: "Budget",
             rows: [
@@ -2665,8 +2543,6 @@ TestCase {
             providerData: { provider: "codex" },
             modelData: section
         }, layout);
-        if (!view)
-            return;
         tryCompare(view, "width", data.width);
         var meters = [];
         findAllItems(view, function (item) {
@@ -2715,8 +2591,6 @@ TestCase {
             secondaryTextOpacity: 0.7,
             width: width
         }, parent);
-        if (!row)
-            return null;
         row.percentText = Qt.binding(function() { return usageLabels.percentText(row.rowData, false); });
         row.paceText = Qt.binding(function() { return row.rowData.pace || ""; });
         row.resetText = Qt.binding(function() { return row.rowData.reset || ""; });
@@ -2746,7 +2620,6 @@ TestCase {
     function test_quotaFillStaysReadableAgainstTheTrack() {
         failOnWarning(/Binding loop|recursive rearrange/);
         var row = createUsageRow(usageRowData(), 540);
-        if (!row) return;
         row.Kirigami.Theme.inherit = false;
         row.Kirigami.Theme.backgroundColor = "#eff0f1";
         row.Kirigami.Theme.textColor = "#232629";
@@ -2775,13 +2648,10 @@ TestCase {
 
     function test_quotaTitlesAndPercentagesStayReadable(data) {
         failOnWarning(/Qt Quick Layouts: Detected recursive rearrange|Binding loop detected/);
-        var holder = createTemporaryQmlObject(
-            'import QtQuick; Item { LayoutMirroring.childrenInherit: true }', testCase);
-        holder.LayoutMirroring.enabled = data.mirrored;
+        var holder = createMirroredHolder(data.mirrored);
         var model = ProviderUiStress.quota(data.confidence === "missing" ? "empty" : "worst");
         model.dataConfidence = data.confidence;
         var row = createUsageRow(model, data.width, holder);
-        if (!row) return;
         var title = findItem(row, item => item.text === model.label && item.truncated !== undefined);
         var percent = findItem(row, item => item.objectName === "usagePercentLabel");
         var hide = findItem(row, item => item.objectName === "hideUsageRowButton");
@@ -2826,8 +2696,6 @@ TestCase {
         var model = ProviderUiStress.quota("demo");
         model[data.field] = longText;
         var row = createUsageRow(model, 240);
-        if (!row)
-            return;
         var percent = findItem(row, item => item.objectName === "usagePercentLabel");
         compare(percent.text, "57% left");
         var label = findItem(row, item => item.text === longText && item.visible);
@@ -2852,13 +2720,12 @@ TestCase {
 
     function test_providerUsageRowResetTextComesFromRowData() {
         var row = createUsageRow(usageRowData(), 540);
-        if (!row)
-            return;
-        // The reset label renders the row's own reset text, not the
-        // provider's, so each meter keeps its own window.
         var reset = findItem(row, item => item.objectName === "usageResetLabel");
         verify(reset !== null);
         compare(reset.visible, true);
+        compare(reset.text, "Resets 12:00");
+        row.rowData = Object.assign({}, row.rowData, {reset: "Resets tomorrow"});
+        compare(reset.text, "Resets tomorrow");
         var pace = findItem(row, function (item) {
             return item.text === "On pace";
         });
@@ -2879,8 +2746,6 @@ TestCase {
             lane: "primary", label: "Workspace allowance", reset: ""
         });
         var row = createUsageRow(model, 540);
-        if (!row)
-            return;
         verify(waitForPolish(row));
         var title = findItem(row, item => item.text === model.label);
         var percent = findItem(row, item => item.objectName === "usagePercentLabel");
@@ -2894,13 +2759,9 @@ TestCase {
 
     function test_providerResetCountdownDoesNotTruncate(data) {
         failOnWarning(/Qt Quick Layouts: Detected recursive rearrange|Binding loop detected/);
-        var holder = createTemporaryQmlObject(
-            'import QtQuick; Item { LayoutMirroring.childrenInherit: true }', testCase);
-        holder.LayoutMirroring.enabled = data.mirrored;
+        var holder = createMirroredHolder(data.mirrored);
         var model = usageRowData();
         var row = createUsageRow(model, 240, holder);
-        if (!row)
-            return;
         var reset = findItem(row, item => item.objectName === "usageResetLabel");
         var inline = findItem(row, item => item.objectName === "usageInlineResetLabel");
         var pace = findItem(row, item => item.objectName === "usagePaceLabel");
@@ -2939,14 +2800,10 @@ TestCase {
 
     function test_providerUsageMetadataAdaptsToAvailableWidth(data) {
         failOnWarning(/Qt Quick Layouts: Detected recursive rearrange|Binding loop detected/);
-        var holder = createTemporaryQmlObject(
-            'import QtQuick; Item { LayoutMirroring.childrenInherit: true }', testCase);
-        holder.LayoutMirroring.enabled = data.mirrored;
+        var holder = createMirroredHolder(data.mirrored);
         var model = usageRowData();
         model.pace = "37 percentage points above expected · Expected so far: 43% · Limit expected in 18 hours";
         var row = createUsageRow(model, 240, holder);
-        if (!row)
-            return;
         var pace = findItem(row, item => item.objectName === "usagePaceLabel");
         var reset = findItem(row, item => item.objectName === "usageResetLabel");
         var originalFontSize = pace.font.pointSize;
@@ -3014,15 +2871,11 @@ TestCase {
 
     function test_providerResetPlacement(data) {
         failOnWarning(/Qt Quick Layouts: Detected recursive rearrange|Binding loop detected/);
-        var holder = createTemporaryQmlObject(
-            'import QtQuick; Item { LayoutMirroring.childrenInherit: true }', testCase);
-        holder.LayoutMirroring.enabled = data.mirrored;
+        var holder = createMirroredHolder(data.mirrored);
         var model = Object.assign({}, usageRowData(), {
             lane: "primary", pace: "", reset: "Resets in 2 hours and 35 minutes"
         });
         var row = createUsageRow(model, 900 * data.scale, holder);
-        if (!row)
-            return;
         var inline = findItem(row, item => item.objectName === "usageInlineResetLabel");
         var metadata = findItem(row, item => item.objectName === "usageResetLabel");
         var title = findItem(row, item => item.text === model.label);
@@ -3112,8 +2965,6 @@ TestCase {
 
     function test_thresholdTooltipUsesOnlyDrawnWarningMarkers(data) {
         var row = createUsageRow(usageRowData(), 540);
-        if (!row)
-            return;
         row.x = 10;
         // A remaining meter mirrors 80% used to 20%; the wording must not mirror.
         row.warningMarkers = [
@@ -3158,8 +3009,6 @@ TestCase {
         var data = usageRowData();
         data.lane = "primary";
         var row = createUsageRow(data, 540);
-        if (!row)
-            return;
         var button = findItem(row, function (item) {
             return item.objectName === "hideUsageRowButton";
         });
@@ -3195,9 +3044,7 @@ TestCase {
     }
 
     function test_hoverRevealActionsRespondImmediatelyToKeyboardFocus() {
-        var layout = createTemporaryQmlObject(
-            'import QtQuick; import QtQuick.Layouts; ColumnLayout { width: 540 }',
-            testCase, String(Qt.resolvedUrl("HoverRevealActionsTest.qml")));
+        var layout = createColumn(540, "HoverRevealActionsTest.qml");
         var section = UsageDetails.normalizeSections([{
             title: "API details",
             rows: [{label: "Metric", value: "1"}]
@@ -3207,8 +3054,6 @@ TestCase {
             providerData: {provider: "codex"},
             modelData: section
         }, layout);
-        if (!detailView)
-            return;
         mouseMove(testCase, testCase.width - 1, testCase.height - 1);
         var hideSectionBtn = findItem(detailView, function (item) {
             return item.objectName === "hideDetailSectionButton";
@@ -3237,8 +3082,6 @@ TestCase {
         var rowData = usageRowData();
         rowData.lane = "primary";
         var usageRow = createUsageRow(rowData, 540);
-        if (!usageRow)
-            return;
         var hideUsageBtn = findItem(usageRow, function (item) {
             return item.objectName === "hideUsageRowButton";
         });
@@ -3255,8 +3098,6 @@ TestCase {
 
     function test_providerUsageRowDrawsQuotaWarningMarkers() {
         var row = createUsageRow(usageRowData(), 540);
-        if (!row)
-            return;
         // Every quota threshold the applet reports for the row draws one
         // marker on the meter from the same bounded source.
         var repeater = findItem(row, function (item) {
@@ -3273,15 +3114,11 @@ TestCase {
     function test_projectCostsNestedLayoutDoesNotRearrangeRecursively(data) {
         failOnWarning(/Qt Quick Layouts: Detected recursive rearrange/);
         applet.costHistoryShowsTokens = data.tokens;
-        var layout = createTemporaryQmlObject(
-            'import QtQuick; import QtQuick.Layouts; ColumnLayout { width: 540 }',
-            testCase, String(Qt.resolvedUrl("ProjectCostLayoutTest.qml")));
+        var layout = createColumn(540, "ProjectCostLayoutTest.qml");
         var view = createControl("ProjectCostSection", {
             applet: applet,
             providerCosts: []
         }, layout);
-        if (!view)
-            return;
         // Assign after creation to preserve JS arrays across the component boundary.
         var projectLabel = "A project with a long display name ".repeat(4).slice(0, 120);
         view.providerCosts = [{

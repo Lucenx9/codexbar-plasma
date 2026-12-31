@@ -38,9 +38,6 @@ TestCase {
         providers = [];
     }
     function item(account, severity, error, used, statusEnvelope) {
-        var status = statusEnvelope === undefined ? {
-            indicator: severity || "none"
-        } : statusEnvelope;
         return {
             provider: "codex",
             account: account,
@@ -49,7 +46,7 @@ TestCase {
             statusSeverity: severity,
             statusIncidentKey: severity.length > 0 ? "incident-1" : "",
             status: severity.length > 0 ? "Service degraded" : "",
-            statusKnown: status !== null,
+            statusKnown: statusEnvelope !== null,
             rows: used === undefined ? [] : [
                 {
                     lane: "primary",
@@ -72,8 +69,8 @@ TestCase {
             resetFloor: limitResetFloor
         });
     }
-    function beginAccountChange() {
-        providers = [item("account-a", "", "", 85)];
+    function beginAccountChange(severity = "") {
+        providers = [item("account-a", severity, "", 85)];
         var initial = observe("prime");
         selectedAccounts = ({
                 codex: "account-b"
@@ -221,9 +218,7 @@ TestCase {
         payload.usage.extraRateWindows = [empty, nearLimit];
         providers = [ProviderSnapshot.normalize(payload, 2000)];
         var reordered = observe("observe", initial.nextMemo);
-        compare(reordered.intents.map(function (intent) {
-            return intent.kind;
-        }).join(","), "");
+        compare(reordered.intents, []);
 
         nearLimit.window.usedPercent = 0;
         providers = [ProviderSnapshot.normalize(payload, 3000)];
@@ -373,8 +368,6 @@ TestCase {
         compare(withoutStatus.intents.length, 1);
         compare(withoutStatus.intents[0].kind, "quota");
         includeStatus = true;
-        quotaWarningPercent = 80;
-        quotaCriticalPercent = 95;
         receive([item("account-a", "major", "", 96)]);
         compare(observe("observe", withoutStatus.nextMemo).intents.length, 0);
     }
@@ -427,18 +420,11 @@ TestCase {
         ];
     }
     function test_knownRecoveryWithoutUsageClearsOnlyTheMatchedAccountStatus(data) {
-        providers = [item("account-a", "major", "", 85)];
-        var initial = observe("prime");
-        selectedAccounts = ({
-                codex: "account-b"
-            });
-        notificationRefreshPending = ({
-                codex: true
-            });
+        var initialMemo = beginAccountChange("major");
         receive([item(data.account, "", "Expired credentials", undefined, {
                 indicator: "none"
             })]);
-        var recovered = observe(data.mode, initial.nextMemo);
+        var recovered = observe(data.mode, initialMemo);
         compare(recovered.intents.length, 0);
         compare((notificationRefreshPending.codex === true), !data.accepted);
         receive([item("account-b", "major", "", 85)]);

@@ -21,7 +21,6 @@ TestCase {
         var component = Qt.createComponent("../contents/ui/configPanel.qml");
         if (component.status === Component.Error && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Panel settings checks need the optional KDE QML modules");
-            return;
         }
         compare(component.status, Component.Ready, component.errorString());
         failOnWarning(/.*/);
@@ -73,7 +72,6 @@ TestCase {
             cfg_panelElementOrder: "meters,status,text,identity",
             cfg_panelVisibilityRules: '{"meters":{"condition":"usageAtLeast","usedPercent":70}}'
         });
-        if (!page) return;
         var standard = findChild(page, "panelStandardStyle");
         var minimal = findChild(page, "panelMinimalStyle");
         verify(standard.checked && !minimal.checked);
@@ -104,7 +102,6 @@ TestCase {
 
     function test_meterShapeIsIndependentOfColorAndContent() {
         var page = createPage({cfg_panelStyle: "minimal", cfg_showPercentInPanel: true});
-        if (!page) return;
         var rings = findChild(page, "panelRingShape");
         var capsules = findChild(page, "panelCapsuleShape");
         verify(capsules.checked && !rings.checked);
@@ -129,7 +126,6 @@ TestCase {
 
     function test_disclosureAndContextKeepPendingValues() {
         var page = createPage({cfg_panelQuotaLane: "secondary", cfg_menuBarDisplayMode: "resetTime"});
-        if (!page) return;
         var button = findChild(page, "panelAdvancedButton");
         var options = findChild(page, "panelAdvancedOptions");
         var quota = findChild(page, "panelQuotaCombo");
@@ -174,7 +170,6 @@ TestCase {
         button.forceActiveFocus();
         keyClick(Qt.Key_Space);
         compare(quota.currentValue, "auto");
-        page.cfg_showPercentInPanel = true;
         compare(text.currentValue, "percent");
         // An interactive pick writes currentIndex imperatively, severing the
         // declarative binding, then emits activated. The quota combo still
@@ -190,7 +185,6 @@ TestCase {
 
     function test_spendOnlyAllowsQuotaSelection() {
         var page = createPage({advancedExpanded: true, cfg_showMultiProviderInPanel: false});
-        if (!page) return;
         var quota = findChild(page, "panelQuotaCombo");
         verify(!quota.enabled);
         page.cfg_showSpendInPanel = true;
@@ -202,7 +196,6 @@ TestCase {
 
     function test_reorderingKeepsLayoutAndKeyboardFocusAfterDisclosure() {
         var page = createPage();
-        if (!page) return;
         var layout = findChild(page, "panelOrderLayout");
         for (var i = 0; i < 3; i++) {
             page.advancedExpanded = false;
@@ -225,7 +218,6 @@ TestCase {
 
     function test_closedSummaryReflectsEffectiveCustomizations() {
         var page = createPage();
-        if (!page) return;
         var baseline = page.advancedSummary;
         page.cfg_panelVisibilityRules = '{"text":{"condition":"always","usedPercent":95}}';
         page.cfg_panelElementOrder = "identity,identity,status,text,meters,unknown";
@@ -249,7 +241,6 @@ TestCase {
 
     function test_panelProviderSelectionStaysPendingAndFollowsRoster() {
         var page = createPage();
-        if (!page) return;
         // The roster loads only while the selection is expanded; these checks
         // inject the roster directly so no CLI process is spawned here. The
         // expansion gating itself is asserted by tests/test_ui_settings_pages.py.
@@ -289,7 +280,6 @@ TestCase {
 
     function test_absentSelectionsDoNotBlockEnabledProviders() {
         var page = createPage();
-        if (!page) return;
         var controller = findChild(page, "panelProviderRosterController");
         controller.enabledProviderRoster = [{provider: "copilot", displayName: "Copilot"}];
         page.cfg_panelProviderIDs = "codex,claude,gemini,cursor";
@@ -301,7 +291,6 @@ TestCase {
     function test_automaticSelectionsNormalizeProviderIDs() {
         // This checks selection, without rendering an unbundled future icon.
         var page = createPage({cfg_showMultiProviderInPanel: false});
-        if (!page) return;
         var controller = findChild(page, "panelProviderRosterController");
         controller.enabledProviderRoster = [
             {provider: "GROQCLOUD", displayName: "Groq"},
@@ -327,13 +316,13 @@ TestCase {
         var absent = Array.from({length: 255}, function (unused, index) { return "absent-" + index; });
         var saved = ["codex"].concat(absent).join(",");
         var page = createPage({cfg_panelProviderIDs: saved});
-        if (!page) return;
         var controller = findChild(page, "panelProviderRosterController");
         controller.active = false;
         page.providersExpanded = true;
         controller.enabledProviderRoster = [
             {provider: "codex", displayName: "Codex"},
-            {provider: "claude", displayName: "Claude"}
+            {provider: "claude", displayName: "Claude"},
+            {provider: "a,b", displayName: "Comma"}
         ];
         var codex = providerCheck(page, "Codex");
         var claude = providerCheck(page, "Claude");
@@ -344,6 +333,7 @@ TestCase {
         codex.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         verify(claude.enabled);
+        verify(!providerCheck(page, "Comma").enabled);
         claude.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         compare(page.cfg_panelProviderIDs, ["claude"].concat(absent).join(","));
@@ -353,7 +343,6 @@ TestCase {
     // must also disable it, so keyboard users cannot reach a dead control.
     function test_usageTextToggleOwnsTextFormatCombo() {
         var page = createPage({cfg_showPercentInPanel: true});
-        if (!page) return;
         var additional = findChild(page, "panelAdditionalButton");
         additional.forceActiveFocus();
         keyClick(Qt.Key_Space);
@@ -375,7 +364,6 @@ TestCase {
     // condition must land in the configuration under that editor's element.
     function test_ruleEditorsWriteVisibilityRules() {
         var page = createPage();
-        if (!page) return;
         page.advancedExpanded = true;
         var textCondition = findChild(page, "textVisibilityCondition");
         var metersCondition = findChild(page, "metersVisibilityCondition");
@@ -394,14 +382,12 @@ TestCase {
     // entry's value silently writes the wrong display mode.
     function test_runOutForecastWritesRunOutMode() {
         var page = createPage({cfg_menuBarDisplayMode: "percent"});
-        if (!page) return;
         page.additionalExpanded = true;
         var combo = findChild(page, "panelTextMode");
         verify(combo !== null);
         combo.currentIndex = 4;
         combo.activated(4);
         compare(page.cfg_menuBarDisplayMode, "runOut");
-        page.cfg_menuBarDisplayMode = "runOut";
         compare(combo.currentValue, "runOut");
     }
 
@@ -410,7 +396,6 @@ TestCase {
     // in the wrong place.
     function test_orderTooltipsFollowMoveButtons() {
         var page = createPage();
-        if (!page) return;
         page.advancedExpanded = true;
         var all = [];
         walkObjects(page, all);
@@ -421,7 +406,6 @@ TestCase {
         });
         compare(moveTips.length, 8);
         for (var i = 0; i < moveTips.length; i++) {
-            verify(moveTips[i].plainText.length > 0);
             compare(moveTips[i].plainText, moveTips[i].parent.Accessible.name);
         }
     }
@@ -430,7 +414,6 @@ TestCase {
     // render as text, never as structure, in the panel checklist.
     function test_providerDisplayNamesEscapeMarkup() {
         var page = createPage();
-        if (!page) return;
         var controller = findChild(page, "panelProviderRosterController");
         verify(controller);
         // Inject the roster directly so no CLI process is spawned here; the

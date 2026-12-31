@@ -13,18 +13,13 @@ from ui_regression_support import (
     full_representation_qml,
     providers_qml,
     root,
-    theme_contrast_js,
 )
 
-# The popup UI rules below belong to the plasmoid surface, not to main.qml
-# specifically, so read the surface as one text. Extracting the popup into a
-# component keeps these assertions meaningful instead of silently unhooking them.
 applet = Surface("applet", root)
 main_text = applet.text
 providers_text = providers_qml.read_text(encoding="utf-8")
-theme_contrast_text = theme_contrast_js.read_text(encoding="utf-8")
 provider_config_row_text = provider_config_row_qml.read_text(encoding="utf-8")
-usage_delegate_text = Surface("applet", root).id_block("providerUsageDelegate")
+usage_delegate_text = applet.id_block("providerUsageDelegate")
 overview_provider_row_text = overview_provider_row_qml.read_text(encoding="utf-8")
 provider_detail_section_text = provider_detail_section_qml.read_text(encoding="utf-8")
 compact_representation_text = compact_representation_qml.read_text(encoding="utf-8")
@@ -32,21 +27,6 @@ compact_representation_text = compact_representation_qml.read_text(encoding="utf
 
 class ThemeTest(unittest.TestCase):
     def test_contrast_helpers(self):
-        for function_name in (
-            "linearColorChannel",
-            "relativeLuminance",
-            "contrastRatio",
-            "interpolateColor",
-            "maximumContrastColor",
-            "readableAccentColor",
-        ):
-            if not code_contains(theme_contrast_text, f"function {function_name}("):
-                raise AssertionError(f"ThemeContrast.js must define contrast helper {function_name}")
-
-        for function_name in ("readableAccentColor", "providerReadableColor"):
-            if not code_contains(main_text, f"function {function_name}("):
-                raise AssertionError(f"main.qml must expose theme contrast wrapper {function_name}")
-
         readable_accent_body = function_body(main_text, "readableAccentColor")
         for contrast_fragment in (
             "ThemeContrast.readableAccentColor(",

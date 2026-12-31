@@ -52,7 +52,6 @@ SMALL_NUMERIC_FONTS_QML = '''
             verify(breakdowns.length >= 1);
             verify(models.length >= 1);
             verify(quotaWindows.length >= 1);
-            verify(historyValues.length >= 2);
 
             var peakHistory = historyValues.filter(function(item) { return item.text.indexOf("$2.00") === 0; });
             var ordinaryHistory = historyValues.filter(function(item) { return item.text.indexOf("$1.00") === 0; });

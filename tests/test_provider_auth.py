@@ -1,4 +1,5 @@
 """Run the auth adapter against synthetic CLI event streams and native dialogs."""
+from contextlib import contextmanager
 import importlib.util
 import json
 import os
@@ -14,6 +15,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts/lib'))
+from fixture_process import assert_stopped, stop_fixtures
 from qml_surfaces import Surface
 HELPER = ROOT / "scripts/provider-auth.py"
 spec = importlib.util.spec_from_file_location("provider_auth", HELPER)
@@ -25,8 +27,9 @@ PENDING = {"status": "authorization_pending", "verificationURI": "https://github
 CLI = r'''#!/usr/bin/env python3
 import json, os, signal, subprocess, sys, time
 from pathlib import Path
+from fixture_process import record_process
 root = Path(os.environ['AUTH_FIXTURE'])
-root.joinpath('cli.pid').write_text(str(os.getpid()))
+record_process(root / 'cli.pid', os.getpid())
 root.joinpath('cli.argv').write_text(json.dumps(sys.argv[1:]))
 mode = os.environ.get('AUTH_MODE', 'ok')
 if sys.argv[2] != 'login':
@@ -39,7 +42,7 @@ if sys.argv[2] != 'login':
         child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],
                                  stdin=subprocess.DEVNULL,
                                  stdout=None if mode == 'child-pipe' else subprocess.DEVNULL)
-        root.joinpath('child.pid').write_text(str(child.pid))
+        record_process(root / 'child.pid', child.pid)
         if mode == 'child-closed-pipes':
             os.close(1)
         if mode in ('child-hang', 'child-closed-pipes', 'child-resistant'):
@@ -80,8 +83,9 @@ sys.exit(1 if mode == 'exit1' else 0)
 DIALOG = r'''#!/usr/bin/env python3
 import json, os, sys, time
 from pathlib import Path
+from fixture_process import record_process
 root = Path(os.environ['AUTH_FIXTURE'])
-root.joinpath('dialog.pid').write_text(str(os.getpid()))
+record_process(root / 'dialog.pid', os.getpid())
 root.joinpath('dialog.argv').write_text(json.dumps(sys.argv[1:]))
 root.joinpath('dialog.text').write_text(sys.stdin.read())
 root.joinpath('dialog.ready').touch()
@@ -108,6 +112,7 @@ class LoginEventTests(unittest.TestCase):
 
     def test_invalid_order_and_terminal_state_reject_every_later_event(self):
         for pending, terminal, event in [(False, None, {'status': 'authorized'}),
+                (True, None, {'status': 'authorized', 'error': None}),
                 (True, None, PENDING), (False, None, None), (False, None, []),
                 (False, None, {'status': 'future'}), (True, 'ok', PENDING),
                 (True, 'failed', {'status': 'failed'})]:
@@ -134,6 +139,8 @@ class ProviderAuthTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="codexbar-auth-test-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        self.addCleanup(stop_fixtures, self.root)
+        (self.root / 'fixture_process.py').symlink_to(ROOT / 'tests/fixture_process.py')
         for name, source in (("codexbar", CLI), ("kdialog", DIALOG)):
             path = self.root / name
             path.write_text(source)
@@ -146,6 +153,9 @@ class ProviderAuthTests(unittest.TestCase):
                 "--message", "Visit %1\nCode %2\nExpires in %3"]
 
     def run_helper(self, events=(), mode="ok", action="login", value="", request="", provider="copilot"):
+        stop_fixtures(self.root)
+        for marker in ('input', 'cli.argv', 'dialog.argv', 'dialog.text', 'dialog.ready'):
+            (self.root / marker).unlink(missing_ok=True)
         self.root.joinpath('events').write_text(json.dumps(events))
         arguments = self.arguments(action, provider) + (["--request", request] if request else [])
         result = subprocess.run(arguments, env={**self.env, "AUTH_MODE": mode},
@@ -158,25 +168,6 @@ class ProviderAuthTests(unittest.TestCase):
         self.assertNotIn('synthetic-cookie', result.stdout)
         return json.loads(result.stdout)
 
-    def assert_stopped(self, name):
-        pid_file = self.root / (name + '.pid')
-        if not pid_file.exists():
-            return
-        pid = int(pid_file.read_text())
-        stat = Path(f"/proc/{pid}/stat")
-        # Descendants are not waitable children of the helper. SIGKILL is
-        # asynchronous, so allow the kernel to finish their termination.
-        deadline = time.monotonic() + 2
-        while True:
-            try:
-                state = stat.read_text().split(') ')[1]
-            except (FileNotFoundError, ProcessLookupError):
-                return
-            if state.startswith('Z'):
-                return
-            self.assertLess(time.monotonic(), deadline, name + ' is still running')
-            time.sleep(.01)
-
     def test_authorized_stream_shows_only_projected_event_in_private_dialog(self):
         self.assertEqual(self.run_helper([PENDING, "wait-for-dialog", {"status": "authorized"}])['status'], 'ok')
         text = self.root.joinpath('dialog.text').read_text()
@@ -186,8 +177,8 @@ class ProviderAuthTests(unittest.TestCase):
         self.assertNotIn('github.com', self.root.joinpath('dialog.argv').read_text())
         self.assertEqual(json.loads(self.root.joinpath('cli.argv').read_text()),
                          ['config', 'login', '--provider', 'copilot', '--json'])
-        self.assert_stopped('dialog')
-        self.assert_stopped('cli')
+        assert_stopped(self.root / 'dialog.pid')
+        assert_stopped(self.root / 'cli.pid')
 
     def test_session_import_uses_stdin_and_requires_one_successful_terminal_record(self):
         cases = [([{"status": "authorized"}], "ok", "ok"),
@@ -208,7 +199,7 @@ class ProviderAuthTests(unittest.TestCase):
                 self.assertEqual(json.loads(self.root.joinpath('cli.argv').read_text()),
                                  ['config', 'login', '--provider', 'claudeplatform', '--json', '--stdin'])
                 self.assertFalse(self.root.joinpath('dialog.pid').exists())
-                self.assert_stopped('cli')
+                assert_stopped(self.root / 'cli.pid')
 
     def test_session_import_rejects_other_providers_and_empty_or_oversized_input(self):
         for provider, value in [('copilot', 'synthetic-cookie'), ('claudeplatform', ''),
@@ -220,22 +211,22 @@ class ProviderAuthTests(unittest.TestCase):
 
     def test_cancellation_stops_cli_and_never_reports_authorized(self):
         self.assertEqual(self.run_helper([PENDING, 3, {"status": "authorized"}], mode='cancel')['status'], 'cancelled')
-        self.assert_stopped('cli')
+        assert_stopped(self.root / 'cli.pid')
 
     def test_dialog_ok_continues_waiting_and_dialog_failure_is_not_cancellation(self):
         events = [PENDING, .3, {"status": "authorized"}]
         self.assertEqual(self.run_helper(events, mode='dismiss')['status'], 'ok')
         self.assertEqual(self.run_helper(events, mode='dialog-failure')['status'], 'failed')
-        self.assert_stopped('cli')
+        assert_stopped(self.root / 'cli.pid')
 
     def test_slow_terminal_exit_is_failure_not_expiry(self):
         self.assertEqual(self.run_helper([PENDING, {"status": "authorized"}], mode='hang')['status'], 'failed')
-        self.assert_stopped('cli')
+        assert_stopped(self.root / 'cli.pid')
 
     def test_expiry_stops_cli_and_dialog(self):
         self.assertEqual(self.run_helper([{**PENDING, 'expiresIn': 1}], mode='hang')['status'], 'expired')
-        self.assert_stopped('cli')
-        self.assert_stopped('dialog')
+        assert_stopped(self.root / 'cli.pid')
+        assert_stopped(self.root / 'dialog.pid')
 
     def test_offline_failure_conflict_and_exit_failure(self):
         self.assertEqual(self.run_helper([{'status':'failed', 'error':'opaque private error'}], mode='exit1')['status'], 'failed')
@@ -244,6 +235,7 @@ class ProviderAuthTests(unittest.TestCase):
 
     def test_malformed_truncated_duplicate_and_out_of_order_streams(self):
         cases = [[], ['{'], [None], [['bad']], [{'status':'authorized'}],
+                 [PENDING, {'status':'authorized', 'error':'private failure'}],
                  [PENDING], [PENDING, PENDING], [PENDING, {'status':'authorized'}, {'status':'failed'}],
                  [{'status':'future'}], ['x' * 70000]]
         for events in cases:
@@ -272,78 +264,62 @@ class ProviderAuthTests(unittest.TestCase):
             self.assertEqual(self.run_helper(action='set-cookie', value='synthetic-cookie', mode=mode)['status'], 'failed')
         self.assertEqual(self.run_helper(action='set-cookie', value='')['status'], 'failed')
 
-    def wait_dialog(self):
+    def wait_marker(self, marker):
+        path = self.root / marker
         deadline = time.monotonic() + 5
-        while not self.root.joinpath('dialog.text').exists() and time.monotonic() < deadline:
+        while not path.exists() and time.monotonic() < deadline:
             time.sleep(.02)
-        self.assertTrue(self.root.joinpath('dialog.text').exists())
+        self.assertTrue(path.exists(), marker)
 
-    def stop_fixture_process(self, name):
-        path = self.root / (name + '.pid')
-        if path.exists():
-            try:
-                os.kill(int(path.read_text()), signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-
-    def wait_credential_child(self, marker='child.pid'):
-        deadline = time.monotonic() + 5
-        while not self.root.joinpath(marker).exists() and time.monotonic() < deadline:
-            time.sleep(.02)
-        self.assertTrue(self.root.joinpath(marker).exists())
-
-    def test_repeated_signals_do_not_interrupt_credential_cleanup(self):
-        self.addCleanup(self.stop_fixture_process, 'cli')
-        self.addCleanup(self.stop_fixture_process, 'child')
-        process = subprocess.Popen(self.arguments(action='clear-credential'),
-                                   env={**self.env, 'AUTH_MODE': 'child-resistant'},
+    @contextmanager
+    def running_helper(self, arguments, mode):
+        process = subprocess.Popen(arguments, env={**self.env, 'AUTH_MODE': mode},
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         try:
-            self.wait_credential_child()
-            process.send_signal(signal.SIGTERM)
-            self.wait_credential_child('stopping')
-            process.send_signal(signal.SIGINT)
-            out, err = process.communicate(timeout=5)
-            self.assertEqual(json.loads(out)['status'], 'failed')
-            self.assertEqual(err, '')
-            self.assert_stopped('cli')
-            self.assert_stopped('child')
+            yield process
         finally:
             if process.poll() is None:
                 process.kill()
                 process.wait()
             process.stdout.close()
             process.stderr.close()
+            stop_fixtures(self.root)
+
+    def test_repeated_signals_do_not_interrupt_credential_cleanup(self):
+        with self.running_helper(self.arguments(action='clear-credential'), 'child-resistant') as process:
+            self.wait_marker('child.pid')
+            process.send_signal(signal.SIGTERM)
+            self.wait_marker('stopping')
+            process.send_signal(signal.SIGINT)
+            out, err = process.communicate(timeout=5)
+            self.assertEqual(json.loads(out)['status'], 'failed')
+            self.assertEqual(err, '')
+            assert_stopped(self.root / 'cli.pid')
+            assert_stopped(self.root / 'child.pid')
 
     def test_credential_completion_stops_wrapper_descendants(self):
-        self.addCleanup(self.stop_fixture_process, 'child')
         self.assertEqual(self.run_helper(action='clear-credential', mode='child-exit')['status'], 'ok')
-        self.assert_stopped('child')
+        assert_stopped(self.root / 'child.pid')
 
     def test_credential_timeout_stops_pipe_holding_descendants(self):
-        self.addCleanup(self.stop_fixture_process, 'child')
-        # Advance the real helper deadline without waiting 55 seconds or changing
-        # production bounds. Its selector still drives the actual subprocess pipes.
+        # Advance the deadline only after the wrapper starts its pipe-holding child.
         clock = time.monotonic
+        child = self.root / 'child.pid'
         with patch.dict(os.environ, {**self.env, 'AUTH_MODE': 'child-pipe'}), \
-                patch.object(auth.time, 'monotonic', side_effect=lambda: clock() * 100):
+                patch.object(auth.time, 'monotonic', side_effect=lambda: clock() + (60 if child.exists() else 0)):
             self.assertEqual(auth.credential(str(self.root / 'codexbar'), 'clear-credential', 'copilot'),
                              {'status': 'failed'})
-        self.assert_stopped('child')
+        assert_stopped(self.root / 'child.pid')
 
     def test_credential_interruption_stops_wrapper_and_descendants(self):
         for mode in ('child-hang', 'child-closed-pipes'):
             for interruption in ('signal', 'timeout-signal', 'lost-parent'):
                 with self.subTest(mode=mode, interruption=interruption):
-                    self.root.joinpath('child.pid').unlink(missing_ok=True)
                     arguments = self.arguments(action='clear-credential')
                     if interruption != 'signal':
                         arguments = ['timeout', '--kill-after=2s', '60s', *arguments]
-                    process = subprocess.Popen(arguments,
-                                               env={**self.env, 'AUTH_MODE': mode}, stdout=subprocess.PIPE,
-                                               stderr=subprocess.PIPE, text=True)
-                    try:
-                        self.wait_credential_child()
+                    with self.running_helper(arguments, mode) as process:
+                        self.wait_marker('child.pid')
                         if interruption == 'lost-parent':
                             process.kill()
                         else:
@@ -351,61 +327,36 @@ class ProviderAuthTests(unittest.TestCase):
                         out, err = process.communicate(timeout=5)
                         self.assertEqual(json.loads(out)['status'], 'failed')
                         self.assertEqual(err, '')
-                        self.assert_stopped('cli')
-                        self.assert_stopped('child')
-                    finally:
-                        if process.poll() is None:
-                            process.kill()
-                            process.wait()
-                        self.stop_fixture_process('cli')
-                        self.stop_fixture_process('child')
-                        process.stdout.close()
-                        process.stderr.close()
+                        assert_stopped(self.root / 'cli.pid')
+                        assert_stopped(self.root / 'child.pid')
+
+    def check_cancelled_login(self, supervised):
+        self.root.joinpath('events').write_text(json.dumps([PENDING]))
+        arguments = self.arguments()
+        if supervised:
+            arguments = ['timeout', '--kill-after=3s', '20s', *arguments, '--supervised']
+        with self.running_helper(arguments, 'hang') as process:
+            self.wait_marker('dialog.text')
+            if supervised:
+                process.kill()  # QProcess destruction can kill timeout without forwarding a signal.
+            else:
+                process.send_signal(signal.SIGTERM)
+            out, err = process.communicate(timeout=5)
+            self.assertEqual(json.loads(out)['status'], 'cancelled')
+            self.assertEqual(err, '')
+            assert_stopped(self.root / 'cli.pid')
+            assert_stopped(self.root / 'dialog.pid')
 
     def test_signal_cancellation_stops_both_children(self):
-        self.root.joinpath('events').write_text(json.dumps([PENDING]))
-        process = subprocess.Popen(self.arguments(), env={**self.env, 'AUTH_MODE':'hang'},
-                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        try:
-            self.wait_dialog()
-            process.send_signal(signal.SIGTERM)
-            out, err = process.communicate(timeout=5)
-            self.assertEqual(json.loads(out)['status'], 'cancelled')
-            self.assertEqual(err, '')
-            self.assert_stopped('cli')
-            self.assert_stopped('dialog')
-        finally:
-            if process.poll() is None:
-                process.kill()
-                process.wait()
-            process.stdout.close()
-            process.stderr.close()
+        self.check_cancelled_login(supervised=False)
 
     def test_lost_engine_timeout_parent_stops_children(self):
-        self.root.joinpath('events').write_text(json.dumps([PENDING]))
-        process = subprocess.Popen(['timeout', '--kill-after=3s', '20s', *self.arguments(), '--supervised'],
-                                   env={**self.env, 'AUTH_MODE':'hang'}, stdout=subprocess.PIPE,
-                                   stderr=subprocess.PIPE, text=True)
-        try:
-            self.wait_dialog()
-            process.kill()  # QProcess destruction can kill timeout without forwarding a signal.
-            out, err = process.communicate(timeout=5)
-            self.assertEqual(json.loads(out)['status'], 'cancelled')
-            self.assertEqual(err, '')
-            self.assert_stopped('cli')
-            self.assert_stopped('dialog')
-        finally:
-            if process.poll() is None:
-                process.kill()
-                process.wait()
-            process.stdout.close()
-            process.stderr.close()
+        self.check_cancelled_login(supervised=True)
 
     def test_real_plasma_engine_cancel_and_destruction_stop_login(self):
         self.root.joinpath('events').write_text(json.dumps([PENDING]))
         qml = '''import QtQuick
 import QtTest
-import org.kde.plasma.plasma5support as Plasma5Support
 import "GUARDS" as Guards
 import "LEDGER" as Ledger
 import "CREDENTIALS" as ProviderCredentials
@@ -469,8 +420,8 @@ P5Support.DataSource { engine: "executable"; connectedSources: []; interval: 0 }
             self.skipTest('Plasma executable engine unavailable')
         self.assertEqual(result.returncode, 0, output)
         self.assertTrue(self.root.joinpath('dialog.text').exists(), output)
-        self.assert_stopped('cli')
-        self.assert_stopped('dialog')
+        assert_stopped(self.root / 'cli.pid')
+        assert_stopped(self.root / 'dialog.pid')
 
     def test_cancel_before_start_prevents_cli_and_does_not_cancel_new_request(self):
         request = os.urandom(16).hex()

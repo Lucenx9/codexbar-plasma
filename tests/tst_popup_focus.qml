@@ -181,7 +181,6 @@ TestCase {
         function privateErrorText(t) { return t; }
         function elapsedText() { return "just now"; }
         function aiInsightsErrorText(r) { return r; }
-        function providerCostForProvider() { return null; }
         function tokenCostHint() { return ""; }
 
         function popupUsageRows(item) {
@@ -237,7 +236,6 @@ TestCase {
         } catch (error) {
             if (/module "org\.kde\.(kirigami|plasma\.components)" is not installed/.test(String(error))) {
                 skip("Popup focus tests need the optional KDE QML modules");
-                return null;
             }
             throw error;
         }
@@ -326,7 +324,6 @@ TestCase {
     function test_contentReachesTheStripEdgeUntilAScrollBarAppears(data) {
         failOnWarning(/Binding loop|recursive rearrange/);
         var popup = createPopup();
-        if (!popup) return;
         popup.LayoutMirroring.enabled = data.mirrored;
         popup.LayoutMirroring.childrenInherit = true;
         var strip = findByObjectName(popup, "popupTabStrip");
@@ -361,7 +358,6 @@ TestCase {
         applet.sessionsSelected = data.sessions;
         applet.providerTabIndex = data.index;
         var popup = createPopup();
-        if (!popup) return;
         popup.LayoutMirroring.enabled = data.mirrored === true;
         popup.LayoutMirroring.childrenInherit = true;
         var divider = findByObjectName(popup, "tabGroupDivider");
@@ -372,7 +368,6 @@ TestCase {
     function test_clearingDefaultOverrideWithNoAccountsKeepsFocusVisible() {
         applet.selectedAccountKey = "work";
         var popup = createPopup();
-        if (!popup) return;
         var clear = findByObjectName(popup, "clearAccountOverrideButton");
         var actions = findByObjectName(popup, "providerActionsToggle");
         verify(clear.visible && actions.visible);
@@ -386,7 +381,6 @@ TestCase {
 
     function test_accountChangeResetsScrollAfterClosingFocusedActions() {
         var popup = createPopup();
-        if (!popup) return;
         popup.height = 230;
         var actions = findByObjectName(popup, "providerActionsToggle");
         actions.clicked();
@@ -410,8 +404,6 @@ TestCase {
 
     function test_hidingAndRestoringUsageRowsPreservesKeyboardFocus() {
         var popup = createPopup();
-        if (!popup)
-            return;
         waitForRendering(popup);
 
         var hideButtons = visibleButtons(popup, "hideUsageRowButton");
@@ -482,38 +474,43 @@ TestCase {
         verify(hideButtons[2].visualFocus);
     }
 
-    function test_pointerHideAndRestoreUsageRowDoesNotForceKeyboardFocus() {
+    function test_pointerHideAndRestoreDoesNotForceKeyboardFocus_data() {
+        return [
+            {tag: "usage-row", count: 3, hide: "hideUsageRowButton",
+                toggle: "hiddenUsageRowsToggle", restore: "restorePopupUsageRowButton"},
+            {tag: "detail-section", count: 2, hide: "hideDetailSectionButton",
+                toggle: "hiddenDetailSectionsToggle", restore: "restoreDetailSectionButton"}
+        ];
+    }
+
+    function test_pointerHideAndRestoreDoesNotForceKeyboardFocus(data) {
         var popup = createPopup();
-        if (!popup)
-            return;
         waitForRendering(popup);
 
-        var hideButtons = visibleButtons(popup, "hideUsageRowButton");
-        compare(hideButtons.length, 3);
+        var hideButtons = visibleButtons(popup, data.hide);
+        compare(hideButtons.length, data.count);
         testCase.forceActiveFocus(Qt.OtherFocusReason);
         mouseClick(hideButtons[0], hideButtons[0].width / 2, hideButtons[0].height / 2);
         wait(0);
-        hideButtons = visibleButtons(popup, "hideUsageRowButton");
-        compare(hideButtons.length, 2);
+        hideButtons = visibleButtons(popup, data.hide);
+        compare(hideButtons.length, data.count - 1);
         verify(!hideButtons[0].visualFocus);
 
-        var hiddenToggle = findByObjectName(popup, "hiddenUsageRowsToggle");
+        var hiddenToggle = findByObjectName(popup, data.toggle);
         mouseClick(hiddenToggle, hiddenToggle.width / 2, hiddenToggle.height / 2);
         wait(0);
-        var restoreButtons = visibleButtons(popup, "restorePopupUsageRowButton");
+        var restoreButtons = visibleButtons(popup, data.restore);
         compare(restoreButtons.length, 1);
         mouseClick(restoreButtons[0], restoreButtons[0].width / 2, restoreButtons[0].height / 2);
         wait(0);
-        hideButtons = visibleButtons(popup, "hideUsageRowButton");
-        compare(hideButtons.length, 3);
+        hideButtons = visibleButtons(popup, data.hide);
+        compare(hideButtons.length, data.count);
         for (var i = 0; i < hideButtons.length; i++)
             verify(!hideButtons[i].visualFocus);
     }
 
     function test_hidingAndRestoringDetailSectionsPreservesKeyboardFocus() {
         var popup = createPopup();
-        if (!popup)
-            return;
         waitForRendering(popup);
 
         var hideButtons = visibleButtons(popup, "hideDetailSectionButton");
@@ -566,6 +563,11 @@ TestCase {
         verify(hideButtons[1].visualFocus);
     }
 
+    function insideViewport(flick, item) {
+        var top = item.mapToItem(flick, 0, 0).y;
+        return top >= -1 && top + item.height <= flick.height + 1;
+    }
+
     function test_tabbingRevealsProviderDetailAction_data() {
         return [
             {tag: "tab", from: 0, to: 1, modifiers: Qt.NoModifier},
@@ -582,7 +584,6 @@ TestCase {
         ]);
         applet.providers = [provider];
         var popup = createPopup();
-        if (!popup) return;
         popup.height = 230;
         waitForRendering(popup);
 
@@ -594,16 +595,12 @@ TestCase {
         var startTop = start.mapToItem(flick.contentItem, 0, 0).y;
         flick.contentY = data.modifiers === Qt.NoModifier
             ? startTop + start.height - flick.height : startTop;
-        function insideViewport(item) {
-            var top = item.mapToItem(flick, 0, 0).y;
-            return top >= -1 && top + item.height <= flick.height + 1;
-        }
-        verify(insideViewport(start));
-        verify(!insideViewport(next));
+        verify(insideViewport(flick, start));
+        verify(!insideViewport(flick, next));
         start.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Tab, data.modifiers);
         verify(next.activeFocus && next.visualFocus);
-        verify(insideViewport(next), "The newly focused action is outside the provider viewport");
+        verify(insideViewport(flick, next), "The newly focused action is outside the provider viewport");
     }
 
     function test_restoringFinalDetailRevealsFocusedAction() {
@@ -617,51 +614,18 @@ TestCase {
         applet.hidePopupDetailSection("codex", provider.providerDetails[0]);
 
         var popup = createPopup();
-        if (!popup) return;
         popup.height = 360;
         findByObjectName(popup, "hiddenDetailSectionsToggle").clicked();
         var flick = findByObjectName(popup, "providerScroll").contentItem;
         var restore = findByObjectName(popup, "restoreDetailSectionButton");
         tryVerify(function() { return flick.contentHeight > flick.height * 2; });
         flick.contentY = flick.originY + flick.contentHeight - flick.height;
-        function insideViewport(item) {
-            var top = item.mapToItem(flick, 0, 0).y;
-            return top >= -1 && top + item.height <= flick.height + 1;
-        }
-        tryVerify(function() { return insideViewport(restore); });
+        tryVerify(function() { return insideViewport(flick, restore); });
         restore.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         var first = visibleButtons(popup, "hideDetailSectionButton")[0];
         compare(first.Accessible.name, "Hide the Detail 0 section");
         verify(first.activeFocus);
-        tryVerify(function() { return insideViewport(first); }, 1000);
-    }
-
-    function test_pointerHideAndRestoreDetailSectionDoesNotForceKeyboardFocus() {
-        var popup = createPopup();
-        if (!popup)
-            return;
-        waitForRendering(popup);
-
-        var hideButtons = visibleButtons(popup, "hideDetailSectionButton");
-        compare(hideButtons.length, 2);
-        testCase.forceActiveFocus(Qt.OtherFocusReason);
-        mouseClick(hideButtons[0], hideButtons[0].width / 2, hideButtons[0].height / 2);
-        wait(0);
-        hideButtons = visibleButtons(popup, "hideDetailSectionButton");
-        compare(hideButtons.length, 1);
-        verify(!hideButtons[0].visualFocus);
-
-        var hiddenToggle = findByObjectName(popup, "hiddenDetailSectionsToggle");
-        mouseClick(hiddenToggle, hiddenToggle.width / 2, hiddenToggle.height / 2);
-        wait(0);
-        var restoreButtons = visibleButtons(popup, "restoreDetailSectionButton");
-        compare(restoreButtons.length, 1);
-        mouseClick(restoreButtons[0], restoreButtons[0].width / 2, restoreButtons[0].height / 2);
-        wait(0);
-        hideButtons = visibleButtons(popup, "hideDetailSectionButton");
-        compare(hideButtons.length, 2);
-        for (var i = 0; i < hideButtons.length; i++)
-            verify(!hideButtons[i].visualFocus);
+        tryVerify(function() { return insideViewport(flick, first); }, 1000);
     }
 }

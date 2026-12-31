@@ -9,7 +9,6 @@ TestCase {
         if (component.status === Component.Error
                 && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Config model checks need the optional KDE QML modules");
-            return;
         }
         compare(component.status, Component.Ready, component.errorString());
         var model = component.createObject(this);

@@ -20,6 +20,8 @@ arguments = sys.argv[1:]
 values = {name: arguments[index + 1] for index, name in enumerate(arguments[:-1])
           if name.startswith("--") and name not in ("--supervised", "--no-zdr")}
 if values.get("--action") == "prepare":
+    with open(LOG_PATH, "a") as log:
+        log.write(json.dumps(["prepare"]) + "\\n")
     if os.path.exists(LOG_PATH + ".slow-prepare"):
         os.unlink(LOG_PATH + ".slow-prepare")
         time.sleep(2)
@@ -92,11 +94,14 @@ TestCase {
         }
         subject = null;
         callBaseline = 0;
-        callBaseline = calls().length;
+        callBaseline = invocations().length;
         generated.clear();
         attempts.clear();
     }
     function calls() {
+        return invocations().filter(function(call) { return call[0] !== "prepare"; });
+    }
+    function invocations() {
         var request = new XMLHttpRequest();
         request.open("GET", "LOG_URL", false);
         try { request.send(); } catch (error) { return []; }
@@ -196,6 +201,7 @@ TestCase {
         controller.snapshotText = JSON.stringify({providers: [{id: "changed"}]});
         controller.snapshotId = "changed";
         tryCompare(generated, "count", 1, 10000);
+        compare(invocations()[0], ["prepare"]);
         compare(JSON.parse(argument(calls()[0], "--received-snapshot")), JSON.parse(snapshot));
         compare(JSON.parse(generated.signalArguments[0][0]).snapshot, "0000abcd");
     }
@@ -205,7 +211,9 @@ TestCase {
         verify(!controller.generate());
         compare(controller.errorReason, "invalid_input");
         verify(!controller.busy);
-        compare(calls().length, 0);
+        wait(400);
+        compare(invocations().length, 0);
+        compare(attempts.count, 0);
     }
     function test_failedSuccessReplyPreservesTheConfirmedInsight() {
         var controller = create({model: "failed-success-model"});
@@ -408,7 +416,6 @@ TestCase {
         verify(controller.generate());
         tryCompare(generated, "count", 2, 10000);
         compare(controller.errorReason, "");
-        deadline.interval = 185000;
     }
     function test_15_supervisedGnuTimeoutReportsNativeCrash() {
         var source = Qt.createQmlObject('import QtQuick; import org.kde.plasma.plasma5support; DataSource { engine: "executable"; interval: 0 }', testCase);

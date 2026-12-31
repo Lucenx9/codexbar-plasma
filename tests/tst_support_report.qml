@@ -100,7 +100,6 @@ TestCase {
                           'Could not open {"file":"\\u002Fsrv\\u002Fprivate-alice\\u002Ftool"}',
                           "Could not open /data/private alice/tool after failure"]) {
             var shared = SupportReport.sharedText(text, 1024)
-            verify(shared.indexOf("alice") < 0 && shared.indexOf("private") < 0, shared)
             compare(shared, "[path]")
         }
         var multiline = SupportReport.sharedText("Failed /srv/private alice/tool\nExit code 2", 1024)
@@ -116,7 +115,6 @@ TestCase {
         var loader = SupportReport.sharedText("/srv/alice/codexbar: error while loading shared libraries: "
             + "/data/private-alice/libcustom.so: cannot open shared object file: No such file or directory")
         compare(loader, "[path]: error while loading shared libraries")
-        verify(loader.indexOf("alice") < 0)
     }
 
     function test_windowsPathsNeverReachSharedReports_data() {
@@ -252,8 +250,7 @@ TestCase {
 
     function test_commandQuoteAndNoShellInterpolation() {
         var command = SupportReport.command("file:///tmp/a%20b/report.py", "/tmp/cli' $(evil)")
-        verify(command.indexOf("'$(evil)'") === -1)
-        verify(command.indexOf(" --command '") >= 0)
+        compare(command, "timeout --kill-after=2s 120s python3 '/tmp/a b/report.py' --command '/tmp/cli'\\'' $(evil)'")
         compare(SupportReport.command("https://invalid/report.py", "codexbar"), "")
         compare(SupportReport.command("file:///tmp/report.py", "a\nb"), "")
     }
@@ -349,7 +346,6 @@ TestCase {
     function test_truncationKeepsSurrogatePairsWhole() {
         var emoji = "\uD83D\uDE00"
         var text = SupportReport.sharedText("a".repeat(1023) + emoji, 1024)
-        compare(text.charCodeAt(text.length - 1) >= 0xD800 && text.charCodeAt(text.length - 1) <= 0xDBFF, false)
         compare(text, "a".repeat(1023))
     }
 

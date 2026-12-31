@@ -44,6 +44,7 @@ TestCase {
     function test_rejectsProviderIDsOutsideTheNormalizedContract() {
         var tooLong = Array(130).join("a")
         var invalidRosters = [
+            [""],
             [" codex "],
             ["Codex"],
             ["groqcloud"],

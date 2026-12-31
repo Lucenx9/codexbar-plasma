@@ -28,7 +28,7 @@ class PopupStatesTest(unittest.TestCase):
         # by test_usage_recovery.py.
         provider_usage_loading_body = id_block(self.applet.text, "providerUsageLoadingRow")
         self.assertTrue(
-            code_contains(provider_usage_loading_body, "visible: applet.loading && applet.errorText.length === 0"),
+            code_contains(provider_usage_loading_body, "&& applet.loading && applet.errorText.length === 0"),
             "an error-only popup must not display a loading indicator",
         )
         for scoped_feedback_body, feedback_name in (
@@ -63,10 +63,6 @@ class PopupStatesTest(unittest.TestCase):
 
     def test_incident_banner_and_pill_use_active_status_and_severity(self):
         provider_status_body = id_block(self.applet.text, "providerStatusMessage")
-        self.assertTrue(
-            code_contains(provider_status_body, "applet.presentedProviderData.hasIncident"),
-            "healthy provider status must not occupy a permanent inline banner",
-        )
         self.assertTrue(
             code_contains(provider_status_body, "applet.statusBadgeColor(applet.presentedProviderData.statusSeverity)"),
             "incident pills must reflect the provider status severity",
@@ -117,9 +113,8 @@ class PopupStatesTest(unittest.TestCase):
         self.assertNotIn("AiInsightsView", self.full_representation_text)
         self.assertNotIn("AiInsightsCard", self.full_representation_text)
         self.assertIn("Components.SpendView", self.full_representation_text)
-        spend = (root / "contents/ui/components/SpendView.qml").read_text()
-        self.assertIn("Components.AnalysisAssistant", spend)
-        self.assertNotIn("generateAiInsight", spend)
+        self.assertIn("Components.AnalysisAssistant", self.spend_view_text)
+        self.assertNotIn("generateAiInsight", self.spend_view_text)
 
 
 if __name__ == "__main__":

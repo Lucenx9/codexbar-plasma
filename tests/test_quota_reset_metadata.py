@@ -13,23 +13,16 @@ sys.path.insert(0, str(ROOT / "scripts/lib"))
 from qml_surfaces import Surface
 
 FUNCTIONS = (
-    "normalizeProvider", "presentProviderSnapshot", "presentUsageWindow", "copyObject", "resetText",
-    "providerMapKey",
-    "paceSummaryPartsText", "paceEtaText",
+    "presentProviderSnapshot", "presentUsageWindow", "copyObject", "resetText", "paceSummaryPartsText",
 )
 
 QML = '''import QtQuick
 import QtTest
 import "SOURCE_URL/components" as Components
 import "SOURCE_URL/ProviderNormalizer.mjs" as Normalizer
-import "SOURCE_URL/ProviderSnapshot.js" as ProviderSnapshot
 import "SOURCE_URL/ProviderViewModel.js" as ProviderViewModel
 import "SOURCE_URL/UsageResponse.js" as UsageResponse
-import "SOURCE_URL/ProviderOrder.js" as ProviderOrder
 import "SOURCE_URL/Guards.js" as Guards
-import "SOURCE_URL/SafeText.mjs" as SafeText
-import "SOURCE_URL/PacePresentation.js" as PacePresentation
-import "SOURCE_URL/ResetPresentation.js" as ResetPresentation
 TestCase {
     name: "QuotaResetMetadata"
     Component {
@@ -42,18 +35,14 @@ TestCase {
             }
             property var providers: []
             property var providerDisplayNames: ({})
-            property string providerOrderRaw: ""
-            property bool loading: true
             property double panelClockMs: Date.UTC(2026, 8, 11, 12)
-            property int maximumProviderSnapshots: Normalizer.maximumProviderSnapshots
 
             SOURCE_FUNCTIONS
 
             function parseOutput(stdout, stderr) {
                 var result = UsageResponse.response(stdout, stderr, "", panelClockMs, 0);
                 compare(result.outcome, "success");
-                commitUsageSnapshot(result.items.map(function(item) { return root.presentProviderSnapshot(item); }));
-                loading = false;
+                providers = result.items.map(function(item) { return root.presentProviderSnapshot(item); });
             }
 
             function i18n(text) {
@@ -63,9 +52,6 @@ TestCase {
                 return text;
             }
             function i18np(one, many, count) { return i18n(count === 1 ? one : many, count); }
-            // Observe the parser's publication boundary. Quota parsing,
-            // bounded normalization and reset formatting above are production.
-            function commitUsageSnapshot(items) { providers = items; }
             function providerKey(value) { return String(value); }
             readonly property QtObject rateWindowLabels: QtObject {
                 function labelForLane() { return "Quota"; }
@@ -120,26 +106,25 @@ TestCase {
         compare(item.rows[0].lane, data.extra ? "extra" : "primary");
         compare(item.rows[0].reset, data.reset);
         compare(item.rows[0].resetsAt, typeof data.window.resetsAt === "string" ? data.window.resetsAt : "");
-        verify(!applet.loading);
     }
 }
 '''
 
 
-class QuotaResetMetadataTests(unittest.TestCase):
-    def test_optional_reset_metadata_preserves_valid_quotas(self):
+class AppletFixtureTests(unittest.TestCase):
+    def run_fixture(self, fixture_name, template, names):
         applet = Surface("applet", ROOT)
         main = ROOT / "contents/ui/main.qml"
         source = applet.texts[main]
         applet.texts = {main: source}
         functions = []
-        for name in FUNCTIONS:
+        for name in names:
             signature = re.search(r"function " + name + r"\([^)]*\)", source).group(0)
             functions.append(signature + " {" + applet.function_body(name) + "}")
-        qml = QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
+        qml = template.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
         qml = qml.replace("SOURCE_FUNCTIONS", "\n".join(functions))
-        with tempfile.TemporaryDirectory(prefix="codexbar-quota-reset-") as temporary:
-            fixture = Path(temporary) / "tst_quota_reset.qml"
+        with tempfile.TemporaryDirectory(prefix=f"codexbar-{fixture_name}-") as temporary:
+            fixture = Path(temporary) / f"tst_{fixture_name}.qml"
             fixture.write_text(qml)
             result = subprocess.run(
                 [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(fixture)],
@@ -148,7 +133,12 @@ class QuotaResetMetadataTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
-class QuotaMarkerTests(unittest.TestCase):
+class QuotaResetMetadataTests(AppletFixtureTests):
+    def test_optional_reset_metadata_preserves_valid_quotas(self):
+        self.run_fixture("quota_reset", QML, FUNCTIONS)
+
+
+class QuotaMarkerTests(AppletFixtureTests):
     # The threshold markers on the usage bars and the severity colours on
     # badges and meter fills share one bounded threshold source; the flag
     # that hides the markers also quiets the colours.
@@ -158,7 +148,6 @@ class QuotaMarkerTests(unittest.TestCase):
 
     MARK_QML = '''import QtQuick
 import QtTest
-import "SOURCE_URL/components" as Components
 import org.kde.kirigami as Kirigami
 import "SOURCE_URL/QuotaThresholds.js" as QuotaThresholds
 import "SOURCE_URL/ProviderNormalizer.mjs" as Normalizer
@@ -204,27 +193,10 @@ TestCase {
 '''
 
     def test_production_markers_and_badge_colours_follow_thresholds(self):
-        applet = Surface("applet", ROOT)
-        main = ROOT / "contents/ui/main.qml"
-        source = applet.texts[main]
-        applet.texts = {main: source}
-        functions = []
-        for name in self.MARK_FUNCTIONS:
-            signature = re.search(r"function " + name + r"\([^)]*\)", source).group(0)
-            functions.append(signature + " {" + applet.function_body(name) + "}")
-        qml = self.MARK_QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
-        qml = qml.replace("SOURCE_FUNCTIONS", "\n".join(functions))
-        with tempfile.TemporaryDirectory(prefix="codexbar-quota-markers-") as temporary:
-            fixture = Path(temporary) / "tst_quota_markers.qml"
-            fixture.write_text(qml)
-            result = subprocess.run(
-                [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(fixture)],
-                env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software"},
-                capture_output=True, text=True, timeout=30)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.run_fixture("quota_markers", self.MARK_QML, self.MARK_FUNCTIONS)
 
 
-class ProviderColorTests(unittest.TestCase):
+class ProviderColorTests(AppletFixtureTests):
     # Provider swatches come from the shared brand table and stay readable on
     # the theme background; unknown providers fall back to the theme
     # highlight instead of inventing a color.
@@ -234,7 +206,6 @@ class ProviderColorTests(unittest.TestCase):
 
     COLOR_QML = '''import QtQuick
 import QtTest
-import "SOURCE_URL/components" as Components
 import org.kde.kirigami as Kirigami
 import "SOURCE_URL/ProviderIdentity.mjs" as ProviderIdentity
 import "SOURCE_URL/ThemeContrast.js" as ThemeContrast
@@ -263,24 +234,7 @@ TestCase {
 '''
 
     def test_production_provider_colors_follow_brand_and_theme(self):
-        applet = Surface("applet", ROOT)
-        main = ROOT / "contents/ui/main.qml"
-        source = applet.texts[main]
-        applet.texts = {main: source}
-        functions = []
-        for name in self.COLOR_FUNCTIONS:
-            signature = re.search(r"function " + name + r"\([^)]*\)", source).group(0)
-            functions.append(signature + " {" + applet.function_body(name) + "}")
-        qml = self.COLOR_QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
-        qml = qml.replace("SOURCE_FUNCTIONS", "\n".join(functions))
-        with tempfile.TemporaryDirectory(prefix="codexbar-provider-colors-") as temporary:
-            fixture = Path(temporary) / "tst_provider_colors.qml"
-            fixture.write_text(qml)
-            result = subprocess.run(
-                [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(fixture)],
-                env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software"},
-                capture_output=True, text=True, timeout=30)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.run_fixture("provider_colors", self.COLOR_QML, self.COLOR_FUNCTIONS)
 
 
 if __name__ == "__main__":

@@ -79,6 +79,11 @@ TestCase {
         return host;
     }
 
+    function polishTabs(host) {
+        waitForPolish(findChild(host, "tab0").parent);
+        wait(0);
+    }
+
     function focusFor(host, index) {
         return findChild(host, "tab" + index).nextItemInFocusChain(true);
     }
@@ -241,8 +246,7 @@ TestCase {
     function test_overflowControlsAndWheelKeepScrollBounded(data) {
         var host = createStrip();
         host.mirrored = data.mirrored;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         focusFor(host, 0).forceActiveFocus(Qt.TabFocusReason);
         var viewport = findChild(host, "providerTabsFlickable");
         var previous = findChild(host, "previousTabsButton");
@@ -363,8 +367,7 @@ TestCase {
             host.firstTitle = "First tab with a much longer title";
         else
             host.width -= 1;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         verify(first.activeFocus && !first.visualFocus);
         verifyRevealed(host, 7);
     }
@@ -450,8 +453,7 @@ TestCase {
     function test_selectionAtEitherEdgeTransfersKeyboardFocus(data) {
         var host = createStrip();
         host.mirrored = data.mirrored;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         var previous = findChild(host, "previousTabsButton");
         var next = findChild(host, "nextTabsButton");
         next.forceActiveFocus(Qt.TabFocusReason);
@@ -482,8 +484,7 @@ TestCase {
     function test_wheelAtEitherEdgeTransfersKeyboardFocus(data) {
         var host = createStrip();
         host.mirrored = data.mirrored;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         var viewport = findChild(host, "providerTabsFlickable");
         var previous = findChild(host, "previousTabsButton");
         var next = findChild(host, "nextTabsButton");
@@ -604,8 +605,7 @@ TestCase {
     function test_rapidPageClicksAccumulate(data) {
         var host = createStrip();
         host.mirrored = data.mirrored;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         focusFor(host, 0).forceActiveFocus(Qt.TabFocusReason);
         var viewport = findChild(host, "providerTabsFlickable");
         var next = findChild(host, "nextTabsButton");
@@ -643,8 +643,7 @@ TestCase {
         var viewport = findChild(host, "providerTabsFlickable");
         var preferred = viewport.contentWidth;
         host.width = preferred - Kirigami.Units.smallSpacing * 2;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         verify(!host.tabsOverflow);
         verify(!viewport.interactive);
         verifyRevealed(host, 0);
@@ -661,8 +660,7 @@ TestCase {
         host.width = 280;
         tryCompare(host, "tabsOverflow", true);
         tryCompare(viewport, "contentWidth", preferred);
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         verify(viewport.interactive);
         verifyRevealed(host, 7);
     }
@@ -713,8 +711,7 @@ TestCase {
         } else {
             host.width = 240;
         }
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         verify(last.activeFocus);
         compare(host.selectedIndex, 0);
         verifyRevealed(host, 7);
@@ -727,8 +724,7 @@ TestCase {
         focusFor(host, 7).forceActiveFocus(Qt.TabFocusReason);
         outside.forceActiveFocus(Qt.TabFocusReason);
         host.width = 240;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         verify(outside.activeFocus);
         compare(host.selectedIndex, 0);
         verifyRevealed(host, 0);
@@ -737,8 +733,7 @@ TestCase {
     function test_labelChangesRevealFocusWhenTotalWidthStaysTheSame() {
         var host = createStrip();
         host.lastTitle = "A much longer synthetic tab title after a refresh";
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         var focused = focusFor(host, 6);
         focused.forceActiveFocus(Qt.TabFocusReason);
         verifyRevealed(host, 6);
@@ -747,8 +742,7 @@ TestCase {
         var firstTitle = host.firstTitle;
         host.firstTitle = host.lastTitle;
         host.lastTitle = firstTitle;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         verify(Math.abs(viewport.contentWidth - width) < 1);
         verify(focused.activeFocus);
         compare(host.selectedIndex, 0);
@@ -812,16 +806,14 @@ TestCase {
 
         // Widening while still overflowing must not leave blank space on the right.
         host.width = 400;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         verify(host.tabsOverflow);
         verify(viewport.contentX <= viewport.contentWidth - viewport.width + 0.5);
         verifyRevealed(host, 7);
 
         // Stopping overflow by hiding labels must reset contentX to 0 so leftmost tabs stay reachable.
         host.showLabels = false;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         tryCompare(host, "tabsOverflow", false);
         compare(viewport.contentX, 0);
         verifyRevealed(host, 0);
@@ -830,30 +822,32 @@ TestCase {
         // active must stop the scroll and reset contentX to 0.
         host.showLabels = true;
         host.width = 280;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         host.selectedIndex = 7;
         verifyRevealed(host, 7);
         verify(viewport.contentX > 0);
-        host.scrollTo(viewport.contentWidth - viewport.width, false);
+        var target = viewport.contentX / 2;
+        host.scrollTo(target, false);
+        compare(host.pageScrollPosition, target);
+        if (Kirigami.Units.shortDuration > 0)
+            verify(viewport.contentX > target);
         host.width = 1600;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         tryCompare(host, "tabsOverflow", false);
         compare(viewport.contentX, 0);
+        compare(host.pageScrollPosition, 0);
         verifyRevealed(host, 0);
 
         // Widening during an active flick must still clamp contentX within the
         // new upper bound rather than leaving blank space past the last tab.
         host.width = 280;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         host.selectedIndex = 7;
         verifyRevealed(host, 7);
-        viewport.flick(-200, 0);
+        viewport.flick(200, 0);
+        verify(viewport.flicking);
         host.width = 420;
-        waitForPolish(findChild(host, "tab0").parent);
-        wait(0);
+        polishTabs(host);
         verify(viewport.contentX <= Math.max(0, viewport.contentWidth - viewport.width) + 0.5);
     }
 }

@@ -28,11 +28,10 @@ TestCase {
         {provider: "claude", row: "primary"}])
     readonly property string sectionA: "v1:" + "a".repeat(32)
     readonly property string sectionB: "v1:" + "b".repeat(32)
+    readonly property string sectionC: "v1:" + "c".repeat(32)
     Component { id: harness; QtObject {
         property string cfg_popupHiddenUsageRows: ""
-        property string cfg_popupHiddenUsageRowsDefault: ""
         property string cfg_popupHiddenDetailSections: ""
-        property string cfg_popupHiddenDetailSectionsDefault: ""
         property string persistedPopupHiddenUsageRows: ""
         property string persistedPopupHiddenDetailSections: ""
         property string hiddenUsageRowsBase: ""
@@ -75,8 +74,8 @@ TestCase {
         page.persistedPopupHiddenDetailSections = sections([sectionA, sectionB]);
         compare(page.cfg_popupHiddenDetailSections, sections([sectionA, sectionB]));
         RESTORE_SECTIONS
-        page.persistedPopupHiddenDetailSections = sections([sectionA, sectionB]);
-        compare(page.cfg_popupHiddenDetailSections, "");
+        page.persistedPopupHiddenDetailSections = sections([sectionA, sectionB, sectionC]);
+        compare(page.cfg_popupHiddenDetailSections, sections([sectionC]));
     }
 }
 '''

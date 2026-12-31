@@ -90,13 +90,8 @@ class SettingsPagesTest(unittest.TestCase):
             property_pattern = re.compile(
                 rf"\bproperty\s+(?:alias|string|int|bool)\s+cfg_{re.escape(config_key)}(?::|\s|$)"
             )
-            default_property_pattern = re.compile(
-                rf"\bproperty\s+(?:string|int|bool|real)\s+cfg_{re.escape(config_key)}Default(?::|\s|$)"
-            )
-            if not property_pattern.search(general_text) or not default_property_pattern.search(general_text):
-                raise AssertionError(
-                    f"global defaults must declare the value and default for {config_key} on General"
-                )
+            if not property_pattern.search(general_text):
+                raise AssertionError(f"global defaults must declare the value for {config_key} on General")
             expected_assignment = restore_statements.get(
                 config_key, f"cfg_{config_key} = cfg_{config_key}Default"
             )
@@ -348,10 +343,6 @@ class SettingsPagesTest(unittest.TestCase):
                 )
         if "Kirigami.FormData.label:" in advanced_override_body:
             raise AssertionError("Advanced override guidance must not masquerade as a field label")
-        if not code_contains(diagnostics_text, 'Kirigami.FormData.label: i18n("Advanced provider override")'):
-            raise AssertionError("Diagnostics must retain the provider override section title")
-        if not code_contains(diagnostics_text, "Kirigami.FormData.isSection: true"):
-            raise AssertionError("Advanced provider override must use the shared Kirigami section hierarchy")
 
     def test_notification_status_incidents_follow_toggles(self):
         require_block_fragment(
@@ -398,8 +389,10 @@ class SettingsPagesTest(unittest.TestCase):
         popup_surface.reject('source: "handle-sort"',
             "Arrow-based ordering must not advertise unsupported dragging")
 
-        if not code_contains(popup_text, "required property int index"):
-            raise AssertionError("the panel element editor delegate must explicitly receive its model index")
+    def test_panel_order_delegate_receives_index(self):
+        repeater = panel_surface.id_block("panelOrderRepeater")
+        delegate = Surface._match_braces(repeater, repeater.index("{", repeater.index("delegate:")))
+        self.assertIn("required property int index", delegate)
 
     def test_panel_disclosure_summaries_hide_when_expanded(self):
         require_block_fragment(

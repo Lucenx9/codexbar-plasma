@@ -273,7 +273,6 @@ KCM.SimpleKCM {
                 enabled: enableNotificationsCheck.checked && page.includeStatus
             }
 
-            // Explains the unavailable option directly below its label text.
             Components.PlainControlsLabel {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.gridUnit

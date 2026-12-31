@@ -79,6 +79,16 @@ TestCase {
         compare(PanelProviders.selectionText("codex"), PanelProviders.noneValue);
     }
 
+    function test_reservedIDsCannotChangeTheSavedSelection() {
+        var roster = ["codex,claude", " __NONE__ ", "groqcloud"];
+        for (var id of roster.slice(0, 2))
+            compare(PanelProviders.toggledSelection(roster, ["absent"], id, true), ["absent"]);
+        compare(PanelProviders.selectionText(roster), "groq");
+        compare(PanelProviders.selectionText(roster.slice(0, 2)), PanelProviders.noneValue);
+        compare(PanelProviders.configuredProviderIDs("__none__,groq"), ["groq"]);
+        compare(PanelProviders.filteredItems(roster, ""), roster);
+    }
+
     function test_fullSelectionPreservesAbsentProviderAndAllowsReplacement() {
         var roster = Array.from({length: 256}, function (unused, index) { return "provider-" + index; });
         var saved = roster.slice(0, 255).concat(["disabled-provider"]);

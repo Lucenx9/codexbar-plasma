@@ -4,7 +4,6 @@ import hashlib
 import http.client
 import io
 import json
-import math
 import re
 import stat
 import zipfile
@@ -70,7 +69,6 @@ def validate_case(case):
     seconds = case["seconds"]
     require(type(seconds) in (int, float), "Expected numeric duration")
     require(0 <= seconds <= 3600, "Duration outside its bounds")
-    require(math.isfinite(seconds), "Invalid scenario duration")
     return name
 
 

@@ -41,7 +41,6 @@ TestCase {
         var component = Qt.createComponent("../contents/ui/configProviders.qml");
         if (component.status === Component.Error && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Provider filters need the optional KDE QML modules");
-            return null;
         }
         compare(component.status, Component.Ready, component.errorString());
         failOnWarning(/.*/);
@@ -61,7 +60,6 @@ TestCase {
 
     function test_providerFeedbackSurvivesPageAndDetailsVisibilityChanges() {
         var page = createProvidersPage();
-        if (!page) return;
         page.providers = [{provider: "codex", displayName: "Codex", enabled: true}];
         page.selectedProviderID = "codex";
         var disclosure = settingsToggle(page);
@@ -104,24 +102,7 @@ TestCase {
     }
 
     function test_keyboardFiltersSearchAndClearKeepSelectionAndCommands() {
-        var component = Qt.createComponent("../contents/ui/configProviders.qml");
-        if (component.status === Component.Error && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
-            skip("Provider filters need the optional KDE QML modules");
-            return;
-        }
-        compare(component.status, Component.Ready, component.errorString());
-        failOnWarning(/.*/);
-        var page = createTemporaryObject(component, testCase, {
-            runtimeConfig: {commandPath: " "},
-            width: 620,
-            height: 700
-        });
-        verify(page !== null);
-        tryCompare(page, "loading", false);
-        wait(0);
-        page.retireAllConfigCommands();
-        page.loading = false;
-        page.errorText = "";
+        var page = createProvidersPage();
         page.providers = [
             {
                 provider: "codex",
@@ -162,7 +143,6 @@ TestCase {
     }
     function test_official074SetupOffersOnlyCompleteLinuxKeyFlows() {
         var page = createProvidersPage();
-        if (!page) return;
         var supported = ["tavily", "linkup", "aerostack", "sailresearch", "sofya"];
         var blocked = ["exa", "cosmic", "tinyapi", "xapi", "future-provider"];
         for (var provider of supported.concat(blocked)) {
@@ -184,7 +164,6 @@ TestCase {
 
     function test_newKeyActionsShowGuidanceAndDocumentation() {
         var page = createProvidersPage();
-        if (!page) return;
         var ids = ["soniox", "abliteration", "chatbox"];
         page.providers = ids.map(function(id) { return {provider: id, displayName: id, enabled: false}; });
         page.handleCliVersionResult("CodexBar 0.83.0", 0);
@@ -206,7 +185,6 @@ TestCase {
 
     function test_official077MunitoSetupFollowsCliVersionLifecycle() {
         var page = createProvidersPage();
-        if (!page) return;
         function keyActions(provider) {
             return page.providerActionRows({provider: provider, enabled: false}).filter(
                 function(action) { return action.action === "set-api-key"; }).length;
@@ -241,12 +219,17 @@ TestCase {
 
     function test_official075ApiKeySetupFollowsCliVersionLifecycle() {
         var page = createProvidersPage();
-        if (!page)
-            return;
 
         function actionCount(provider, name) {
             return page.providerActionRows({provider: provider, enabled: false}).filter(
                 function(action) { return action.action === name; }).length;
+        }
+
+        function verifyApiKeyActions(expected) {
+            for (var id of ["commandcode", "command-code", "COMMANDCODE", "fal", "FAL"])
+                compare(actionCount(id, "set-api-key"), expected, id);
+            for (var blocked of ["flora", "parallel", "future-provider"])
+                compare(actionCount(blocked, "set-api-key"), 0, blocked);
         }
 
         var closed = [
@@ -258,39 +241,18 @@ TestCase {
         for (var i = 0; i < closed.length; i++) {
             page.handleCliVersionResult(closed[i].stdout, closed[i].code);
             verify(!page.commandCodeFalApiKeySetupSupported, closed[i].stdout);
-            compare(actionCount("commandcode", "set-api-key"), 0);
-            compare(actionCount("command-code", "set-api-key"), 0);
-            compare(actionCount("COMMANDCODE", "set-api-key"), 0);
-            compare(actionCount("fal", "set-api-key"), 0);
-            compare(actionCount("FAL", "set-api-key"), 0);
-            compare(actionCount("flora", "set-api-key"), 0);
-            compare(actionCount("parallel", "set-api-key"), 0);
-            compare(actionCount("future-provider", "set-api-key"), 0);
+            verifyApiKeyActions(0);
         }
 
         page.handleCliVersionResult("CodexBar 0.75.0", 0);
         verify(page.commandCodeFalApiKeySetupSupported);
-        compare(actionCount("commandcode", "set-api-key"), 1);
-        compare(actionCount("command-code", "set-api-key"), 1);
-        compare(actionCount("COMMANDCODE", "set-api-key"), 1);
-        compare(actionCount("fal", "set-api-key"), 1);
-        compare(actionCount("FAL", "set-api-key"), 1);
-        compare(actionCount("flora", "set-api-key"), 0);
-        compare(actionCount("parallel", "set-api-key"), 0);
-        compare(actionCount("future-provider", "set-api-key"), 0);
+        verifyApiKeyActions(1);
 
-        compare(actionCount("fal", "docs"), 1);
-        compare(actionCount("fal", "dashboard"), 1);
-        compare(actionCount("fal", "login"), 1);
-        compare(actionCount("flora", "docs"), 1);
-        compare(actionCount("flora", "dashboard"), 1);
-        compare(actionCount("flora", "login"), 1);
-        compare(actionCount("parallel", "docs"), 1);
-        compare(actionCount("parallel", "dashboard"), 1);
-        compare(actionCount("parallel", "login"), 1);
-        compare(actionCount("future-provider", "docs"), 0);
-        compare(actionCount("future-provider", "dashboard"), 0);
-        compare(actionCount("future-provider", "login"), 0);
+        for (var name of ["docs", "dashboard", "login"]) {
+            for (var provider of ["fal", "flora", "parallel"])
+                compare(actionCount(provider, name), 1, provider + " " + name);
+            compare(actionCount("future-provider", name), 0, name);
+        }
 
         page.handleConfigCommandTimeout({kind: "version"});
         verify(!page.commandCodeFalApiKeySetupSupported);
@@ -311,8 +273,6 @@ TestCase {
     // changes nothing, and this stays green either way.
     function test_reloadTooltipRoutesAccessibleName() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         var all = [];
         walkPageObjects(page, all);
         var buttons = all.filter(function(item) {
@@ -323,7 +283,6 @@ TestCase {
             return item.toString().indexOf("PlainToolTip") >= 0 && item.parent === buttons[0];
         });
         compare(tips.length, 1);
-        compare(tips[0].parent, buttons[0]);
         compare(tips[0].plainText, buttons[0].Accessible.name);
     }
 
@@ -350,8 +309,6 @@ TestCase {
     // row's controls, so the options section cannot silently drop a field.
     function test_descriptorKindRowsShowMatchingControls() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         page.providers = [{
                 provider: "codex",
                 displayName: "Codex",
@@ -398,12 +355,8 @@ TestCase {
         compare(boxes.length, 1);
     }
 
-    // The settings section keeps its headings and the immediate-save notice,
-    // so a renamed label cannot drift past review unnoticed.
-    function test_settingsSectionLabels() {
+    function createOpenAISettingsPage() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         page.providers = [{provider: "openai", displayName: "OpenAI", enabled: true}];
         page.selectedProviderID = "openai";
         var toggle = settingsToggle(page);
@@ -411,6 +364,21 @@ TestCase {
         toggle.clicked();
         verify(toggle.expanded);
         wait(0);
+        return page;
+    }
+
+    function cliCommandsButton(all) {
+        var cli = all.filter(function(item) {
+            return item instanceof Controls.Button && item.Accessible.name === "CLI commands";
+        });
+        compare(cli.length, 1);
+        return cli[0];
+    }
+
+    // The settings section keeps its headings and the immediate-save notice,
+    // so a renamed label cannot drift past review unnoticed.
+    function test_settingsSectionLabels() {
+        var page = createOpenAISettingsPage();
         var all = [];
         walkPageObjects(page, all);
         var inspect = all.filter(function(item) {
@@ -423,33 +391,18 @@ TestCase {
                 && String(item.text).indexOf("CodexBar saves provider changes immediately") === 0;
         });
         verify(immediate.length >= 1);
-        var cli = all.filter(function(item) {
-            return item instanceof Controls.Button && item.Accessible.name === "CLI commands";
-        });
-        compare(cli.length, 1);
+        cliCommandsButton(all);
     }
 
     // The CLI helper on the page prints the same redacted diagnose and
     // set-api-key lines the command builder produces.
     function test_cliCommandsTextShowsHelpfulCommands() {
-        var page = createProvidersPage();
-        if (!page)
-            return;
-        page.providers = [{provider: "openai", displayName: "OpenAI", enabled: true}];
-        page.selectedProviderID = "openai";
-        var toggle = settingsToggle(page);
-        verify(toggle !== null);
-        toggle.clicked();
-        verify(toggle.expanded);
-        wait(0);
+        var page = createOpenAISettingsPage();
         var all = [];
         walkPageObjects(page, all);
-        var cli = all.filter(function(item) {
-            return item instanceof Controls.Button && item.Accessible.name === "CLI commands";
-        });
-        compare(cli.length, 1);
-        cli[0].clicked();
-        verify(cli[0].expanded);
+        var cli = cliCommandsButton(all);
+        cli.clicked();
+        verify(cli.expanded);
         wait(0);
         var areas = [];
         walkPageObjects(page, areas);
@@ -466,8 +419,6 @@ TestCase {
     // them through the safe label instead of interpreting markup.
     function test_providerActionButtonRendersTitleAsPlainText() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         var hostile = 'Open <b>Docs</b> & "more"';
         page.providers = [{
                 provider: "codex",
@@ -490,19 +441,10 @@ TestCase {
     // text: every field control must render them as plain text.
     function test_descriptorFieldControlsRenderUntrustedTextAsPlain() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         var description = "Pick a <img src=x> value & go";
-        // Entity-free like the flag below: the desktop native delegate warns
-        // on escaped entities at render time, while the <span> wrapper still
-        // tells the safe routing apart from a raw assignment. Hostile option
-        // text stays covered at the component seam in
-        // tst_plain_text_controls.qml.
+        // Desktop delegates and checkboxes warn on escaped entities. Check
+        // the <span> wrapper here and hostile text in tst_plain_text_controls.qml.
         var option = "Red";
-        // Entity-free on purpose: the desktop native label warns on escaped
-        // entities at render time, while the <span> wrapper still tells the
-        // safe routing apart from a raw assignment. Hostile checkbox text
-        // stays covered at the component seam in tst_plain_text_controls.qml.
         var flag = "Enable everything";
         page.providers = [{
                 provider: "codex",
@@ -574,8 +516,6 @@ TestCase {
     // and the page reports the timeout instead of loading forever.
     function test_configTimeoutTimerExpiresHungCommands() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         var timer = configTimeoutTimer(page);
         verify(timer !== null);
         page.loading = true;
@@ -588,7 +528,6 @@ TestCase {
         // the overdue entry landed, so shortening the interval is enough.
         timer.interval = 80;
         tryVerify(function() { return !page.loading; }, 5000);
-        verify(page.errorText.length > 0);
         verify(page.errorText.indexOf("timed out") !== -1);
         compare(Object.keys(page.commands).length, 0);
     }
@@ -598,8 +537,6 @@ TestCase {
     // replace the fresh state.
     function test_commandPathChangeRetiresCommandsAndClearsProviders() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         page.commands = {
             "synthetic-old-source": {kind: "list", provider: "codex",
                 deadlineMs: Date.now() + 60000}
@@ -619,7 +556,6 @@ TestCase {
 
     function test_savedSourceSelectionPreservesDraftAndReopeningUsesSavedValue() {
         var page = createProvidersPage();
-        if (!page) return;
         page.providers = [{provider: "codex", displayName: "Codex", enabled: false}];
         page.selectedProviderID = "codex";
         page.handleCliVersionResult("CodexBar 0.83.0", 0);
@@ -652,8 +588,6 @@ TestCase {
 
     function test_sourceEditorGateSelectionAndPendingState() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         page.providers = [{provider: "codex", displayName: "Codex", enabled: false},
             {provider: "future", displayName: "Future", enabled: true}];
         page.selectedProviderID = "codex";
@@ -697,7 +631,6 @@ TestCase {
 
     function test_inventoryModesReplaceLegacyChoicesAndResetSelection() {
         var page = createProvidersPage();
-        if (!page) return;
         page.handleCliVersionResult("CodexBar 0.83.0", 0);
         settingsToggle(page).expanded = true;
         function publish(authentication) {
@@ -739,16 +672,7 @@ TestCase {
     // with descriptors it points at CodexBar, without them it discloses
     // that only the fallback rows remain.
     function test_optionsNoticeFollowsDescriptorsAvailability() {
-        var page = createProvidersPage();
-        if (!page)
-            return;
-        page.providers = [{provider: "openai", displayName: "OpenAI", enabled: true}];
-        page.selectedProviderID = "openai";
-        var toggle = settingsToggle(page);
-        verify(toggle !== null);
-        toggle.clicked();
-        verify(toggle.expanded);
-        wait(0);
+        var page = createOpenAISettingsPage();
         page.providerDescriptorsUnavailable = false;
         wait(0);
         verify(optionsNoticeText(page).indexOf("Editable provider options come from CodexBar") === 0);
@@ -762,8 +686,6 @@ TestCase {
     // single theme fallback.
     function test_providerColorKeepsBrandIdentityPerProvider() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         verify(String(page.providerColor("codex")) !== String(page.providerColor("replicate")));
         compare(String(page.providerColor("unknown-xyz")), String(page.providerColor("unknown-abc")));
         verify(String(page.providerColor("unknown-xyz")) !== String(page.providerColor("replicate")));
@@ -773,15 +695,12 @@ TestCase {
     // background, so a near-black brand cannot dissolve into it.
     function test_providerReadableColorKeepsContrastOnDarkBackground() {
         var page = createProvidersPage();
-        if (!page)
-            return;
         var background = Qt.rgba(0, 0, 0, 1);
         var readable = page.providerReadableColor("replicate", background);
         verify(ThemeContrast.contrastRatio(readable, background) >= 3);
     }
     function test_providerPanesKeepSelectionAndKeyboardReachable() {
         var page = createProvidersPage();
-        if (!page) return;
         page.providers = Array.from({length: 20}, function(_, i) {
             return {provider: "example" + i, displayName: "Example provider " + i, enabled: true};
         });
@@ -817,7 +736,6 @@ TestCase {
 
     function test_providerPaneBottomsAlignWithExpandedDetails() {
         var page = createProvidersPage();
-        if (!page) return;
         page.providers = [{provider: "codex", displayName: "Codex", enabled: true}];
         page.selectedProviderID = "codex";
         page.width = 840;
@@ -832,7 +750,6 @@ TestCase {
 
     function test_descriptorActionsStayPlainTextCommands() {
         var page = createProvidersPage();
-        if (!page) return;
         page.providers = [{provider: "codex", displayName: "Codex", enabled: true, descriptor: {actions: [
             {id: "openDashboard", title: "Usage dashboard"}, {id: "refreshSession", title: "Refresh session"}]}}];
         page.selectedProviderID = "codex";
@@ -843,7 +760,6 @@ TestCase {
 
     function test_inspectionValuesAlignAndStackWhenNarrow() {
         var page = createProvidersPage();
-        if (!page) return;
         page.providers = [{provider: "codex", displayName: "Codex", enabled: true}];
         page.selectedProviderID = "codex";
         settingsToggle(page).expanded = true;
@@ -874,7 +790,6 @@ TestCase {
 
     function test_credentialActionVisibilityByVersionAndRegistry() {
         var page = createProvidersPage();
-        if (!page) return;
         page.providers = ProviderConfigProtocol.response(JSON.stringify([
             {provider:"copilot", enabled:false}, {provider:"claude", enabled:false},
             {provider:"future-provider", enabled:false}, {provider:"helmcode", enabled:false},

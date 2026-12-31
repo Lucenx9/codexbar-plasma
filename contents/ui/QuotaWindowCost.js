@@ -1,4 +1,5 @@
 .pragma library
+.import "SubscriptionDates.mjs" as SubscriptionDates
 
 // Splits a provider's local daily cost history by its live quota window, so a
 // weekly limit can be read against what that week actually cost. No CLI
@@ -36,7 +37,6 @@ function dayRange(label) {
     return {
         utcMs: utcMs,
         startMs: hasMidnight ? start.getTime() : new Date(year, month, day, 12).getTime(),
-        endMs: new Date(year, month, day + 1).getTime(),
         hasMidnight: hasMidnight
     }
 }
@@ -77,11 +77,7 @@ function metricTotal(days, field, expectedDays) {
 
 // Local midnights in [startMs, endMs) through today. A stale cost snapshot
 // must leave its unscanned trailing dates unknown, including in past windows.
-function expectedDayCount(startMs, endMs, scanStartMs, todayStartMs) {
-    var cursor = new Date(startMs)
-    if (!isLocalMidnight(startMs)) {
-        cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1)
-    }
+function expectedDayCount(cursor, endMs, scanStartMs, todayStartMs) {
     var count = 0
     while (cursor.getTime() < endMs && cursor.getTime() <= todayStartMs) {
         if (!isLocalMidnight(cursor.getTime())) {
@@ -119,12 +115,8 @@ function windows(daily, resetsAtMs, windowMinutes, nowMs, limit) {
             || windowMinutes < minimumWindowMinutes || windowMinutes > maximumWindowMinutes) {
         return []
     }
-    // A reset already in the past means the usage row is stale; deriving
-    // windows from it would label last week as the current one. A reset more
-    // than one window ahead is inconsistent in the other direction: the week
-    // actually in progress would be shown as a past one.
     var windowMs = windowMinutes * 60 * 1000
-    if (resetsAtMs <= nowMs || resetsAtMs - nowMs > windowMs) {
+    if (!SubscriptionDates.currentReset(resetsAtMs, windowMs, nowMs)) {
         return []
     }
 
@@ -187,7 +179,7 @@ function windows(daily, resetsAtMs, windowMinutes, nowMs, limit) {
         if (attributed.length === 0) {
             continue
         }
-        var expected = expectedDayCount(startMs, endMs, scanStartMs, todayStartMs)
+        var expected = expectedDayCount(firstMidnight, endMs, scanStartMs, todayStartMs)
         if (expected === null) {
             break
         }

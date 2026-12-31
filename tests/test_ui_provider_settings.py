@@ -15,7 +15,6 @@ from ui_regression_support import (
 providers_surface = Surface("providers", root)
 providers_surface_text = providers_surface.text
 providers_text = providers_qml.read_text(encoding="utf-8")
-providers = Surface("providers", root)
 
 
 class ProviderSettingsTest(unittest.TestCase):
@@ -72,7 +71,6 @@ class ProviderSettingsTest(unittest.TestCase):
             raise AssertionError("a failed provider reload must preserve the last healthy provider list")
         for descriptor_fallback_fragment in (
             "providerDescriptorsUnavailable = true",
-            "providerListHasSupportedDescriptors(next)",
             "runProviderListCommand(false, descriptor.retainedErrorText)",
         ):
             if not code_contains(provider_list_result_body, descriptor_fallback_fragment):
@@ -116,7 +114,7 @@ class ProviderSettingsTest(unittest.TestCase):
 
         if 'String(modelData.value || "")' in providers_text:
             raise AssertionError("descriptor text fields must preserve numeric zero")
-        descriptor_value_body = providers_surface.function_body("valueText")
+        descriptor_value_body = providers_surface.function_body("normalizeField")
         if not code_contains(descriptor_value_body, "value === undefined || value === null"):
             raise AssertionError("descriptor value text must only blank nullish values")
         if not code_contains(providers_surface_text, "valueText: normalizedValueText"):
@@ -140,10 +138,10 @@ class ProviderSettingsTest(unittest.TestCase):
                 raise AssertionError("descriptor field rendering must remain effect-free")
 
     def test_provider_filters(self):
-        providers.require("ProviderList.filteredProviders(providers, filterText, filterScope)",
-                          "provider filters use the pure local projection")
-        providers.require("maximumLength: 256", "bound provider search input")
-        providers.require("helpfulAction: clearProviderFiltersAction", "empty provider results offer recovery")
+        providers_surface.require("ProviderList.filteredProviders(providers, filterText, filterScope)",
+                                  "provider filters use the pure local projection")
+        providers_surface.require("maximumLength: 256", "bound provider search input")
+        providers_surface.require("helpfulAction: clearProviderFiltersAction", "empty provider results offer recovery")
 
     def test_cli_command_disclosure(self):
         provider_cli_toggle_body = id_block(providers_text, "providerCliCommandsToggle")

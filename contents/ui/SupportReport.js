@@ -23,10 +23,6 @@ function command(scriptUrl, commandPath) {
         + " --command " + Guards.shellQuote(commandPath.trim())
 }
 
-function record(value) {
-    return value !== null && typeof value === "object" && !Array.isArray(value)
-}
-
 function providerID(value) {
     return typeof value === "string" && /^[a-z][a-z0-9_-]{0,127}$/.test(value)
         && ProviderIdentity.providerMapKey(value) === value
@@ -139,8 +135,8 @@ function response(text) {
     if (typeof text !== "string" || text.length > 32768) return empty
     var value
     try { value = JSON.parse(text) } catch (error) { return empty }
-    if (!record(value) || !record(value.environment) || !record(value.selected)
-            || !record(value.system) || !record(value.providers) || !record(value.tools)) return empty
+    if (!Guards.isRecord(value) || !Guards.isRecord(value.environment) || !Guards.isRecord(value.selected)
+            || !Guards.isRecord(value.system) || !Guards.isRecord(value.providers) || !Guards.isRecord(value.tools)) return empty
     var providers = {status: "unavailable", enabled: []}
     if (value.providers.status === "checked" && Array.isArray(value.providers.enabled)
             && value.providers.enabled.length <= 256) {

@@ -1,18 +1,5 @@
 .pragma library
 
-// Where the provider tab strip has to scroll to.
-//
-// The tab strip is a Flickable whose content is wider than its viewport. Two
-// decisions drive every scroll it performs, and both are arithmetic the QML
-// around them cannot express clearly:
-//
-//   * a requested position has to stay inside the flickable range, including
-//     the case where the content is narrower than the viewport and the only
-//     valid position is 0;
-//   * revealing a tab has to distinguish "already visible" from "off the left
-//     edge" from "off the right edge", and answer with a position rather than
-//     scrolling twice.
-//
 // Keyboard navigation picks its target tab here too, by index; the strip
 // collects its tabs and moves focus, which need a live scene.
 

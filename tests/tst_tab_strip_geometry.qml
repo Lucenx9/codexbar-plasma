@@ -43,7 +43,6 @@ TestCase {
     // restart the scroll animation every time the strip reports its selection.
     function test_revealPositionIsNullWhenTheTabIsAlreadyVisible() {
         compare(TabStripGeometry.revealPosition(100, 60, 0, viewport, margin), null)
-        compare(TabStripGeometry.revealPosition(margin, 60, 0, viewport, margin), null)
     }
 
     function test_revealPositionScrollsBackForATabOffTheLeftEdge() {

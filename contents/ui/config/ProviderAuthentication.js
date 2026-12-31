@@ -12,7 +12,7 @@ function normalize(value, providerID) {
     if (value === undefined || value === null) return null
     var result = {sourceModes: [], supportsConfigAPIKey: false,
         supportsConfigCookieHeader: false, environmentVariables: [], tokenAccounts: null, loginCommand: ""}
-    if (!record(value)) return result
+    if (!Guards.isRecord(value)) return result
     var sources = own(value, "sourceModes")
     if (Array.isArray(sources)) {
         for (var i = 0; i < Math.min(sources.length, maximumListItems); i++) {
@@ -25,7 +25,7 @@ function normalize(value, providerID) {
     result.supportsConfigCookieHeader = own(value, "supportsConfigCookieHeader") === true
     result.environmentVariables = environmentNames(own(value, "environmentVariables"), maximumListItems)
     var accounts = own(value, "tokenAccounts")
-    if (record(accounts)) {
+    if (Guards.isRecord(accounts)) {
         var title = text(own(accounts, "title"), 120)
         var hint = text(own(accounts, "setupHint"), 512)
         if (title.length > 0 || hint.length > 0) result.tokenAccounts = {title: title, setupHint: hint}
@@ -35,10 +35,6 @@ function normalize(value, providerID) {
             && own(value, "loginCommand") === "codexbar config login --provider copilot")
         result.loginCommand = "codexbar config login --provider copilot"
     return result
-}
-
-function record(value) {
-    return value !== null && typeof value === "object" && !Array.isArray(value)
 }
 
 function own(value, key) {

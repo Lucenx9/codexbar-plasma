@@ -36,6 +36,8 @@ Controls.ApplicationWindow {
     readonly property var modelLines: snapshot.models.map(function (row) {
         return row.label + " · " + applet.providerDisplayTitle(row.provider) + " · " + amountText(row);
     })
+    readonly property string modelExtraText: snapshot.models.length === 0 ? i18n("Unavailable")
+        : snapshot.omittedModels > 0 ? i18np("%1 more model not shown", "%1 more models not shown", snapshot.omittedModels) : ""
     readonly property string tokensText: snapshot.tokens === null ? i18n("Tokens unavailable") : applet.usageCountText(snapshot.tokens, "tokens")
     readonly property string costText: snapshot.currencies.length === 0 ? i18n("Cost unavailable") : snapshot.currencies.map(function (row) {
         return AnalysisAmounts.amountText(applet.costNumberFormat, row.cost, row.currency);
@@ -44,7 +46,7 @@ Controls.ApplicationWindow {
     readonly property string statisticsText: ["CodexBar", periodText, tokensText,
         i18n("Estimated usage cost"), costText, i18n("Providers"), providerLines.join("\n"),
         omittedProviderText(), i18n("Top models by tokens"), modelLines.join("\n"),
-        omittedModelText(), noticeText, privacyText, createdText, attribution].filter(function (text) {
+        modelExtraText, noticeText, privacyText, createdText, attribution].filter(function (text) {
         return text.length > 0;
     }).join("\n")
 
@@ -85,10 +87,6 @@ Controls.ApplicationWindow {
 
     function omittedProviderText() {
         return snapshot.omittedProviders > 0 ? i18np("%1 more provider included in totals", "%1 more providers included in totals", snapshot.omittedProviders) : "";
-    }
-
-    function omittedModelText() {
-        return snapshot.omittedModels > 0 ? i18np("%1 more model not shown", "%1 more models not shown", snapshot.omittedModels) : "";
     }
 
     // Runs one card capture with generation/stale retirement. The grab result
@@ -184,7 +182,7 @@ Controls.ApplicationWindow {
                         return { title: row.label,
                             detail: window.applet.providerDisplayTitle(row.provider) + " · " + window.amountText(row),
                             color: window.applet.providerColor(row.provider) }
-                    }), extra: window.snapshot.models.length === 0 ? i18n("Unavailable") : window.omittedModelText() }
+                    }), extra: window.modelExtraText }
                 ],
                 notice: window.noticeText, privacy: window.privacyText,
                 attribution: window.attribution, created: window.createdText
@@ -216,8 +214,6 @@ Controls.ApplicationWindow {
             }
 
             GridLayout {
-                id: actionGroups
-
                 Layout.fillWidth: true
                 columns: width >= Math.max(copyImageButton.implicitWidth,
                     copyStatisticsButton.implicitWidth, saveImageButton.implicitWidth)

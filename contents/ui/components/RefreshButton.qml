@@ -32,7 +32,6 @@ Item {
 
         PlainToolTip {
             visible: refreshButton.hovered || refreshButton.visualFocus
-            delay: Kirigami.Units.toolTipDelay
             plainText: refreshControl.label
         }
     }

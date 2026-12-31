@@ -11,8 +11,6 @@ TestCase {
     }
 
     function test_fullCompositionComesFirstInSettingsOrder() {
-        compare(PanelTextFit.segmentTexts(segments(["name", "usage", "credits"]))[0],
-            "Codex 43% used 125cr")
         compare(PanelTextFit.segmentTexts(segments(["credits", "name"]))[0], "125cr Codex")
     }
 

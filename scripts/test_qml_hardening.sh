@@ -12,7 +12,7 @@ resolve_qml_import_dir() {
     echo "$current"
     return 0
   fi
-  # Mirror the Makefile priority: the standard path wins when present and the
+  # The standard path wins when present and the
   # multiarch trees are only a fallback when it is absent.
   if [[ -d "${root_prefix}/qt6/qml" ]]; then
     echo "${root_prefix}/qt6/qml"
@@ -40,11 +40,10 @@ resolve_qml_import_dir() {
   echo "${root_prefix}/qt6/qml"
 }
 
-test_resolve_qml_import_dir() {
+test_resolve_qml_import_dir() (
   local fixture_dir
   fixture_dir="$(mktemp -d)"
-  # shellcheck disable=SC2064
-  trap "rm -rf '$fixture_dir'" RETURN
+  trap 'rm -rf "$fixture_dir"' EXIT
   local triplet
   triplet="$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || true)"
   [[ -z "$triplet" ]] && triplet="$(uname -m 2>/dev/null || true)-linux-gnu"
@@ -55,14 +54,14 @@ test_resolve_qml_import_dir() {
     echo "resolve_qml_import_dir failed: got '$resolved', expected '$fixture_dir/${triplet}/qt6/qml'" >&2
     exit 1
   fi
-  # The standard path wins when both layouts exist (Makefile `or` priority).
+  # The standard path wins when both layouts exist.
   mkdir -p "$fixture_dir/qt6/qml"
   resolved="$(resolve_qml_import_dir "" "$fixture_dir")"
   if [[ "$resolved" != "$fixture_dir/qt6/qml" ]]; then
     echo "resolve_qml_import_dir failed: got '$resolved', expected '$fixture_dir/qt6/qml'" >&2
     exit 1
   fi
-}
+)
 test_resolve_qml_import_dir
 
 resolve_qmllint_flags() {
@@ -80,15 +79,19 @@ resolve_qmllint_flags() {
   echo "$base"
 }
 
-test_resolve_qmllint_flags() {
+test_resolve_qmllint_flags() (
   local fixture_dir
   fixture_dir="$(mktemp -d)"
-  # shellcheck disable=SC2064
-  trap "rm -rf '$fixture_dir'" RETURN
+  trap 'rm -rf "$fixture_dir"' EXIT
   local resolved
   resolved="$(resolve_qmllint_flags "" "$fixture_dir")"
   if [[ "$resolved" != *"--import info"* ]]; then
     echo "resolve_qmllint_flags failed: expected info downgrade when plasma modules absent, got '$resolved'" >&2
+    exit 1
+  fi
+  resolved="$(resolve_qmllint_flags "--import error --unqualified disable" "$fixture_dir")"
+  if [[ "$resolved" != "--import error --unqualified disable" ]]; then
+    echo "resolve_qmllint_flags failed: expected explicit --import flag to be preserved, got '$resolved'" >&2
     exit 1
   fi
   mkdir -p "$fixture_dir/org/kde/plasma/plasmoid" "$fixture_dir/org/kde/plasma/configuration"
@@ -97,12 +100,7 @@ test_resolve_qmllint_flags() {
     echo "resolve_qmllint_flags failed: expected standard flags when plasma modules present, got '$resolved'" >&2
     exit 1
   fi
-  resolved="$(resolve_qmllint_flags "--import error --unqualified disable" "$fixture_dir")"
-  if [[ "$resolved" != "--import error --unqualified disable" ]]; then
-    echo "resolve_qmllint_flags failed: expected explicit --import flag to be preserved, got '$resolved'" >&2
-    exit 1
-  fi
-}
+)
 test_resolve_qmllint_flags
 
 QML_IMPORT_DIR="$(resolve_qml_import_dir "${QML_IMPORT_DIR:-}")"

@@ -133,7 +133,7 @@ msgid "What should I investigate?"
 msgstr ""
 
 #: contents/ui/components/AnalysisAssistant.qml
-#: contents/ui/configAiInsights.qml
+#: contents/ui/configAiInsights.qml scripts/smoke/Capture.qml
 msgid "AI Insights"
 msgstr ""
 
@@ -151,6 +151,7 @@ msgstr ""
 #: contents/ui/components/CostText.qml
 #: contents/ui/components/InteractiveChart.qml
 #: contents/ui/components/PanelRuleEditor.qml
+#: contents/ui/components/PanelSettingsPreview.qml
 #: contents/ui/components/PanelText.qml
 #: contents/ui/components/ProviderCostDetails.qml
 #: contents/ui/components/SpendView.qml
@@ -886,97 +887,9 @@ msgid "min"
 msgstr ""
 
 #: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/PanelText.qml
-#: contents/ui/components/UsageWindowText.qml
-msgid "left"
-msgstr ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/PanelText.qml
-#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
-msgid "used"
-msgstr ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
-msgid "%1% %2"
-msgstr ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/PanelText.qml
-msgid "%1% %2 at pace"
-msgstr ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/PanelText.qml
-msgid "%1% %2, behind pace"
-msgstr ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/PanelText.qml
-#: contents/ui/components/ProviderCostSection.qml contents/ui/main.qml
-msgid "%1 - %2"
-msgstr ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/UsageWindowText.qml contents/ui/configGeneral.qml
-msgid "%1 minute"
-msgid_plural "%1 minutes"
-msgstr[0] ""
-msgstr[1] ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
-msgid "%1 hour"
-msgid_plural "%1 hours"
-msgstr[0] ""
-msgstr[1] ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/ShareUsageWindow.qml
-#: contents/ui/components/SpendView.qml
-#: contents/ui/components/UsageWindowText.qml
-msgid "%1 day"
-msgid_plural "%1 days"
-msgstr[0] ""
-msgstr[1] ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
 #: contents/ui/components/UsageWindowText.qml
 msgid "Resets %1"
 msgstr ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/UsageWindowText.qml
-msgid "%1 min"
-msgid_plural "%1 min"
-msgstr[0] ""
-msgstr[1] ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/UsageWindowText.qml
-msgid "%1h %2m"
-msgstr ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/UsageWindowText.qml
-msgid "%1h"
-msgid_plural "%1h"
-msgstr[0] ""
-msgstr[1] ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/UsageWindowText.qml
-msgid "%1d %2h"
-msgstr ""
-
-#: contents/ui/components/PanelSettingsPreview.qml
-#: contents/ui/components/UsageWindowText.qml
-#, kde-format
-msgid "%1d"
-msgid_plural "%1d"
-msgstr[0] ""
-msgstr[1] ""
 
 #: contents/ui/components/PanelSettingsPreview.qml
 msgid "Service incident"
@@ -1000,6 +913,18 @@ msgstr ""
 
 #: contents/ui/components/PanelSettingsPreview.qml
 msgid "%1: %2% %3"
+msgstr ""
+
+#: contents/ui/components/PanelSettingsPreview.qml
+#: contents/ui/components/PanelText.qml
+#: contents/ui/components/UsageWindowText.qml
+msgid "left"
+msgstr ""
+
+#: contents/ui/components/PanelSettingsPreview.qml
+#: contents/ui/components/PanelText.qml
+#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
+msgid "used"
 msgstr ""
 
 #: contents/ui/components/PanelSettingsPreview.qml
@@ -1044,6 +969,19 @@ msgstr ""
 
 #: contents/ui/components/PanelText.qml scripts/smoke/Capture.qml
 msgid "Spend %1 / %2"
+msgstr ""
+
+#: contents/ui/components/PanelText.qml
+#: contents/ui/components/ProviderCostSection.qml contents/ui/main.qml
+msgid "%1 - %2"
+msgstr ""
+
+#: contents/ui/components/PanelText.qml
+msgid "%1% %2 at pace"
+msgstr ""
+
+#: contents/ui/components/PanelText.qml
+msgid "%1% %2, behind pace"
 msgstr ""
 
 #: contents/ui/components/PanelText.qml
@@ -1968,6 +1906,14 @@ msgid "Copy session title"
 msgstr ""
 
 #: contents/ui/components/ShareUsageWindow.qml
+#: contents/ui/components/SpendView.qml
+#: contents/ui/components/UsageWindowText.qml
+msgid "%1 day"
+msgid_plural "%1 days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/ShareUsageWindow.qml
 msgid ""
 "Some data is missing, incomplete, or estimated. Unavailable amounts are not "
 "zero."
@@ -1978,6 +1924,12 @@ msgid ""
 "Created locally. Only aggregate usage is included. Costs are usage "
 "estimates, not subscription fees."
 msgstr ""
+
+#: contents/ui/components/ShareUsageWindow.qml
+msgid "%1 more model not shown"
+msgid_plural "%1 more models not shown"
+msgstr[0] ""
+msgstr[1] ""
 
 #: contents/ui/components/ShareUsageWindow.qml
 msgid "Created %1"
@@ -1999,12 +1951,6 @@ msgstr ""
 #: contents/ui/components/ShareUsageWindow.qml
 msgid "%1 more provider included in totals"
 msgid_plural "%1 more providers included in totals"
-msgstr[0] ""
-msgstr[1] ""
-
-#: contents/ui/components/ShareUsageWindow.qml
-msgid "%1 more model not shown"
-msgid_plural "%1 more models not shown"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -2247,6 +2193,10 @@ msgid "%1% per day until reset"
 msgstr ""
 
 #: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
+msgid "%1% %2"
+msgstr ""
+
+#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
 msgid "%1 (confidence unknown)"
 msgstr ""
 
@@ -2261,6 +2211,33 @@ msgstr ""
 
 #: contents/ui/components/UsageWindowText.qml
 msgid "now"
+msgstr ""
+
+#: contents/ui/components/UsageWindowText.qml
+msgid "%1 min"
+msgid_plural "%1 min"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/UsageWindowText.qml
+msgid "%1h"
+msgid_plural "%1h"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/UsageWindowText.qml
+msgid "%1h %2m"
+msgstr ""
+
+#: contents/ui/components/UsageWindowText.qml
+#, kde-format
+msgid "%1d"
+msgid_plural "%1d"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/UsageWindowText.qml
+msgid "%1d %2h"
 msgstr ""
 
 #: contents/ui/components/UsageWindowText.qml
@@ -2295,6 +2272,18 @@ msgstr ""
 #: contents/ui/components/UsageWindowText.qml
 msgid "Limit expected now"
 msgstr ""
+
+#: contents/ui/components/UsageWindowText.qml contents/ui/configGeneral.qml
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: contents/ui/components/UsageWindowText.qml scripts/smoke/Capture.qml
+msgid "%1 hour"
+msgid_plural "%1 hours"
+msgstr[0] ""
+msgstr[1] ""
 
 #: contents/ui/config/ProviderDescriptorField.qml
 msgid "Not configured"
@@ -4302,7 +4291,7 @@ msgstr ""
 msgid "Account %1"
 msgstr ""
 
-#: contents/ui/main.qml
+#: contents/ui/main.qml scripts/smoke/Capture.qml
 msgid "Model %1"
 msgstr ""
 
@@ -4406,7 +4395,7 @@ msgstr ""
 msgid "Open Droid in browser…"
 msgstr ""
 
-#: contents/ui/main.qml
+#: contents/ui/main.qml scripts/smoke/Capture.qml
 msgctxt ""
 "BCP 47 language tag of this translation, such as it or pt-BR. AI Insights "
 "are written in this language."

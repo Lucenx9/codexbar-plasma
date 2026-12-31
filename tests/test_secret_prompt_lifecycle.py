@@ -8,11 +8,11 @@ import signal
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts/lib"))
+from fixture_process import assert_stopped, stop_fixtures
 from qml_surfaces import Surface
 
 QML = '''import QtQuick
@@ -66,7 +66,6 @@ TestCase {
         promptDescriptorSecret("codex", {id: "apiKey", title: HOSTILE_TITLE, kind: "secret",
             writeCommand: ["codexbar", "config", "set-api-key", "--provider", "codex", "--stdin"]});
         compare(errorText, "");
-        compare(captured.length, 3);
         for (var id of ["soniox", "abliteration", "chatbox", "siliconflow", "tripo"]) setApiKey(id);
         promptDescriptorSecret("claude", {id:"cookieHeader", title:"Cookie header", kind:"secret",
             writeCommand:["codexbar", "config", "set-cookie", "--provider", "claude", "--stdin"]});
@@ -74,6 +73,17 @@ TestCase {
             writeCommand:["codexbar", "config", "set-cookie", "--provider", "workbuddy", "--stdin"]});
         promptDescriptorSecret("claudeplatform", {id:"sessionImport", title:"Cookie header containing sessionKey", kind:"secret",
             writeCommand:["codexbar", "config", "login", "--provider", "claudeplatform", "--stdin", "--json"]});
+        compare(errorText, "");
+        compare(captured.map(function(entry) {
+            var d = entry.descriptor;
+            return [d.provider, d.kind, d.action || ""];
+        }), [
+            ["codex", "setApiKey", ""], ["codex", "descriptorField", ""], ["codex", "descriptorField", ""],
+            ["soniox", "setApiKey", ""], ["abliteration", "setApiKey", ""], ["chatbox", "setApiKey", ""],
+            ["siliconflow", "setApiKey", ""], ["tripo", "setApiKey", ""],
+            ["claude", "credential", "set-cookie"], ["workbuddy", "credential", "set-cookie"],
+            ["claudeplatform", "credential", "import-session"]
+        ]);
         console.log("PROMPT_FIXTURE:" + JSON.stringify({production: production, commands: captured}));
     }
 }
@@ -81,9 +91,10 @@ TestCase {
 
 PROCESS = '''import json, os, signal, sys, time
 from pathlib import Path
+from fixture_process import record_process
 role = Path(sys.argv[0]).name
 directory = Path(os.environ["PROMPT_DIRECTORY"])
-directory.joinpath(role + ".pid").write_text(str(os.getpid()))
+record_process(directory / (role + ".pid"), os.getpid())
 directory.joinpath(role + ".argv").write_text(json.dumps(sys.argv[1:]))
 mode = os.environ["PROMPT_MODE"]
 if role == "kdialog":
@@ -120,6 +131,7 @@ class SecretPromptLifecycleTests(unittest.TestCase):
         cls.temporary = tempfile.TemporaryDirectory(prefix="codexbar prompt 'test-")
         cls.addClassCleanup(cls.temporary.cleanup)
         cls.directory = Path(cls.temporary.name)
+        (cls.directory / "fixture_process.py").symlink_to(ROOT / "tests/fixture_process.py")
         for name in ("kdialog", "codexbar"):
             script = cls.directory / name
             script.write_text("#!" + sys.executable + "\n" + PROCESS)
@@ -166,7 +178,7 @@ class SecretPromptLifecycleTests(unittest.TestCase):
         # title proves the prompt quoting survives a real shell round-trip.
         entry = next(item for item in self.fixture["commands"]
                      if item["descriptor"]["kind"] == "setApiKey")
-        self.run_prompt(entry, "late")
+        self.run_prompt(entry, "success")
         kdialog_argv = json.loads((self.directory / "kdialog.argv").read_text())
         self.assertEqual(kdialog_argv, ["--password", "API key for codex"])
         codexbar_argv = json.loads((self.directory / "codexbar.argv").read_text())
@@ -174,10 +186,8 @@ class SecretPromptLifecycleTests(unittest.TestCase):
                                          "--stdin", "--format", "json", "--json-only"])
         hostile = next(item for item in self.fixture["commands"]
                        if "PWNED" in item["command"])
-        for marker in self.directory.glob("*.argv"):
-            marker.unlink()
         (self.directory / "PWNED").unlink(missing_ok=True)
-        self.run_prompt(hostile, "late")
+        self.run_prompt(hostile, "success")
         self.assertFalse((self.directory / "PWNED").exists())
         hostile_argv = json.loads((self.directory / "kdialog.argv").read_text())
         self.assertEqual(hostile_argv, ["--password", self.hostile_prompt])
@@ -204,7 +214,6 @@ class SecretPromptLifecycleTests(unittest.TestCase):
         for entry in self.fixture["commands"][8:]:
             action, provider = entry["descriptor"]["action"], entry["descriptor"]["provider"]
             with self.subTest(action=action, provider=provider):
-                self.assertEqual(entry["descriptor"]["kind"], "credential")
                 for mode in ("success", "cancel", "cli-term", "cli-kill"):
                     self.run_prompt(entry, mode)
                 argv = json.loads((self.directory / "codexbar.argv").read_text())
@@ -230,7 +239,7 @@ class SecretPromptLifecycleTests(unittest.TestCase):
         return result
 
     def run_prompt(self, entry, mode):
-        for marker in self.directory.glob("*.pid"):
+        for marker in self.directory.glob("*.argv"):
             marker.unlink()
         (self.directory / "received").unlink(missing_ok=True)
         self.assertNotIn("synthetic-secret", entry["command"])
@@ -246,29 +255,17 @@ class SecretPromptLifecycleTests(unittest.TestCase):
             else:
                 self.assertEqual(process.returncode, 0, stderr)
                 self.assertEqual(json.loads(stdout), self.expected_prompt_result(entry, mode))
-            self.assertEqual((self.directory / "received").exists(), mode in ("late", "success") or mode.startswith("cli-"))
-            for marker in self.directory.glob("*.pid"):
-                status = Path("/proc") / marker.read_text() / "stat"
-                deadline = time.monotonic() + 2
-                while True:
-                    try:
-                        state = status.read_text().rsplit(")", 1)[1].split()[0]
-                    except (FileNotFoundError, ProcessLookupError):
-                        break
-                    if state == "Z":
-                        break
-                    self.assertLess(time.monotonic(), deadline, marker.name + " is still " + state)
-                    time.sleep(0.01)
+            runs_cli = mode in ("late", "success") or mode.startswith("cli-")
+            self.assertEqual((self.directory / "received").exists(), runs_cli)
+            assert_stopped(self.directory / "kdialog.pid")
+            if runs_cli:
+                assert_stopped(self.directory / "codexbar.pid")
+            else:
+                self.assertFalse((self.directory / "codexbar.pid").exists())
         finally:
-            for marker in self.directory.glob("*.pid"):
-                try:
-                    os.kill(int(marker.read_text()), signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-            try:
+            if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            stop_fixtures(self.directory)
             process.communicate()
 
 
@@ -291,12 +288,15 @@ TestCase {
     property bool loading: false
     property bool providerListFailed: false
     property var savedProviderSources: ({})
-    property bool providerSourcesFailed: false
+    property var sourcesConfirmedAfterFailure: null
     property var providers: []
     property var providerDiagnostics: ({})
     property var providerDiagnosticErrors: ({})
     property string selectedProviderID: ""
     property bool providerDescriptorsUnavailable: false
+    // CLI 0.67.0 rejects config API keys for these providers.
+    readonly property var rejectedKeys067: ["alibabatokenplan", "bedrock", "commandcode", "deepseek", "grok",
+        "manus", "mimo", "perplexity", "stepfun", "windsurf"]
     property bool fireworksSingleKeySetupSupported: false
     property bool sonioxApiKeySetupSupported: false
     property bool siliconflowTripoKeySetupSupported: false
@@ -310,9 +310,8 @@ TestCase {
     property var commands: ({})
     property var configSource
     property var page
-    // Host-provided Plasmoid singleton, stubbed under a writable name: the
-    // builder renames the Plasmoid references inside the two extracted
-    // revision functions to this stub.
+    property var openedUrls: []
+    function recordUrl(url) { openedUrls.push(url); }
     property var plasmoidHost: ({"configuration": ({})})
     SOURCE_PROPERTIES
     SOURCE_FUNCTIONS
@@ -420,7 +419,6 @@ TestCase {
         compare(String(providerIconSource("../../etc/passwd")), "view-statistics");
         compare(String(providerIconSource("<b>evil</b>")), "view-statistics");
         var benign = String(providerIconSource("codex"));
-        verify(benign !== "view-statistics");
         verify(benign.slice(-10) === "/codex.svg");
     }
     // A secret field must never take the direct write path: the planner
@@ -432,21 +430,23 @@ TestCase {
             "TOPSECRET");
         compare(configSource.connected.length, 0);
         verify(errorText.length > 0);
-        for (var i = 0; i < configSource.connected.length; i++) {
-            verify(configSource.connected[i].indexOf("TOPSECRET") === -1);
-        }
     }
-    // A plain value takes the planned command with its placeholder filled.
     function test_textFieldWriteRunsPlannedCommand() {
         configSource = freshSource();
+        commandRunSerial = 0;
+        commands = ({});
+        operationState = ProviderOperations.initialState();
+        errorText = "";
         writeDescriptorField("codex", {id: "name", kind: "text", title: "Name",
             writeCommand: ["codexbar", "config", "set", "--provider", "codex", "{value}"]}, "abc");
         compare(errorText, "");
         compare(configSource.connected.length, 1);
         verify(configSource.connected[0].indexOf("abc") !== -1);
+        var entry = CommandLedger.find(commands, configSource.connected[0]);
+        verify(entry !== null);
+        compare(entry.kind, "descriptorField");
+        operationState = ProviderOperations.initialState();
     }
-    // The prompt path is secrets-only: a plain field is rejected before any
-    // dialog or command could carry its value.
     function test_promptPathRejectsNonSecretField() {
         configSource = freshSource();
         promptDescriptorSecret("codex", {id: "name", kind: "text", title: "Name",
@@ -454,15 +454,21 @@ TestCase {
         compare(configSource.connected.length, 0);
         verify(errorText.length > 0);
     }
-    // Only allow-listed descriptor actions run; anything else is refused
-    // before it can reach the shell.
     function test_descriptorActionRunsOnlyAllowedCommands() {
         configSource = freshSource();
+        commandRunSerial = 0;
+        commands = ({});
+        operationState = ProviderOperations.initialState();
+        errorText = "";
         runDescriptorAction("codex", {id: "openDocs",
             command: ["codexbar", "config", "action", "open-docs"]});
         compare(errorText, "");
         compare(configSource.connected.length, 1);
         verify(configSource.connected[0].indexOf("open-docs") !== -1);
+        var entry = CommandLedger.find(commands, configSource.connected[0]);
+        verify(entry !== null);
+        compare(entry.kind, "descriptorAction");
+        operationState = ProviderOperations.initialState();
         runDescriptorAction("codex", {id: "evil", command: ["rm", "-rf", "/"]});
         compare(configSource.connected.length, 1);
         verify(errorText.length > 0);
@@ -473,22 +479,22 @@ TestCase {
     function test_actionResultOpensOnlyHttpsUrls() {
         configSource = freshSource();
         page = freshPage();
-        handleDescriptorActionResult({provider: "codex", actionID: "a1"},
-            '{"url": "javascript:alert(1)"}', "", 0);
-        verify(errorText.length > 0);
-        compare(page.reloadCalls, 0);
-        handleDescriptorActionResult({provider: "codex", actionID: "a1"},
-            '{"url": 12345}', "", 0);
-        verify(errorText.length > 0);
-        compare(page.reloadCalls, 0);
+        openedUrls = [];
+        for (var value of ["javascript:alert(1)", 12345]) {
+            errorText = "";
+            handleDescriptorActionResult({provider: "codex", actionID: "a1"},
+                JSON.stringify({url: value}), "", 0);
+            verify(errorText.length > 0);
+            compare(openedUrls.length, 0);
+            compare(page.reloadCalls, 0);
+        }
         handleDescriptorActionResult({provider: "codex", actionID: "a1"},
             '{"url": "https://example.com/x"}', "", 0);
+        compare(openedUrls, ["https://example.com/x"]);
         compare(errorText, "");
         verify(statusText.length > 0);
         compare(page.reloadCalls, 1);
     }
-    // A fresh list selects the first enabled provider, so the page never
-    // opens on an empty selection; the selection property carries it.
     function test_listResultSelectsFirstEnabledProvider() {
         providers = [];
         selectedProviderID = "";
@@ -497,9 +503,9 @@ TestCase {
         page = freshPage();
         var currentRevision = providerConfigRevisionValue();
         handleListResult({includeDescriptors: false, providerConfigRevision: currentRevision},
-            '[{"provider": "codex", "displayName": "Codex", "enabled": true}, {"provider": "claude", "displayName": "Claude", "enabled": false}]', "", 0);
+            '[{"provider": "claude", "displayName": "Claude", "enabled": false}, {"provider": "codex", "displayName": "Codex", "enabled": true}]', "", 0);
         compare(providers.length, 2);
-        compare(providers[0].provider, "codex");
+        compare(providers[0].provider, "claude");
         compare(selectedProviderID, "codex");
         compare(loading, false);
         compare(errorText, "");
@@ -579,11 +585,9 @@ TestCase {
         verify(configSource.connected[0].indexOf("--format") !== -1);
         verify(configSource.connected[0].indexOf("--json-only") !== -1);
     }
-    // The retry decision delegates to the protocol matcher: descriptor
-    // rejection retries, unrelated stderr does not.
     function test_descriptorUnsupportedMessageDelegatesToProtocol() {
-        verify(descriptorListUnsupportedMessage("", "error: unknown option '--descriptors'").length > 0);
-        compare(descriptorListUnsupportedMessage("", "connection refused"), "");
+        verify(ProviderConfigProtocol.descriptorUnsupportedMessage("", "error: unknown option '--descriptors'").length > 0);
+        compare(ProviderConfigProtocol.descriptorUnsupportedMessage("", "connection refused"), "");
         compare(shouldRetryProviderListWithoutDescriptors("", "error: unknown option '--descriptors'"), true);
         compare(shouldRetryProviderListWithoutDescriptors("", "connection refused"), false);
     }
@@ -644,10 +648,6 @@ TestCase {
         verify(first.indexOf("--descriptors") !== -1);
         verify(first.indexOf("--format") !== -1);
         verify(first.indexOf("--json-only") !== -1);
-        runProviderListCommand(false);
-        var fallback = configSource.connected[configSource.connected.length - 1];
-        verify(fallback.indexOf("--descriptors") === -1);
-        verify(fallback.indexOf("--json-only") !== -1);
     }
     // Loading settings runs a redacted diagnose for the provider, so the
     // inspect action never prints secrets into process output.
@@ -660,9 +660,8 @@ TestCase {
         loadProviderSettings("codex");
         compare(configSource.connected.length, 1);
         var command = configSource.connected[0];
-        verify(command.indexOf("diagnose --provider") !== -1);
-        verify(command.indexOf("--format json --redact") !== -1);
-        verify(command.indexOf("codex") !== -1);
+        // Ignore the nested shell quoting around the argument.
+        verify(command.replace(/['\\\\]/g, "").indexOf("diagnose --provider codex --format json --redact") !== -1, command);
         // The shell kills a hung diagnose before the QML deadline retires it.
         verify(/timeout --foreground --kill-after=\\S*5s\\S* \\S*50s\\S* \\S*codexbar\\S* diagnose/.test(command), command);
         compare(providerDiagnosticLoadingFor("codex"), true);
@@ -708,38 +707,6 @@ TestCase {
         operationState = ProviderOperations.initialState();
         errorText = "";
     }
-    // Field writes register under the descriptorField kind so their results
-    // unlock the field instead of landing on another handler.
-    function test_fieldWriteRegistersDescriptorFieldKind() {
-        configSource = freshSource();
-        commandRunSerial = 0;
-        commands = ({});
-        operationState = ProviderOperations.initialState();
-        errorText = "";
-        writeDescriptorField("codex", {id: "name", kind: "text", title: "Name",
-            writeCommand: ["codexbar", "config", "set", "--provider", "codex", "{value}"]}, "abc");
-        compare(configSource.connected.length, 1);
-        var entry = CommandLedger.find(commands, configSource.connected[0]);
-        verify(entry !== null);
-        compare(entry.kind, "descriptorField");
-        operationState = ProviderOperations.initialState();
-    }
-    // Descriptor actions register under the descriptorAction kind for the
-    // same routing reason as field writes.
-    function test_actionRegistersDescriptorActionKind() {
-        configSource = freshSource();
-        commandRunSerial = 0;
-        commands = ({});
-        operationState = ProviderOperations.initialState();
-        errorText = "";
-        runDescriptorAction("codex", {id: "openDocs",
-            command: ["codexbar", "config", "action", "open-docs"]});
-        compare(configSource.connected.length, 1);
-        var entry = CommandLedger.find(commands, configSource.connected[0]);
-        verify(entry !== null);
-        compare(entry.kind, "descriptorAction");
-        operationState = ProviderOperations.initialState();
-    }
     // Descriptor rows read straight off the selected item: no descriptor or
     // no list of that shape means no rows, so a missing descriptor cannot
     // crash the options section.
@@ -756,8 +723,6 @@ TestCase {
         compare(descriptorFieldRows({provider: "codex"}).length, 0);
         compare(descriptorHasAction(null, "openDocs"), false);
     }
-    // The settings rows always identify the provider and its key setup;
-    // stored redacted diagnostics add source rows on top.
     function test_providerSettingsRowsLabelAndDiagnose() {
         providerDiagnostics = ({});
         var rows = providerSettingsRows({provider: "openai", enabled: true});
@@ -786,7 +751,6 @@ TestCase {
     // providers, the piped set-api-key line: copy-pasteable without secrets.
     function test_providerCliCommandTextListsHelpfulCommands() {
         var text = providerCliCommandText({provider: "openai", enabled: true});
-        verify(text.indexOf("diagnose --provider") !== -1);
         verify(text.indexOf("config set-api-key --provider") !== -1);
         verify(text.indexOf("openai") !== -1);
         // The copied diagnose line stays redacted: without --redact the user
@@ -796,7 +760,6 @@ TestCase {
         compare(diagnose.length, 1);
         verify(diagnose[0].indexOf("--format json --redact") !== -1);
         var plain = providerCliCommandText({provider: "unknown-xyz", enabled: false});
-        verify(plain.indexOf("diagnose --provider") !== -1);
         verify(plain.indexOf("set-api-key") === -1);
         var plainDiagnose = plain.split("\n").filter(function(line) { return line.indexOf("diagnose --provider") !== -1; });
         compare(plainDiagnose.length, 1);
@@ -855,17 +818,7 @@ TestCase {
         // CLI 0.73.0 refuses config API keys for Langdock, which needs a
         // macOS-only browser-profile web source on Linux.
         compare(supportsApiKeySetup("langdock"), false);
-        // CLI 0.67.0 rejects ten more providers with the same message.
-        compare(supportsApiKeySetup("alibabatokenplan"), false);
-        compare(supportsApiKeySetup("bedrock"), false);
-        compare(supportsApiKeySetup("commandcode"), false);
-        compare(supportsApiKeySetup("deepseek"), false);
-        compare(supportsApiKeySetup("grok"), false);
-        compare(supportsApiKeySetup("manus"), false);
-        compare(supportsApiKeySetup("mimo"), false);
-        compare(supportsApiKeySetup("perplexity"), false);
-        compare(supportsApiKeySetup("stepfun"), false);
-        compare(supportsApiKeySetup("windsurf"), false);
+        for (var id of rejectedKeys067) compare(supportsApiKeySetup(id), false, id);
         compare(supportsApiKeySetup("fireworks"), false);
         fireworksSingleKeySetupSupported = true;
         compare(supportsApiKeySetup("fireworks"), true);
@@ -925,18 +878,7 @@ TestCase {
         var keyed = providerActionRows({provider: "openai", enabled: true, displayName: "OpenAI"});
         var keyRow = keyed.filter(function(row) { return row.action === "set-api-key"; });
         compare(keyRow.length, 1);
-        var mistral = providerActionRows({provider: "mistral", enabled: true, displayName: "Mistral"});
-        compare(mistral.filter(function(row) { return row.action === "set-api-key"; }).length, 0);
-        var abacus = providerActionRows({provider: "abacus", enabled: true, displayName: "Abacus AI"});
-        compare(abacus.filter(function(row) { return row.action === "set-api-key"; }).length, 0);
-        var mistralSettings = providerSettingsRows({provider: "mistral", enabled: true, defaultEnabled: true});
-        var mistralApiKeyRow = mistralSettings.filter(function(row) { return row.label === "API key setup"; })[0];
-        compare(mistralApiKeyRow.value, "Use provider login/source");
-        var abacusSettings = providerSettingsRows({provider: "abacus", enabled: true, defaultEnabled: true});
-        var abacusApiKeyRow = abacusSettings.filter(function(row) { return row.label === "API key setup"; })[0];
-        compare(abacusApiKeyRow.value, "Use provider login/source");
-        var rejected = ["alibabatokenplan", "bedrock", "commandcode", "deepseek", "grok",
-            "manus", "mimo", "perplexity", "stepfun", "windsurf"];
+        var rejected = rejectedKeys067.concat(["mistral", "abacus"]);
         for (var i = 0; i < rejected.length; i++) {
             var rejectedActions = providerActionRows({provider: rejected[i], enabled: true, displayName: rejected[i]});
             compare(rejectedActions.filter(function(row) { return row.action === "set-api-key"; }).length, 0);
@@ -971,7 +913,7 @@ WIRING_FUNCTIONS = (
     "promptDescriptorSecret", "runDescriptorAction", "handleDescriptorActionResult",
     "retireProviderDiagnostic", "invalidateProviderDiagnostic",
     "handleDescriptorFieldResult", "handleListResult", "handleDiagnoseResult", "handleData",
-    "shouldRetryProviderListWithoutDescriptors", "descriptorListUnsupportedMessage",
+    "shouldRetryProviderListWithoutDescriptors",
     "boundedCliMessage", "providerByID", "firstSelectableProvider",
     "providerDiagnosticFor", "providerDiagnosticErrorFor", "setProviderDiagnostic",
     "setProviderDiagnosticError", "setProviderDiagnosticLoading",
@@ -985,11 +927,9 @@ WIRING_FUNCTIONS = (
 
 
 class ProviderCommandWiringTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.temporary = tempfile.TemporaryDirectory(prefix="codexbar-provider-wiring-")
-        cls.addClassCleanup(cls.temporary.cleanup)
-        cls.directory = Path(cls.temporary.name)
+    def test_provider_command_wiring(self):
+        temporary = tempfile.TemporaryDirectory(prefix="codexbar-provider-wiring-")
+        self.addCleanup(temporary.cleanup)
         providers = Surface("providers", ROOT)
         page = ROOT / "contents/ui/configProviders.qml"
         source = providers.texts[page]
@@ -1000,6 +940,8 @@ class ProviderCommandWiringTests(unittest.TestCase):
             body = providers.function_body(name)
             if name in ("providerConfigRevisionValue", "bumpProviderConfigRevision"):
                 body = body.replace("Plasmoid", "plasmoidHost")
+            body = body.replace("Qt.openUrlExternally", "recordUrl")
+            self.assertNotIn("openUrlExternally", body)
             functions.append(signature + " {" + body + "}")
         serial = re.search(r"^    property int commandRunSerial: 0$", source,
                            re.MULTILINE).group(0)
@@ -1013,17 +955,13 @@ class ProviderCommandWiringTests(unittest.TestCase):
             r"^    readonly property int providerDiagnostic\w+: \d+$", source, re.MULTILINE)
         qml = qml.replace("SOURCE_PROPERTIES", "\n".join(
             [serial, command_timeout] + secret_prompt_timeouts + diagnostic_timeouts))
-        fixture = cls.directory / "tst_provider_wiring.qml"
+        fixture = Path(temporary.name) / "tst_provider_wiring.qml"
         fixture.write_text(qml)
         result = subprocess.run(
             [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(fixture)],
             env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software"},
             capture_output=True, text=True, timeout=30)
-        cls.output = result.stdout + result.stderr
-        cls.returncode = result.returncode
-
-    def test_provider_command_wiring(self):
-        self.assertEqual(self.returncode, 0, self.output)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

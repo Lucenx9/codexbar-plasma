@@ -110,6 +110,8 @@ TestCase {
         verify(!Guards.hasOwnKey(copy, "__proto__"))
         verify(!Guards.hasOwnKey(copy, "constructor"))
         verify(!Guards.hasOwnKey(copy, "prototype"))
+        verify(Object.getPrototypeOf(copy) === Object.prototype)
+        compare(copy.polluted, undefined)
         compare(({}).polluted, undefined)
     }
 

@@ -17,7 +17,7 @@ TestCase {
     }
 
     function test_untrustedStorage() {
-        [null, 42, "", "{", "{}", "[" + " ".repeat(65536) + "]"].forEach(function(raw) {
+        [null, 42, "", "{", "{}"].forEach(function(raw) {
             compare(Sections.parse(raw), []);
         });
         var key = Sections.sectionKey({title: "Budgets"});

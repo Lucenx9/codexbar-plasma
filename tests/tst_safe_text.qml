@@ -16,8 +16,6 @@ TestCase {
 
         compare(richText,
             "<span>Status &lt;img src=&quot;http://127.0.0.1/probe&quot;&gt; &amp; &lt;test-org&gt;</span>")
-        verify(richText.indexOf("<img") === -1)
-        verify(richText.indexOf("<test-org>") === -1)
     }
 
     function test_plainTextRichWrapperPreservesLineBreaksAndRejectsStructures() {
@@ -87,13 +85,9 @@ TestCase {
 
     function test_redactsCommonCredentialShapes() {
         var message = SafeText.cliMessage(
-            "Authorization: Bearer header.payload.signature api_key=sk-secretvalue Cookie: session=abc; theme=dark",
+            "Authorization: Bearer header.payload.signature\napi_key=synthetic-value\nCookie: session=abc; theme=dark",
             500)
-
-        verify(message.indexOf("header.payload.signature") === -1)
-        verify(message.indexOf("sk-secretvalue") === -1)
-        verify(message.indexOf("session=abc") === -1)
-        verify(message.indexOf("[redacted]") !== -1)
+        compare(message, "Authorization: [redacted] api_key=[redacted] Cookie: [redacted]")
     }
 
     function test_redactsPasswordAndSecretCredentialShapes() {

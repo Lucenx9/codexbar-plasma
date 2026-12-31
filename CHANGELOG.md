@@ -22,6 +22,16 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Preserve helper paths and executable permissions in widget packages built
+  without CMake or zip.
+- Reject contradictory Copilot login results and show unknown service status
+  for malformed components.
+- Clear stale source-read warnings after a confirmed provider save.
+- Keep quota weeks visible when an earlier weekly quota lacks a usable reset.
+- Include the selected scenario in the panel preview's accessible name and
+  indicate unavailable model data in copied usage statistics.
+- Detect config changes when the checksum tool escapes a filename containing
+  a newline or backslash.
 - Reduce lag when hovering over long Usage & Spend charts or moving between
   days with the arrow keys.
 - Keep the latest quota when you select the same account again, even if the

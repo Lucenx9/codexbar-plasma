@@ -36,7 +36,6 @@ class LocalizedCliLabelTests(unittest.TestCase):
         applet = Surface("applet", ROOT)
         main = ROOT / "contents/ui/main.qml"
         applet.texts = {main: main.read_text()}
-        applet.files = [main]
         signatures = {"capitalize": "value",
                       "paceSummaryPartsText": "parts",
                       "paceEtaText": "seconds",
@@ -74,7 +73,6 @@ class LocalizedCliLabelTests(unittest.TestCase):
                 catalog = gettext.translation("plasma_applet_app.codexbar.plasma", directory / "locale",
                                               languages=[language], fallback=language == "en")
                 messages = {key: value for key, value in getattr(catalog, "_catalog", {}).items() if isinstance(key, str)}
-                messages["%1 hour"] = catalog.ngettext("%1 hour", "%1 hours", 1)
 
                 def translated(source, *values):
                     result = catalog.gettext(source)
@@ -126,7 +124,6 @@ class LocalizedCliLabelTests(unittest.TestCase):
             qml = '''import QtQuick
 import QtTest
 import PACE_PATH as PacePresentation
-import PRIVACY_PATH as PrivacyPresentation
 import COST_PATH as CostAmounts
 import COMPONENTS_PATH as Components
 TestCase {
@@ -254,7 +251,6 @@ TestCase {
 '''
             fixture = directory / "tst_labels.qml"
             fixture.write_text(qml.replace("PACE_PATH", json.dumps((ROOT / "contents/ui/PacePresentation.js").as_uri()))
-                               .replace("PRIVACY_PATH", json.dumps((ROOT / "contents/ui/PrivacyPresentation.js").as_uri()))
                                .replace("COST_PATH", json.dumps((ROOT / "contents/ui/CostAmounts.mjs").as_uri()))
                                .replace("COMPONENTS_PATH", json.dumps((ROOT / "contents/ui/components").as_uri()))
                                .replace("ADAPTERS", adapters).replace("CASES", json.dumps(cases)), encoding="utf-8")

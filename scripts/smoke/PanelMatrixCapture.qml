@@ -12,7 +12,6 @@ Item {
     required property var applet
     required property string scenario
     required property string imagePath
-    property bool cacheRestart: false
     property var cases: []
     property int expectedProviders: 1
     property int caseIndex: -1

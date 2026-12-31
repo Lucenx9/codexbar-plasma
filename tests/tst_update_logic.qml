@@ -40,8 +40,8 @@ TestCase {
     }
 
     function test_nextDelayUsesRemainingInterval() {
-        var recent = new Date(nowMs - 11 * 60 * 60 * 1000).toISOString()
-        compare(UpdateLogic.nextUpdateCheckDelay(true, recent, 12, nowMs, 60000), 60 * 60 * 1000)
+        var recent = new Date(nowMs - (11 * 60 + 30) * 60 * 1000).toISOString()
+        compare(UpdateLogic.nextUpdateCheckDelay(true, recent, 12, nowMs, 60000), 30 * 60 * 1000)
     }
 
     // QML timers stop while the system sleeps, so a day-long wait needs to
@@ -173,14 +173,10 @@ TestCase {
     }
 
     function test_otherResultsCarryNoReleaseUrl() {
-        compare(UpdateLogic.resultIntent({ status: "installed", remoteVersion: "v0.2.24" }, true).releaseUrl, "")
-        compare(UpdateLogic.resultIntent({ status: "current" }, false).releaseUrl, "")
-        compare(UpdateLogic.resultIntent({ status: "skipped" }, false).releaseUrl, "")
-        compare(UpdateLogic.resultIntent({
-            status: "error",
-            errorCode: "missing_tool"
-        }, false).releaseUrl, "")
-        compare(UpdateLogic.resultIntent({ status: "future-status" }, false).releaseUrl, "")
+        for (var status of ["installed", "current", "skipped", "error", "future-status"]) {
+            var payload = { status: status, releaseUrl: "https://example.com/releases/" + status }
+            compare(UpdateLogic.resultIntent(payload, status === "installed").releaseUrl, "", status)
+        }
     }
 
     function test_availableResultStaysQuietDuringAutomaticInstall() {
@@ -202,15 +198,12 @@ TestCase {
     }
 
     function test_terminalQuietResultsAreSuccessful() {
-        var currentIntent = UpdateLogic.resultIntent({ status: "current" }, false)
-        var skippedIntent = UpdateLogic.resultIntent({ status: "skipped" }, false)
-
-        compare(currentIntent.kind, "current")
-        compare(currentIntent.successful, true)
-        compare(currentIntent.notificationKind, "")
-        compare(skippedIntent.kind, "skipped")
-        compare(skippedIntent.successful, true)
-        compare(skippedIntent.notificationKind, "")
+        for (var status of ["current", "skipped"]) {
+            var intent = UpdateLogic.resultIntent({ status: status }, false)
+            compare(intent.kind, status)
+            compare(intent.successful, true)
+            compare(intent.notificationKind, "")
+        }
     }
 
     function test_errorResultKeepsOnlySemanticErrorFields() {

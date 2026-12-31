@@ -109,20 +109,18 @@ TestCase {
             return item.text === "Usage dashboard";
         });
         compare(headings.length, 1);
-        var section = all.filter(function (item) {
-            return item.objectName === "usageDashboardSection";
-        });
-        compare(section.length, 1);
-        verify(section[0].visible);
-        compare(section[0].kpis.length, 1);
-        compare(section[0].rows.length, 1);
-        var labels = all.filter(function (item) {
-            return item.text === testCase.hostileKpiLabel
-                || item.text === testCase.hostileKpiValue
-                || item.text === testCase.hostileRowLabel
-                || item.text === testCase.hostileRowValue;
-        });
-        compare(labels.length, 4);
+        var section = namedItem(all, "usageDashboardSection");
+        verify(section.visible);
+        compare(section.kpis.length, 1);
+        compare(section.rows.length, 1);
+        for (var text of [hostileKpiLabel, hostileKpiValue, hostileRowLabel, hostileRowValue])
+            compare(all.filter(function(item) { return item.text === text; }).length, 1, text);
+    }
+
+    function namedItem(items, name) {
+        var found = items.filter(function(item) { return item.objectName === name; });
+        compare(found.length, 1, name);
+        return found[0];
     }
 
     function test_longDashboardValueStaysInsidePopup_data() {
@@ -152,21 +150,23 @@ TestCase {
         tryVerify(function() { return labels[0].width > 0 && labels[0].truncated; });
         fuzzyCompare(labels[0].width, labels[2].width, 1);
         verify(labels[1].truncated);
-        for (var i = 0; i < labels.length; i++) {
-            var label = labels[i];
-            verify(label.mapToItem(subject, 0, 0).x >= 0);
-            verify(label.mapToItem(subject, label.width, 0).x <= subject.width + 1);
-            var tip = label.data.filter(function(item) { return item.plainText !== undefined; })[0];
-            verify(tip !== undefined);
-            compare(tip.plainText, label.text);
-            mouseMove(testCase, testCase.width - 1, testCase.height - 1);
-            wait(100);
-            mouseMove(label, label.width / 2, label.height / 2);
-            if (label.truncated)
-                tryCompare(tip, "visible", true);
-            else
-                compare(tip.visible, false);
-        }
+        for (var label of labels)
+            checkLabel(subject, label, label.text);
+    }
+
+    function checkLabel(subject, label, expected) {
+        verify(label.mapToItem(subject, 0, 0).x >= 0);
+        verify(label.mapToItem(subject, label.width, 0).x <= subject.width + 1);
+        var tip = label.data.filter(function(item) { return item.plainText !== undefined; })[0];
+        verify(tip !== undefined);
+        compare(tip.plainText, expected);
+        mouseMove(testCase, testCase.width - 1, testCase.height - 1);
+        wait(100);
+        mouseMove(label, label.width / 2, label.height / 2);
+        if (label.truncated)
+            tryCompare(tip, "visible", true);
+        else
+            compare(tip.visible, false);
     }
 
     function test_longDashboardValueStaysInsidePopup(data) {
@@ -179,26 +179,18 @@ TestCase {
         };
         var all = [];
         walkTree(subject, all);
-        var value = all.filter(function(item) {
-            return item.objectName === "usageDashboardValue0";
-        })[0];
-        verify(value !== undefined);
+        var value = namedItem(all, "usageDashboardValue0");
         tryVerify(function() { return value.width > 0 && value.truncated; });
         verify(value.width <= value.parent.width / 2 + 1);
-        verify(value.mapToItem(subject, 0, 0).x >= 0);
-        verify(value.mapToItem(subject, value.width, 0).x <= subject.width + 1);
-        var tip = value.data.filter(function(item) { return item.plainText !== undefined; })[0];
-        verify(tip !== undefined);
-        compare(tip.plainText, longValue);
-        mouseMove(testCase, testCase.width - 1, testCase.height - 1);
-        wait(100);
-        mouseMove(value, value.width / 2, value.height / 2);
-        tryCompare(tip, "visible", true);
+        checkLabel(subject, value, longValue);
     }
 
     // Each reported detail entry gets its own detail section.
     function test_detailsEntriesEachGetASection() {
         var subject = createSubject();
+        var first = subject.applet.presentedProviderData.providerDetails[0];
+        var second = {title: "Additional usage", rows: [{label: "Cap", value: "42", secondaryValue: ""}], chart: null};
+        subject.applet.presentedProviderData = {provider: "codex", providerDetails: [first, second], usageDashboard: null};
         var all = [];
         walkTree(subject, all);
         var sections = all.filter(function (item) {
@@ -206,15 +198,15 @@ TestCase {
                 && item.objectName !== undefined
                 && item.sectionData !== undefined;
         });
-        compare(sections.length, 1);
-        var titles = all.filter(function (item) {
-            return item.text === testCase.hostileDetailTitle;
-        });
-        verify(titles.length > 0);
-        var values = all.filter(function (item) {
-            return item.text === testCase.hostileDetailValue;
-        });
-        verify(values.length > 0);
+        compare(sections.length, 2);
+        for (var entry of [first, second]) {
+            var section = sections.find(function(item) { return item.sectionData.title === entry.title; });
+            verify(section !== undefined);
+            var contents = [];
+            walkTree(section, contents);
+            for (var text of [entry.title, entry.rows[0].value])
+                verify(contents.some(function(item) { return item.text === text; }), text);
+        }
     }
 
     // An empty snapshot hides both sections instead of rendering shells.
@@ -223,20 +215,10 @@ TestCase {
         subject.applet.presentedProviderData = ({
             provider: "codex", providerDetails: [], usageDashboard: null
         });
-        var dashboard = null;
-        var details = null;
         var all = [];
         walkTree(subject, all);
-        var found = all.filter(function (item) {
-            return item.objectName === "usageDashboardSection";
-        });
-        compare(found.length, 1);
-        dashboard = found[0];
-        found = all.filter(function (item) {
-            return item.objectName === "providerDetailsSection";
-        });
-        compare(found.length, 1);
-        details = found[0];
+        var dashboard = namedItem(all, "usageDashboardSection");
+        var details = namedItem(all, "providerDetailsSection");
         tryVerify(function() { return !dashboard.visible && !details.visible; });
     }
 

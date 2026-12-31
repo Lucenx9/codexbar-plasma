@@ -218,11 +218,16 @@ print(json.dumps({"status": "absent" if "status" in sys.argv else "error"}))
             self.run_qml(qml, directory)
 
     def run_qml(self, qml, directory, allow_cancel_warning=False):
+        # Restoring defaults probes the bare command through PATH.
+        probe = directory / "codexbar"
+        probe.write_text('#!/bin/sh\nprintf "CodexBar 0.73.0\\n"\n')
+        probe.chmod(0o700)
         fixture = directory / "tst_install.qml"
         fixture.write_text(qml)
         result = subprocess.run(
             [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(fixture)],
             env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software",
+                 "PATH": str(directory) + os.pathsep + os.environ["PATH"],
                  "XDG_DATA_HOME": str(directory / "data")},
             capture_output=True, text=True, timeout=30)
         output = result.stdout + result.stderr

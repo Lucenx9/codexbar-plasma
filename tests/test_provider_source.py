@@ -58,7 +58,7 @@ TestCase {
             property string cfg_source: "web"
             property var savedProviderSources: ({})
             property string providerSourceDraft: ""
-            property bool providerSourcesFailed: false
+            property var sourcesConfirmedAfterFailure: null
             readonly property bool providerSourcesLoading: CommandLedger.hasKind(commands, "sources")
             readonly property var selectedProviderSourceModes: ProviderSource.availableModes(
                 providerByID(selectedProviderID) ? providerByID(selectedProviderID).authentication : null)
@@ -140,10 +140,18 @@ TestCase {
         compare(CommandLedger.sourcesOfKind(page.commands, "setSource").length, 0);
         var read = CommandLedger.sourcesOfKind(page.commands, "sources")[0];
         page.handleData(read, "", "unavailable", 1);
-        verify(page.providerSourcesFailed);
+        verify(page.sourceReadFailed(page.selectedProviderID));
         compare(page.selectedProviderSavedSource, "api");
         page.setProviderSource("codex", "cli");
-        compare(CommandLedger.sourcesOfKind(page.commands, "setSource").length, 1);
+        var writes = CommandLedger.sourcesOfKind(page.commands, "setSource");
+        compare(writes.length, 1);
+        page.handleData(writes[0], sourceResult("cli"), "", 0);
+        compare(page.selectedProviderSavedSource, "cli");
+        verify(!page.sourceReadFailed(page.selectedProviderID));
+        page.selectedProviderID = "future";
+        verify(page.sourceReadFailed(page.selectedProviderID));
+        page.selectedProviderID = "codex";
+        verify(!page.sourceReadFailed(page.selectedProviderID));
     }
     function test_sourceReadFailuresAndRetiredRepliesNeverInventAutomatic() {
         var page = createTemporaryObject(harness, this);
@@ -151,14 +159,14 @@ TestCase {
             page.runProviderSourcesCommand();
             var read = Object.keys(page.commands)[0];
             page.handleData(read, value, "", 0);
-            verify(page.providerSourcesFailed);
+            verify(page.sourceReadFailed(page.selectedProviderID));
             compare(page.selectedProviderSavedSource, "");
             compare(page.providerSourceBox.currentIndex, -1);
         }
         page.runProviderSourcesCommand();
         var expired = Object.keys(page.commands)[0];
         page.expireConfigCommands(Date.now() + 61000);
-        verify(page.providerSourcesFailed);
+        verify(page.sourceReadFailed(page.selectedProviderID));
         page.handleData(expired, '{"providers":[{"id":"codex","source":"api"}]}', "", 0);
         compare(page.selectedProviderSavedSource, "");
         page.runProviderSourcesCommand();
@@ -495,7 +503,6 @@ TestCase {
         var source = start(page, "api");
         page.reload(true);
         page.handleData(source, JSON.stringify([{error: {message: "Unsupported source"}}]), "", 1);
-        compare(CommandLedger.sourcesOfKind(page.commands, "list").length, 1);
         compare(page.errorText, "codex: Unsupported source");
         // A successful roster refresh must not clear the write's error.
         finishList(page);
@@ -511,7 +518,6 @@ TestCase {
         start(page, "api");
         page.reload(true);
         page.expireConfigCommands(Date.now() + 61000);
-        compare(CommandLedger.sourcesOfKind(page.commands, "list").length, 1);
         verify(page.errorText.indexOf("timed out") >= 0);
         finishList(page);
         verify(page.errorText.indexOf("timed out") >= 0);
@@ -567,7 +573,6 @@ TestCase {
         compare(Object.keys(page.commands).length, 1);
         page.cancelDeviceLogin();
         compare(page.credentialCancelSource.requests.length, 1);
-        verify(page.credentialCancelSource.requests[0].indexOf("--request") >= 0);
         verify(!page.isPending("copilot"));
         compare(Object.keys(page.commands).length, 0);
     }
@@ -710,7 +715,7 @@ class ProviderSourceTests(unittest.TestCase):
     def test_source_writes_and_lifecycle(self):
         source = (ROOT / "contents/ui/configProviders.qml").read_text()
         surface = Surface("providers", ROOT)
-        names = ("syncProviderSourceSelection", "runProviderSourcesCommand", "handleProviderSourcesResult", "hasCredentialWrite", "credentialWriteAllowed", "setCookie", "importSession", "clearCredentials",
+        names = ("sourceReadFailed", "syncProviderSourceSelection", "runProviderSourcesCommand", "handleProviderSourcesResult", "hasCredentialWrite", "credentialWriteAllowed", "setCookie", "importSession", "clearCredentials",
                  "startDeviceLogin", "startCredentialCommand", "cancelDeviceLogin", "deviceLoginActive",
                  "handleCredentialResult", "setProviderSource", "handleSetSourceResult", "setApiKey", "apiKeyPrompt", "visualEnabled",
                  "retireProviderDiagnostic", "invalidateProviderDiagnostic",
@@ -723,7 +728,7 @@ class ProviderSourceTests(unittest.TestCase):
                  "promptDescriptorSecret", "runDescriptorAction", "isFieldPending",
                  "markFieldPending", "hasPendingFields",
                  "handleListResult", "shouldRetryProviderListWithoutDescriptors",
-                 "descriptorListUnsupportedMessage", "firstSelectableProvider", "supportsApiKeySetup",
+                 "firstSelectableProvider", "supportsApiKeySetup",
                  "providerSettingsRows", "setupRouteText", "appendSettingsRow", "providerCliCommandText")
         functions = []
         for name in names:

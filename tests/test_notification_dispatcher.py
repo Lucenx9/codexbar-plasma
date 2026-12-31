@@ -141,7 +141,6 @@ TRANSPORT_TESTS = '''
         var start = Date.now();
         tryCompare(subject, "sending", false, 13000);
         verify(Date.now() - start >= 9900);
-        verify(Date.now() - start < 60000);
         compare(subject.testSource.connected, []);
     }
 

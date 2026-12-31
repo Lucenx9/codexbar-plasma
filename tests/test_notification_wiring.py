@@ -34,10 +34,6 @@ import "SOURCE_URL/NotificationMemo.js" as NotificationMemo
 import "SOURCE_URL/ProviderNormalizer.mjs" as Normalizer
 import "SOURCE_URL/Guards.js" as Guards
 import "SOURCE_URL/CostPresentation.mjs" as CostPresentation
-import "SOURCE_URL/CostAmounts.mjs" as CostAmounts
-import "SOURCE_URL/CostChart.mjs" as CostChart
-import "SOURCE_URL/CostCurrency.mjs" as CostCurrency
-import "SOURCE_URL/CostTrust.mjs" as CostTrust
 import "SOURCE_URL/PrivacyPresentation.js" as PrivacyPresentation
 import "SOURCE_URL/controllers" as Controllers
 import "SOURCE_URL/components" as Components
@@ -69,6 +65,7 @@ TestCase {
     property var notificationDispatcher: ({
         send: function(title, body, urgency, actionLabel) {
             sentNotifications = sentNotifications.concat([{
+                memoAtDispatch: JSON.stringify(notificationMemo),
                 title: title, body: body, urgency: urgency, actionLabel: actionLabel
             }]);
             return "source-" + sentNotifications.length;
@@ -207,7 +204,6 @@ TestCase {
         verify(!notificationsPrimed);
     }
     function test_emptyRosterStaysUnprimed() {
-        providers = [];
         processNotifications();
         compare(sentNotifications.length, 0);
         verify(!notificationsPrimed);
@@ -223,6 +219,7 @@ TestCase {
         compare(sentNotifications[0].urgency, "critical");
         compare(sentNotifications[0].title, "Codex quota critical");
         verify(sentNotifications[0].body.indexOf("96") >= 0);
+        compare(sentNotifications[0].memoAtDispatch, JSON.stringify(notificationMemo));
         // The committed memo absorbs the escalation; a repeat stays silent.
         processNotifications();
         compare(sentNotifications.length, 1);
@@ -331,9 +328,7 @@ TestCase {
     property alias pendingUpdateReleaseUrls: updateNotifications.pendingUpdateReleaseUrls
     property QtObject notificationPlasmoidConfiguration: QtObject {
         property bool updateNotificationsEnabled: true
-        property bool cliUpdateNotificationsEnabled: true
         property string lastNotifiedUpdateVersion: ""
-        property string cliUpdateLastNotifiedVersion: ""
     }
     property var sentNotifications: []
     property int sentSerial: 0
@@ -506,11 +501,11 @@ TestCase {
         function notifyInstalledUpdate(version) {
             forwardedVersions = forwardedVersions.concat([version]);
         }
+        signal updateInstalled(string version)
         SOURCE_HANDLER
     }
     function test_updateInstalledForwardsVersionToNotifier() {
-        root.forwardedVersions = [];
-        root.forwardUpdateInstalled("v9.9.9");
+        root.updateInstalled("v9.9.9");
         compare(root.forwardedVersions, ["v9.9.9"]);
     }
 }
@@ -531,10 +526,7 @@ TestCase {
             elif source[index] == "}":
                 depth -= 1
             index += 1
-        body = source[open_brace + 1:index - 1]
-        qml = self.FORWARD_QML.replace(
-            "SOURCE_HANDLER",
-            "function forwardUpdateInstalled(version) {" + body + "}")
+        qml = self.FORWARD_QML.replace("SOURCE_HANDLER", source[start:index])
         with tempfile.TemporaryDirectory(prefix="codexbar-update-installed-forward-") as temporary:
             fixture = Path(temporary) / "tst_update_installed_forward.qml"
             fixture.write_text(qml, encoding="utf-8")

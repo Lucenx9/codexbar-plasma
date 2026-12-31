@@ -14,10 +14,6 @@
 // account scopes accumulated across a long plasmashell session.
 var maximumMemoEntries = 32768
 
-function copyMemo(memo) {
-    return Guards.copyObject(memo || ({}))
-}
-
 function observationPending(refreshPending, errorPresent, statusKnown, usageRowCount) {
     return refreshPending === true
         || (errorPresent === true
@@ -409,7 +405,7 @@ function transition(observations, previousMemo, options) {
             intents: []
         }
     }
-    var nextMemo = settings.priming ? ({}) : copyMemo(previousMemo)
+    var nextMemo = settings.priming ? ({}) : Guards.copyObject(previousMemo || ({}))
     var intents = []
     var plans = []
     for (var i = 0; i < items.length; i++) {

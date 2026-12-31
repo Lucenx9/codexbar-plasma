@@ -83,7 +83,6 @@ TestCase {
             property var providers: []
             property var providerDisplayNames: ({})
             property string providerOrderRaw: ""
-            property bool loading: true
             property double panelClockMs: Date.UTC(2026, 8, 11, 12)
             property int maximumProviderSnapshots: Normalizer.maximumProviderSnapshots
             property var costNumberFormat: CostAmounts.numberFormat(",", ".")
@@ -101,7 +100,6 @@ TestCase {
                 var result = UsageResponse.response(stdout, stderr, "", panelClockMs, 0);
                 compare(result.outcome, "success");
                 commitUsageSnapshot(result.items.map(function(item) { return root.presentProviderSnapshot(item); }));
-                loading = false;
             }
 
             function i18n(text) {
@@ -193,7 +191,6 @@ TestCase {
         compare(item.statusSeverity, "minor");
         compare(item.statusIncidentKey, "synthetic-incident");
         compare(applet.providers.filter(function(provider) { return provider.provider === "claude"; })[0].rows[0].usedPercent, 12);
-        verify(!applet.loading);
     }
 
     function test_errorWithoutDisplayableMessageRetainsQuota_data() {
@@ -225,7 +222,6 @@ TestCase {
         ]), "");
         var measuredAt = applet.providers[0].lastGoodAtMs;
         applet.panelClockMs += 60000;
-        applet.loading = true;
         applet.parseOutput(JSON.stringify([
             {provider: "codex", error: data.error,
                 status: {indicator: "major", incidentId: "synthetic-incident"}},
@@ -233,7 +229,6 @@ TestCase {
         ]), "");
         compare(applet.providers.length, 2);
         var retained = applet.providers[0];
-        verify(retained.error.length > 0, "An error envelope must not become a successful empty snapshot");
         compare(retained.rows.length, 1);
         compare(retained.rows[0].usedPercent, 72);
         compare(retained.lastGoodAtMs, measuredAt);
@@ -243,7 +238,6 @@ TestCase {
         compare(retained.error, data.tag === "valid-message" ? "Synthetic failure" : "codexbar command failed.");
         compare(applet.providers[1].rows[0].usedPercent, 45);
         verify(!applet.providers[1].usageStale);
-        verify(!applet.loading);
     }
 
     function test_successWithoutQuotaClearsPreviousMeasurement_data() {
@@ -294,7 +288,6 @@ TestCase {
         compare(item.rows[0].usedPercent, 72);
         compare(applet.providers[1].rows[0].usedPercent, 12);
         compare(item.error, "");
-        verify(!applet.loading);
     }
 
     function test_blankDisplayNamePreservesRosterDisplayName() {
@@ -348,7 +341,6 @@ TestCase {
         var row = applet.dashboardDisplayRow({labelKey: "", label: "Spend", name: "",
             parts: [{kind: "text", value: "x".repeat(600)}]});
         compare(row.value.length, 500);
-        verify(row.value !== "x".repeat(600));
     }
 
     // A provider-supplied status URL is honored only on the host of the URL
@@ -394,7 +386,6 @@ TestCase {
         compare(String(applet.providerIconSource("../../etc/passwd")), "view-statistics");
         compare(String(applet.providerIconSource("<b>evil</b>")), "view-statistics");
         var benign = String(applet.providerIconSource("codex"));
-        verify(benign !== "view-statistics");
         verify(benign.slice(-10) === "/codex.svg");
     }
 }

@@ -7,6 +7,7 @@ per provider and prints a bounded record. Remote prose other than component
 names is never emitted.
 """
 import argparse
+from functools import partial
 import json
 import os
 import re
@@ -59,8 +60,29 @@ def row(name, status, children=()):
     return {"name": name, "indicator": indicator, "children": list(children)}
 
 
-def worst(children):
-    return max((child["indicator"] for child in children), key=RANK.get, default="none")
+def incident_leaf(component, statuses, default_status):
+    if not isinstance(component, dict) or not name_text(component.get("name")):
+        return row("", None)
+    component_id = component.get("component_id")
+    state = statuses.get(component_id, default_status) if isinstance(component_id, str) and component_id.strip() else None
+    return row(name_text(component.get("name")), state)
+
+
+def visible_component(value):
+    return isinstance(value, dict) and value.get("hidden") is not True and name_text(value.get("name"))
+
+
+def incident_group(name, components, leaf):
+    children = []
+    indicator = "none"
+    for component in components:
+        if isinstance(component, dict) and component.get("hidden") is True:
+            continue
+        child = leaf(component)
+        indicator = max(indicator, child["indicator"], key=RANK.get)
+        if child["name"] and len(children) < MAXIMUM_COMPONENTS:
+            children.append(child)
+    return {"name": name, "indicator": indicator, "children": children}
 
 
 def parse_statuspage(payload):
@@ -93,28 +115,20 @@ def parse_incidentio(payload):
     statuses = {a["component_id"]: a["status"] for a in affected
                 if isinstance(a, dict) and isinstance(a.get("component_id"), str) and isinstance(a.get("status"), str)}
 
-    def leaf(component):
-        component_id = component.get("component_id")
-        state = statuses.get(component_id, default_status) if isinstance(component_id, str) and component_id else None
-        return row(name_text(component.get("name")), state)
-
-    def visible(value):
-        return isinstance(value, dict) and value.get("hidden") is not True and name_text(value.get("name"))
+    leaf = partial(incident_leaf, statuses=statuses, default_status=default_status)
 
     rows = []
     for item in summary["structure"]["items"]:
         if not isinstance(item, dict):
             continue
         group, component = item.get("group"), item.get("component")
-        if visible(group):
+        if visible_component(group):
             components = group.get("components")
             if not isinstance(components, list):
                 rows.append(row(name_text(group["name"]), None))
                 continue
-            leaves = [leaf(c) for c in components if visible(c)]
-            rows.append({"name": name_text(group["name"]), "indicator": worst(leaves),
-                         "children": leaves[:MAXIMUM_COMPONENTS]})
-        elif visible(component):
+            rows.append(incident_group(name_text(group["name"]), components, leaf))
+        elif visible_component(component):
             rows.append(leaf(component))
     return rows
 

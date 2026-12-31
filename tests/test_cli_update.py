@@ -45,10 +45,6 @@ TestCase {
             sentSerial += 1
             var source = "source-" + sentSerial
             sentNotifications = sentNotifications.concat([{
-                source: source,
-                title: title,
-                body: body,
-                urgency: urgency,
                 actionLabel: actionLabel
             }])
             if (onStarted) onStarted(source)
@@ -159,7 +155,6 @@ class CliUpdateTests(unittest.TestCase):
                 result = cli.local_record("codexbar")
             self.assertEqual(result["status"], "local")
             self.assertEqual(result["path"], str(target.resolve()))
-            self.assertNotEqual(str(linked / "codexbar"), str(target.resolve()))
 
     def test_missing_does_not_fetch(self):
         with patch.object(cli.shutil, "which", return_value=None), patch.object(cli, "latest_release") as remote:

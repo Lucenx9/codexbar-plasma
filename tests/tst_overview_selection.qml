@@ -100,6 +100,15 @@ TestCase {
         compare(OverviewProviders.selectionText("codex"), OverviewProviders.noneValue);
     }
 
+    function test_switchingFromAutomaticSkipsReservedIDs() {
+        var roster = ["codex,claude", "__none__", "groqcloud", "gemini"];
+        var automatic = OverviewProviders.resolvedProviderIDs(roster, "");
+        compare(OverviewProviders.selectionText(automatic), "groq");
+        var selected = OverviewProviders.toggledSelection(roster, automatic, "gemini", true);
+        compare(selected, ["groq", "gemini"]);
+        compare(OverviewProviders.configuredProviderIDs(OverviewProviders.selectionText(selected)), selected);
+    }
+
     function test_recheckingAnAliasDoesNotDuplicateTheProvider() {
         var roster = ["codex", "groqcloud", "cursor", "openai"];
         var selected = ["cursor", "GROQCLOUD", "codex", "missing"];
@@ -165,11 +174,7 @@ TestCase {
     }
 
     function providerIDs(items) {
-        var result = [];
-        for (var i = 0; i < items.length; i++) {
-            result.push(items[i].provider);
-        }
-        return result.join(",");
+        return items.map(item => item.provider).join(",");
     }
 
     function test_emptyUsagePlaceholderYieldsOnlyToVisibleCost() {

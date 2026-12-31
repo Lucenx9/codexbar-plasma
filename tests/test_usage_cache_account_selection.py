@@ -277,7 +277,9 @@ TestCase {
         var applet = restart({ codex: "work@example.test" }, [failure])
         compare(quotas(applet), "codex:-,claude:10")
         verify(applet.providers[1].usageStale)
-        // Without live results the overridden provider is not restored at all.
+        compare(quotas(restart()), "claude:10")
+        // Start again with both defaults cached, this time without a live result.
+        launchWithDefaults()
         compare(quotas(restart({ codex: "work@example.test" })), "claude:10")
         // The late restore republishes without the override's default quota.
         compare(quotas(restart()), "claude:10")

@@ -13,7 +13,6 @@ from ui_regression_support import (
 )
 
 
-# Surface checks follow the applet owner across extracted popup components.
 class CostTrustNoticeTest(unittest.TestCase):
     def setUp(self):
         self.applet = Surface("applet", root)
@@ -58,13 +57,12 @@ class CostTrustNoticeTest(unittest.TestCase):
             "showCloseButton: true",
             "stateOwner.updateCostTrustNoticeState(",
             "onNoticeScopeChanged:",
-            "onStateOwnerChanged:",
             'typeof stateOwner.updateCostTrustNoticeState !== "function"',
             "onSummaryChanged: scheduleRefreshNoticeState()",
             "onStateOwnerChanged: scheduleRefreshNoticeState()",
             "function scheduleRefreshNoticeState()",
             "noticeRefresh.restart()",
-            "onTriggered: noticeRoot.refreshNoticeState()",
+            "onTriggered: noticeRoot.updateNoticeState(false)",
             'i18n("%1 %2"',
             'i18n("The total',
             'i18np(',
@@ -79,9 +77,9 @@ class CostTrustNoticeTest(unittest.TestCase):
 
     def test_cost_trust_notice_coalesces_shared_state_changes(self):
         for non_atomic_notice_fragment in (
-            "onSummaryChanged: refreshNoticeState()",
-            "onNoticeScopeChanged: refreshNoticeState()",
-            "onStateOwnerChanged: refreshNoticeState()",
+            "onSummaryChanged: updateNoticeState(false)",
+            "onNoticeScopeChanged: updateNoticeState(false)",
+            "onStateOwnerChanged: updateNoticeState(false)",
         ):
             self.assertNotIn(
                 non_atomic_notice_fragment,

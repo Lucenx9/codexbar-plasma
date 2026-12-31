@@ -2,12 +2,12 @@
 
 import os
 from pathlib import Path
-import json
 import shutil
-import signal
 import subprocess
 import tempfile
 import unittest
+
+from fixture_process import assert_stopped, stop_fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -177,6 +177,7 @@ import subprocess
 import sys
 import time
 
+from fixture_process import record_process
 args = sys.argv[1:]
 name = Path(sys.argv[0]).name
 with Path(sys.argv[0] + ".log").open("a") as log:
@@ -186,8 +187,9 @@ assert "--identified-only" in args and "--json" in args
 assert "--period" not in args
 if name.startswith("hang-tree"):
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
-    child = subprocess.Popen([sys.executable, "-c", "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)", "identified-child-fixture"])
-    Path(sys.argv[0] + ".pids").write_text(json.dumps([os.getpid(), child.pid]))
+    child = subprocess.Popen([sys.executable, "-c", "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)"])
+    record_process(Path(sys.argv[0] + ".pid"), os.getpid())
+    record_process(Path(sys.argv[0] + ".child.pid"), child.pid)
     time.sleep(30)
 end = int(args[args.index("--identified-end") + 1])
 days = int(args[args.index("--days") + 1])
@@ -242,6 +244,7 @@ class IdentifiedTokensContextTest(unittest.TestCase):
     def test_manual_controller(self):
         with tempfile.TemporaryDirectory(prefix="codexbar-identified-") as temporary:
             work = Path(temporary)
+            (work / "fixture_process.py").symlink_to(ROOT / "tests/fixture_process.py")
             names = ("idle", "disabled", "local", "remote-failure", "partial", "local-failure", "schema2", "schema-mismatch",
                      "slow-context", "slow-timeout", "slow-destroy", "invalid-host", "slow-replace",
                      "quoted ' CLI", "missing-tool", "recovered", "hang-tree", "hang-tree-retired", "hang-tree-destroyed")
@@ -258,31 +261,18 @@ class IdentifiedTokensContextTest(unittest.TestCase):
             qml = work / "tst_identified_context.qml"
             qml.write_text(QML.replace("CONTROLLER_URL", (ROOT / "contents/ui/controllers/IdentifiedTokensController.qml").as_uri())
                            .replace("FIXTURES", work.as_posix()))
-            alive = []
             try:
                 result = subprocess.run(
                     [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(qml)],
                     env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software",
                          "PATH": str(work) + os.pathsep + os.environ.get("PATH", "")},
                     text=True, capture_output=True, timeout=60, check=False)
-                for path in work.glob("*.pids"):
-                    for pid in json.loads(path.read_text()):
-                        stat = Path(f"/proc/{pid}/stat")
-                        if stat.exists() and stat.read_text().split(") ", 1)[1].split()[0] != "Z":
-                            alive.append((path.name, pid))
+                markers = set(work.glob("*.pid"))
+                for marker in markers:
+                    assert_stopped(marker, timeout=0)
             finally:
-                for path in work.glob("*.pids"):
-                    for pid in json.loads(path.read_text()):
-                        try:
-                            command = Path(f"/proc/{pid}/cmdline").read_bytes()
-                            if str(work).encode() in command or b"identified-child-fixture" in command:
-                                os.kill(pid, signal.SIGKILL)
-                        except ProcessLookupError:
-                            pass
-                        except FileNotFoundError:
-                            pass
+                stop_fixtures(work)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertEqual(alive, [], "Identified CLI or child survived its process deadline")
             unexpected_warnings = [line for line in (result.stdout + result.stderr).splitlines()
                                    if "QWARN" in line and not line.endswith(
                                        'QProcess: Destroyed while process ("/bin/sh") is still running.')]
@@ -296,7 +286,8 @@ class IdentifiedTokensContextTest(unittest.TestCase):
             self.assertEqual(len((work / "local.log").read_text().splitlines()), 1)
             self.assertFalse((work / "missing-tool.log").exists())
             for name in ("hang-tree", "hang-tree-retired", "hang-tree-destroyed"):
-                self.assertTrue((work / (name + ".pids")).exists(), name + " never exercised its process tree")
+                self.assertIn(work / (name + ".pid"), markers)
+                self.assertIn(work / (name + ".child.pid"), markers)
 
 
 if __name__ == "__main__":

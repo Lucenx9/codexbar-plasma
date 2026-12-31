@@ -196,9 +196,17 @@ class ArtifactTests(unittest.TestCase):
     def test_rejects_paths_symlinks_extra_entries_and_oversized_json(self):
         for raw in (archive(result(), "../ci-results.json"), archive(result(), extra=True),
                     archive(result(), mode=stat.S_IFLNK | 0o777),
-                    archive("x" * schema.MAX_RESULT), b"x" * (schema.MAX_RESULT + 1)):
+                    b"x" * (schema.MAX_RESULT + 1)):
             with self.subTest(size=len(raw)), self.assertRaises(ValueError):
                 schema.read_archive(raw, RUN)
+
+    def test_compressed_result_must_fit_the_uncompressed_limit(self):
+        raw = io.BytesIO()
+        with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as bundle:
+            bundle.writestr(schema.RESULT_FILE, json.dumps(result()) + " " * schema.MAX_RESULT)
+        self.assertLess(len(raw.getvalue()), schema.MAX_RESULT)
+        with zipfile.ZipFile(raw) as bundle, self.assertRaisesRegex(ValueError, "Result exceeds"):
+            schema.result_entry(bundle)
 
     def test_rejects_deflated_entry_with_forged_file_size_header(self):
         inflated = b'"' + b"a" * (schema.MAX_RESULT * 4) + b'"'

@@ -300,8 +300,7 @@ TestCase {
         var extraEncoded = Cache.encode(Cache.reconcile([], [extraOnly], nowMs), context, nowMs);
         verify(extraEncoded.length > 0);
         compare(Cache.decode(extraEncoded, context, nowMs)[0].usage.extraRateWindows[0].window.usedPercent, 90);
-        for (var secret of ["Sensitive extra"])
-            verify(extraEncoded.indexOf(secret) < 0, secret);
+        verify(extraEncoded.indexOf("Sensitive extra") < 0);
     }
 
     // A hidden extra window is keyed by its CLI window ID; a restored quota

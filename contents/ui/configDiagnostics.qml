@@ -191,21 +191,17 @@ KCM.SimpleKCM {
         diagnosticError = ""
     }
 
-    function shellQuote(value) {
-        return Guards.shellQuote(value)
-    }
-
     function runDiagnostic() {
         var provider = diagnosticProviderField.text.trim()
         if (provider.length === 0) {
             provider = "all"
         }
-        var command = shellQuote(commandPath) + " diagnose --provider " + shellQuote(provider) + " --format json --redact"
+        var command = Guards.shellQuote(commandPath) + " diagnose --provider " + Guards.shellQuote(provider) + " --format json --redact"
         runCommand(command)
     }
 
     function runProviderList() {
-        var command = shellQuote(commandPath) + " config providers --format json --json-only"
+        var command = Guards.shellQuote(commandPath) + " config providers --format json --json-only"
         runCommand(command)
     }
 
@@ -525,8 +521,6 @@ KCM.SimpleKCM {
             placeholderText: i18n("Provider default (blank)")
         }
 
-        // Redacted diagnostics share the form's sections and field column
-        // instead of a separately aligned block below it.
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Provider diagnostics")
             Kirigami.FormData.isSection: true

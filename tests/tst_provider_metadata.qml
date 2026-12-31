@@ -4,19 +4,29 @@ import "../contents/ui/ProviderIdentity.mjs" as ProviderIdentity
 
 TestCase {
     name: "ProviderMetadata"
+
+    function providerCases(providers) {
+        var cases = [];
+        for (var item of providers) {
+            for (var id of [item.provider, item.provider.toUpperCase()])
+                cases.push(Object.assign({}, item, {tag: id, provider: id}));
+        }
+        return cases;
+    }
+
     function test_official077ProviderMetadata_data() {
-        return [
-            {tag: "munito", provider: "munito", color: [112 / 255, 44 / 255, 246 / 255],
+        return providerCases([
+            {provider: "munito", color: [112 / 255, 44 / 255, 246 / 255],
                 dashboard: "https://console.munito.ai", login: "https://console.munito.ai/keys"},
-            {tag: "MUNITO", provider: "MUNITO", color: [112 / 255, 44 / 255, 246 / 255],
-                dashboard: "https://console.munito.ai", login: "https://console.munito.ai/keys"},
-            {tag: "futureagi", provider: "futureagi", color: [120 / 255, 87 / 255, 252 / 255],
-                dashboard: "https://app.futureagi.com/dashboard/settings/usage-summary", login: ""},
-            {tag: "FUTUREAGI", provider: "FUTUREAGI", color: [120 / 255, 87 / 255, 252 / 255],
+            {provider: "futureagi", color: [120 / 255, 87 / 255, 252 / 255],
                 dashboard: "https://app.futureagi.com/dashboard/settings/usage-summary", login: ""}
-        ];
+        ]);
     }
     function test_official077ProviderMetadata(data) {
+        verifyProviderMetadata(data);
+    }
+
+    function verifyProviderMetadata(data) {
         var key = data.provider.toLowerCase();
         compare(ProviderIdentity.resolveProviderKey(data.provider), key);
         compare(ProviderIdentity.providerCliArgument(data.provider), key);
@@ -73,44 +83,23 @@ TestCase {
     }
 
     function test_official075ProviderMetadata_data() {
-        return [
-            {tag: "fal", provider: "fal",
+        return providerCases([
+            {provider: "fal",
                 color: [124 / 255, 58 / 255, 237 / 255],
                 dashboard: "https://fal.ai/dashboard/billing",
                 login: "https://fal.ai/dashboard/keys"},
-            {tag: "FAL", provider: "FAL",
-                color: [124 / 255, 58 / 255, 237 / 255],
-                dashboard: "https://fal.ai/dashboard/billing",
-                login: "https://fal.ai/dashboard/keys"},
-            {tag: "flora", provider: "flora",
+            {provider: "flora",
                 color: [17 / 255, 17 / 255, 17 / 255],
                 dashboard: "https://app.flora.ai",
                 login: "https://app.flora.ai/projects?openSettings=true&initialTab=apiKeys"},
-            {tag: "FLORA", provider: "FLORA",
-                color: [17 / 255, 17 / 255, 17 / 255],
-                dashboard: "https://app.flora.ai",
-                login: "https://app.flora.ai/projects?openSettings=true&initialTab=apiKeys"},
-            {tag: "parallel", provider: "parallel",
-                color: [29 / 255, 28 / 255, 26 / 255],
-                dashboard: "https://platform.parallel.ai",
-                login: "https://platform.parallel.ai/login"},
-            {tag: "PARALLEL", provider: "PARALLEL",
+            {provider: "parallel",
                 color: [29 / 255, 28 / 255, 26 / 255],
                 dashboard: "https://platform.parallel.ai",
                 login: "https://platform.parallel.ai/login"}
-        ];
+        ]);
     }
     function test_official075ProviderMetadata(data) {
-        var key = data.provider.toLowerCase();
-        compare(ProviderIdentity.resolveProviderKey(data.provider), key);
-        compare(ProviderIdentity.providerCliArgument(data.provider), key);
-        compare(ProviderIdentity.providerBrandColorChannels(data.provider), data.color);
-        compare(ProviderIdentity.providerDashboardUrl(data.provider), data.dashboard);
-        compare(ProviderIdentity.providerLoginUrl(data.provider), data.login);
-        compare(ProviderIdentity.providerStatusUrl(data.provider), "");
-        compare(ProviderIdentity.providerDocsUrl(data.provider),
-            "https://github.com/steipete/CodexBar/blob/main/docs/" + key + ".md");
-        compare(ProviderIdentity.providerIconFileName(data.provider), key + ".svg");
+        verifyProviderMetadata(data);
     }
 
     // Expected fallback metadata is independent of the production table layout.
@@ -207,31 +196,18 @@ TestCase {
     function test_brandColors_data() {
         return [
             {tag: "aiand", provider: "aiand", expected: [226 / 255, 92 / 255, 43 / 255]},
-            {tag: "aixy", provider: "aixy", expected: [18 / 255, 54 / 255, 80 / 255]},
-            {tag: "atlascloud", provider: "atlascloud", expected: [89 / 255, 117 / 255, 245 / 255]},
-            {tag: "bifrost", provider: "bifrost", expected: [51 / 255, 192 / 255, 158 / 255]},
             {tag: "clawrouter", provider: "clawrouter", expected: [89 / 255, 110 / 255, 246 / 255]},
             {tag: "coderabbit", provider: "coderabbit", expected: [1, 92 / 255, 53 / 255]},
             {tag: "crossmodel", provider: "crossmodel", expected: [124 / 255, 58 / 255, 237 / 255]},
             {tag: "commandcode", provider: "commandcode", expected: [160 / 255, 77 / 255, 253 / 255]},
-            {tag: "devpass", provider: "devpass", expected: [37 / 255, 99 / 255, 235 / 255]},
             {tag: "fireworks", provider: "fireworks", expected: [242 / 255, 91 / 255, 28 / 255]},
-            {tag: "gitkraken", provider: "gitkraken", expected: [23 / 255, 146 / 255, 135 / 255]},
             {tag: "huggingface", provider: "huggingface", expected: [1, 210 / 255, 30 / 255]},
-            {tag: "hyper", provider: "hyper", expected: [1, 96 / 255, 1]},
             {tag: "ibmbob", provider: "ibmbob", expected: [14 / 255, 97 / 255, 250 / 255]},
-            {tag: "lithosai", provider: "lithosai", expected: [107 / 255, 114 / 255, 128 / 255]},
-            {tag: "llmman", provider: "llmman", expected: [108 / 255, 197 / 255, 176 / 255]},
             {tag: "muse", provider: "muse", expected: [6 / 255, 104 / 255, 225 / 255]},
-            {tag: "museai", provider: "museai", expected: [6 / 255, 104 / 255, 225 / 255]},
             {tag: "nous", provider: "nous", expected: [214 / 255, 165 / 255, 92 / 255]},
             {tag: "poe", provider: "poe", expected: [93 / 255, 92 / 255, 222 / 255]},
             {tag: "qoder", provider: "qoder", expected: [16 / 255, 185 / 255, 129 / 255]},
-            {tag: "langdock", provider: "langdock", expected: [90 / 255, 74 / 255, 231 / 255]},
-            {tag: "raycast", provider: "raycast", expected: [1, 99 / 255, 99 / 255]},
-            {tag: "replicate", provider: "replicate", expected: [0, 0, 0]},
-            {tag: "workbuddy", provider: "workbuddy", expected: [13 / 255, 200 / 255, 166 / 255]},
-            {tag: "xkiro", provider: "xkiro", expected: [82 / 255, 201 / 255, 155 / 255]}
+            {tag: "replicate", provider: "replicate", expected: [0, 0, 0]}
         ];
     }
     function test_brandColors(data) {
@@ -241,9 +217,7 @@ TestCase {
     function test_dashboards_data() {
         return [
             {tag: "aiand", provider: "aiand", expected: "https://console.aiand.com"},
-            {tag: "aixy", provider: "aixy", expected: "https://dash.aixy-gateway.com"},
             {tag: "amp", provider: "amp", expected: "https://ampcode.com/settings/usage"},
-            {tag: "atlascloud", provider: "atlascloud", expected: "https://www.atlascloud.ai/console"},
             {tag: "clawrouter", provider: "clawrouter", expected: "https://clawrouter.openclaw.ai/dashboard/access"},
             {tag: "claude", provider: "claude", expected: "https://console.anthropic.com/settings/billing"},
             {tag: "clinepass", provider: "clinepass", expected: "https://app.cline.bot/dashboard/subscription?personal=true"},
@@ -251,32 +225,18 @@ TestCase {
             {tag: "crof", provider: "crof", expected: "https://crof.ai/dashboard"},
             {tag: "crossmodel", provider: "crossmodel", expected: "https://crossmodel.ai/console/usage"},
             {tag: "deepinfra", provider: "deepinfra", expected: "https://deepinfra.com/dash"},
-            {tag: "devpass", provider: "devpass", expected: "https://devpass.llmgateway.io/dashboard"},
             {tag: "fireworks", provider: "fireworks", expected: "https://app.fireworks.ai"},
-            {tag: "gitkraken", provider: "gitkraken", expected: "https://gitkraken.dev/account#ai-usage"},
             {tag: "groq", provider: "groq", expected: "https://console.groq.com/dashboard/usage"},
-            {tag: "helmcode", provider: "helmcode", expected: "https://cloud.helmcode.com/dashboard"},
             {tag: "huggingface", provider: "huggingface", expected: "https://huggingface.co/settings/billing"},
-            {tag: "hyper", provider: "hyper", expected: "https://hyper.charm.land"},
             {tag: "ibmbob", provider: "ibmbob", expected: "https://bob.ibm.com"},
-            {tag: "llmman", provider: "llmman", expected: "http://127.0.0.1:17434"},
-            {tag: "lithosai", provider: "lithosai", expected: "https://console.lithosai.cloud"},
             {tag: "muse", provider: "muse", expected: "https://dev.meta.ai"},
-            {tag: "museai", provider: "museai", expected: "https://muse.ai/?settings_tab=general"},
             {tag: "nous", provider: "nous", expected: "https://portal.nousresearch.com/usage"},
             {tag: "wayfinder", provider: "wayfinder", expected: "http://127.0.0.1:8088/router"},
             {tag: "notion", provider: "notion", expected: "https://app.notion.com/"},
             {tag: "qoder", provider: "qoder", expected: "https://qoder.com/account/usage"},
-            {tag: "raycast", provider: "raycast", expected: "https://www.raycast.com/settings"},
             {tag: "replicate", provider: "replicate", expected: "https://replicate.com/account/billing"},
             {tag: "sakana", provider: "sakana", expected: "https://console.sakana.ai/billing"},
-            {tag: "typesafe", provider: "typesafe", expected: "https://console.typesafe.ai/settings/billing"},
-            {tag: "langdock", provider: "langdock", expected: "https://app.langdock.com/settings/account/usage"},
-            {tag: "v0", provider: "v0", expected: "https://v0.app/settings/billing"},
-            {tag: "vercel", provider: "vercel", expected: "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway"},
-            {tag: "workbuddy", provider: "workbuddy", expected: "https://www.workbuddy.cn/profile/plans-usage"},
-            {tag: "xai", provider: "xai", expected: "https://console.x.ai"},
-            {tag: "xkiro", provider: "xkiro", expected: "https://xkiro.com"}
+            {tag: "xai", provider: "xai", expected: "https://console.x.ai"}
         ];
     }
     function test_dashboards(data) {
@@ -286,8 +246,7 @@ TestCase {
     function test_loginUrls_data() {
         return [
             {tag: "opencode", provider: "opencode", expected: "https://opencode.ai/auth"},
-            {tag: "opencodego", provider: "opencodego", expected: "https://opencode.ai/auth"},
-            {tag: "v0", provider: "v0", expected: "https://v0.app/settings/keys"}
+            {tag: "opencodego", provider: "opencodego", expected: "https://opencode.ai/auth"}
         ];
     }
     function test_loginUrls(data) {

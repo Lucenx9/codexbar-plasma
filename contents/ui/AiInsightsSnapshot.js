@@ -21,17 +21,13 @@ function field(record, key) {
     return record && typeof record === "object" && Guards.hasOwnKey(record, key) ? record[key] : undefined
 }
 
-function finite(value) {
-    return typeof value === "number" && isFinite(value)
-}
-
 function hours(ms) {
     var value = ms / 3600000
     return value < 10 ? Math.round(value * 10) / 10 : Math.round(value)
 }
 
 function quota(row, nowMs) {
-    if (!Normalizer.authoritativeQuota(row) || field(row, "hasPercent") !== true || !finite(field(row, "usedPercent"))) {
+    if (!Normalizer.authoritativeQuota(row) || field(row, "hasPercent") !== true || !Guards.isFiniteNumber(field(row, "usedPercent"))) {
         return null
     }
     var result = {
@@ -39,7 +35,7 @@ function quota(row, nowMs) {
         usedPercent: Math.max(0, Math.min(100, row.usedPercent))
     }
     var minutes = field(row, "windowMinutes")
-    if (finite(minutes) && minutes > 0) {
+    if (Guards.isFiniteNumber(minutes) && minutes > 0) {
         result.windowHours = hours(minutes * 60000)
     }
     var reset = SubscriptionDates.date(field(row, "resetsAt"), false, "reset")
@@ -53,10 +49,10 @@ function quota(row, nowMs) {
         // it from that observation like the panel countdown. Without an
         // observation time the raw value is the only data available.
         var observedAt = field(row, "paceObservedAtMs")
-        if (finite(eta) && finite(observedAt) && observedAt > 0 && observedAt <= nowMs) {
+        if (Guards.isFiniteNumber(eta) && Guards.isFiniteNumber(observedAt) && observedAt > 0 && observedAt <= nowMs) {
             eta = Math.max(0, eta - (nowMs - observedAt) / 1000)
         }
-        if (field(row, "paceOnTop") === false && finite(eta) && eta > 0) {
+        if (field(row, "paceOnTop") === false && Guards.isFiniteNumber(eta) && eta > 0) {
             result.forecast = "runsOutBeforeReset"
             result.runsOutInHours = hours(eta * 1000)
         } else if (field(row, "paceOnTop") !== false) {
@@ -64,7 +60,7 @@ function quota(row, nowMs) {
         }
     }
     var expected = field(row, "pacePercent")
-    if (finite(expected) && expected >= 0) {
+    if (Guards.isFiniteNumber(expected) && expected >= 0) {
         result.expectedUsedPercentNow = Math.round(Math.min(100, expected))
     }
     return result
@@ -98,17 +94,17 @@ function periodTotals(byDate, now, metric) {
         var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset, 12)
         var record = Guards.hasOwnKey(byDate, dateKey(day)) ? byDate[dateKey(day)] : null
         var value = field(record, metric)
-        if (!finite(value) || value < 0) {
+        if (!Guards.isFiniteNumber(value) || value < 0) {
             return null
         }
         var slot = offset <= comparisonDays ? 0 : 1
         var next = sums[slot] + value
         // Two finite values can still overflow; that total is unknown.
-        if (!finite(next)) {
+        if (!Guards.isFiniteNumber(next)) {
             return null
         }
         sums[slot] = next
-        incomplete = incomplete || (finite(field(record, "incompleteRequests")) && record.incompleteRequests > 0)
+        incomplete = incomplete || (Guards.isFiniteNumber(field(record, "incompleteRequests")) && record.incompleteRequests > 0)
     }
     return {sums: sums, incomplete: incomplete}
 }
@@ -117,7 +113,7 @@ function periodTotals(byDate, now, metric) {
 // first only when the intermediate product would overflow.
 function scaledRatio(amount, previous, scale) {
     var scaled = amount * scale
-    return finite(scaled) ? scaled / previous : amount / previous * scale
+    return Guards.isFiniteNumber(scaled) ? scaled / previous : amount / previous * scale
 }
 
 function roundTokenRatio(amount, previous, scale, ratio) {
@@ -149,7 +145,7 @@ function periodChange(current, previous, isSpend, providerCount = 1) {
     if (!(previous > 0)) return null
     var delta = current - previous
     var percent = scaledRatio(delta, previous, 100)
-    if (!finite(percent)) return null
+    if (!Guards.isFiniteNumber(percent)) return null
     // Include rounding from the daily spend sums and from combining provider
     // totals. Token comparisons use no decimal tolerance.
     var tolerance = isSpend
@@ -200,7 +196,7 @@ function spend(tokenCost, nowMs) {
     result.last7Days = Math.round(result.last7Days * 100) / 100
     result.previous7Days = Math.round(result.previous7Days * 100) / 100
     // Rounding to cents can overflow a huge-but-finite total; that amount is unknown.
-    return finite(result.last7Days) && finite(result.previous7Days) ? result : null
+    return Guards.isFiniteNumber(result.last7Days) && Guards.isFiniteNumber(result.previous7Days) ? result : null
 }
 
 // Analytics aggregates these totals before calculating the change. The AI
@@ -228,7 +224,7 @@ function unroundedSpend(tokenCost, nowMs) {
     }
     if (sourceKind === "listPrice" || sourceKind === "mixed" || sourceKind === "unknown"
             || valueMode === "estimated" || valueMode === "approximate"
-            || (finite(field(coverage, "estimated")) && coverage.estimated > 0)) {
+            || (Guards.isFiniteNumber(field(coverage, "estimated")) && coverage.estimated > 0)) {
         result.estimated = true
     }
     return result
@@ -295,7 +291,7 @@ function takeChangeSignal(provider, period, kind) {
     delete period.significantChange
     if (!significant) return null
     var signal = {kind: kind, provider: provider}
-    if (finite(period.changeMultiple)) signal.changeMultiple = period.changeMultiple
+    if (Guards.isFiniteNumber(period.changeMultiple)) signal.changeMultiple = period.changeMultiple
     else signal.changePercent = period.changePercent
     if (period.currency) signal.currency = period.currency
     return signal
@@ -343,7 +339,7 @@ function build(items, nowMs, warningPercent) {
         version: 1,
         notes: "Quota percentages are per provider window. Spend and token periods are the last 7 complete days versus the 7 days before.",
         providers: records,
-        signals: signals(records, finite(warningPercent) ? warningPercent : 80)
+        signals: signals(records, Guards.isFiniteNumber(warningPercent) ? warningPercent : 80)
     }
     var text = JSON.stringify(snapshot)
     return {text: sufficient ? text : "", id: sufficient ? identity(text) : "", sufficient: sufficient}

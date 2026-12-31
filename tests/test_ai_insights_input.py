@@ -119,8 +119,8 @@ class InputTests(unittest.TestCase):
             inputs.prepare()
 
     def test_symlinks_and_hardlinks_cannot_read_or_remove_other_files(self):
-        victim = Path(self.temporary.name) / "victim"
-        victim.write_text("private")
+        _, victim = self.prepare()
+        snapshot = victim.read_bytes()
         for kind in ("symlink", "hardlink"):
             prepared = inputs.prepare()
             path = Path(prepared["path"])
@@ -131,7 +131,7 @@ class InputTests(unittest.TestCase):
                 os.link(victim, path)
             with self.assertRaises((OSError, ValueError)):
                 inputs.consume(prepared["request"])
-            self.assertEqual(victim.read_text(), "private")
+            self.assertEqual(victim.read_bytes(), snapshot)
         request = "a" * 32
         (self.root / request).symlink_to(victim.parent, target_is_directory=True)
         with self.assertRaises(ValueError):

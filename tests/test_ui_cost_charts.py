@@ -12,7 +12,6 @@ from ui_regression_support import (
 )
 
 
-# Surface checks follow the applet owner across extracted popup components.
 class InteractiveChartTest(unittest.TestCase):
     def setUp(self):
         self.applet = Surface("applet", root)

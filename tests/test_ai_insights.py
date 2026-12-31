@@ -160,8 +160,7 @@ class RequestContractTests(HelperTestCase):
                 self.assertIn(f'Write every sentence in {name} (BCP 47 tag "{tag}")', system)
                 self.assertIn("regional variety", system)
                 for other in set(cases.values()) - {name}:
-                    if other not in name:
-                        self.assertNotIn(f"in {other} (", system)
+                    self.assertNotIn(f"in {other} (", system)
 
     def test_instructions_keep_the_card_short_and_local(self):
         system = ai.instructions("it")
@@ -776,10 +775,9 @@ with open({str(self.log)!r}, "a") as log:
             self.assertEqual(stdout, b"")
             self.assertEqual(stderr, b"")
         finally:
-            try:
+            release.touch()
+            if process.poll() is None and os.getpgid(process.pid) == process.pid:
                 os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
             process.communicate(timeout=3)
 
     def test_supervised_guard_rejects_a_non_timeout_group_owner(self):
@@ -837,7 +835,6 @@ class CatalogLanguageTests(HelperTestCase):
         applet = Surface("applet", ROOT)
         main = ROOT / "contents/ui/main.qml"
         applet.texts = {main: main.read_text()}
-        applet.files = [main]
         with tempfile.TemporaryDirectory(prefix="codexbar-ai-language-") as temporary:
             directory = Path(temporary)
             compile_catalogs(directory / "locale")
@@ -893,7 +890,8 @@ class CatalogLanguageTests(HelperTestCase):
     def test_region_does_not_select_the_language(self):
         # An Italian region with the English catalog still writes English, and
         # the reverse mismatch is covered by the C locale run above.
-        tags, _ = self.resolved_tags({"LC_ALL": "it_IT.UTF-8", "LANG": "it_IT.UTF-8", "LC_NUMERIC": "it_IT.UTF-8"})
+        tags, locales = self.resolved_tags({"LC_ALL": "it_IT.UTF-8", "LANG": "it_IT.UTF-8", "LC_NUMERIC": "it_IT.UTF-8"})
+        self.assertEqual(locales, {"it_IT"})
         self.assertEqual(tags["en"], "en")
         self.assertEqual(tags["it"], "it")
 

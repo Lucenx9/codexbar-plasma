@@ -183,7 +183,6 @@ Rectangle {
                 spacing: Kirigami.Units.smallSpacing
 
                 Item {
-                    id: overviewMeterHeader
 
                     Layout.fillWidth: true
                     baselineOffset: Math.max(overviewMeterCaption.baselineOffset,
@@ -336,7 +335,6 @@ Rectangle {
     }
 
     PlainToolTip {
-        id: overviewRowToolTip
 
         parent: overviewRowMouse
         visible: overviewRow.textTruncated

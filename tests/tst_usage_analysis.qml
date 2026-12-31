@@ -108,6 +108,8 @@ TestCase {
         var cost = snapshot("codex", "USD", 0, 1)
         compare(Analysis.dayCosts([cost], "2026-11-12")[0].totals.cost, 0)
         compare(Analysis.dayCosts([cost], "2025-01-01")[0].totals.cost, null)
+        cost.daily[1].models = [{label: "day-only", cost: 0}]
+        compare(Analysis.modelRows([cost], "2026-11-12", false).rows.length, 1)
         cost.daily.push(cost.daily[1])
         compare(Analysis.dayCosts([cost], "2026-11-12")[0].totals.cost, null)
         compare(Analysis.modelRows([cost], "2026-11-12", false).rows.length, 0)
@@ -758,6 +760,7 @@ TestCase {
         compare(Analysis.modelRows([cost], "2026-11-13", true).rows, [])
         compare(Analysis.modelRows([cost], "2026-11-12", true).rows, [])
         compare(Analysis.modelRows([cost], "2025-01-01", true).rows, [])
+        delete cost.daily[0].tokenRanking
         cost.daily.push(cost.daily[0])
         compare(Analysis.modelRows([cost], "2026-11-13", true).rows, [])
     }

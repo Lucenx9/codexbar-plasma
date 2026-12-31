@@ -219,7 +219,7 @@ def source_settings_response(args, scenario, now):
         return read_source_settings(scenario, now)
     if not scenario.startswith("settings-providers-auth") or args != [
             "config", "set-source", "--provider", "openrouter", "--source", "api", "--format", "json", "--json-only"]:
-        raise ValueError("Unsupported synthetic CLI command: " + " ".join(args))
+        raise ValueError("SMOKE_FAILED: unsupported fixture CLI command")
     state_path = os.environ.get("CODEXBAR_SMOKE_SOURCE_STATE")
     if state_path:
         Path(state_path).write_text(json.dumps({"openrouter": "api"}))

@@ -36,7 +36,6 @@ TestCase {
         if (component.status === Component.Error
                 && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Settings page checks need the optional KDE QML modules");
-            return null;
         }
         compare(component.status, Component.Ready, component.errorString());
         failOnWarning(/.*/);
@@ -77,8 +76,6 @@ TestCase {
         var page = createPage("../contents/ui/configGeneral.qml", {
             cfg_costHistoryDays: 30
         });
-        if (!page)
-            return;
         var daysSpin = findChild(page, "costHistoryDaysSpin");
         verify(daysSpin !== null);
         compare(daysSpin.value, 30);
@@ -98,8 +95,6 @@ TestCase {
             cfg_refreshInterval: 300,
             cfg_autoUpdateIntervalHours: 24
         });
-        if (!page)
-            return;
         wait(0);
     }
 
@@ -111,7 +106,6 @@ TestCase {
     function test_existingManagedCopyNeedsSuccessfulVerification(data) {
         var page = createPage("../contents/ui/configGeneral.qml",
             Object.assign({cfg_commandPath: "/usr/bin/codexbar"}, data.properties));
-        if (!page) return;
         var managed = findChild(page, "managedCliController");
         managed.activeAction = "status";
         managed.activeSource = "synthetic";
@@ -139,7 +133,6 @@ TestCase {
 
     function test_installWithWorkingExternalCliAsksForConfirmation() {
         var page = createPage("../contents/ui/configGeneral.qml", {cfg_commandPath: "/usr/bin/codexbar"});
-        if (!page) return;
         findChild(page, "cliUpdatesDisclosure").clicked();
         var managed = findChild(page, "managedCliController");
         managed.activeAction = "status";
@@ -177,7 +170,6 @@ TestCase {
 
     function test_installWithoutKnownExternalCliStartsImmediately() {
         var page = createPage("../contents/ui/configGeneral.qml", {});
-        if (!page) return;
         var managed = findChild(page, "managedCliController");
         managed.activeAction = "status";
         managed.activeSource = "synthetic";
@@ -197,8 +189,6 @@ TestCase {
         var page = createPage("../contents/ui/configDiagnostics.qml", {
             cfg_commandPath: "/opt/codexbar"
         });
-        if (!page)
-            return;
         var all = [];
         walkPageObjects(page, all);
         var fields = all.filter(function(item) {
@@ -217,7 +207,6 @@ TestCase {
 
     function test_supportReportCollectionAndCopy() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "codexbar"});
-        if (!page) return;
         page.supportScriptUrl = Qt.resolvedUrl("../scripts/smoke/fixture_support_report.py");
         page.diagnosticError = "Error Bearer private-secret /home/private/config user@example.com";
         page.diagnosticOutput = "RAW_OUTPUT_MUST_NOT_COPY";
@@ -265,7 +254,6 @@ TestCase {
 
     function test_supportReportRetiresStaleRepliesAndTimeout() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "codexbar"});
-        if (!page) return;
         page.supportSource = "old-run";
         page.supportTimestamp = "2026-10-08T09:00:00Z";
         page.cfg_commandPath = "/different/cli";
@@ -297,7 +285,6 @@ TestCase {
 
     function test_supportReportRejectsMalformedExitCode(data) {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "codexbar"});
-        if (!page) return;
         var stdout = JSON.stringify({environment: {}, selected: {}, system: {}, providers: {}, tools: {}});
         page.supportSource = "run";
         page.supportTimestamp = "2026-10-28T13:00:00Z";
@@ -314,7 +301,6 @@ TestCase {
 
     function test_diagnosticsRejectsBlankPath() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "   "});
-        if (!page) return;
         page.runEnvironmentProbe();
         verify(page.environmentProbeFailed);
         compare(page.resolvedCommandPath, "");
@@ -325,8 +311,6 @@ TestCase {
         var page = createPage("../contents/ui/configDiagnostics.qml", {
             cfg_commandPath: "/opt/CodexBar CLI/bin/codexbar"
         });
-        if (!page)
-            return;
 
         var versions = findChild(page, "cliVersionsController");
         verify(versions !== null);
@@ -341,7 +325,6 @@ TestCase {
         var resolvedCommandLabel = findChild(page, "resolvedCommandLabel");
         verify(resolvedCommandLabel !== null);
         compare(resolvedCommandLabel.text, "/opt/CodexBar CLI/bin/codexbar");
-        verify(resolvedCommandLabel.text !== "Not checked");
     }
 
     // The resolved executable is separate from a configured bare name and
@@ -349,7 +332,6 @@ TestCase {
     function test_diagnosticsResolvedPathIsKeyboardSelectable() {
         var longPath = "/home/test/.local/share/codexbar-plasma/cli/releases/0.62.0/bin/codexbar";
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: longPath, width: 240});
-        if (!page) return;
         var versions = findChild(page, "cliVersionsController");
         versions.activeSource = "environment";
         versions.accept("environment", {
@@ -387,7 +369,6 @@ TestCase {
     function test_diagnosticsCommandPathTabNavigation(data) {
         var configuredPath = "/opt/codexbar";
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: configuredPath});
-        if (!page) return;
         var field = findChild(page, "commandPathField");
         field.forceActiveFocus(Qt.TabFocusReason);
         field.cursorPosition = 5;
@@ -397,6 +378,15 @@ TestCase {
         compare(page.cfg_commandPath, configuredPath);
         verify(!field.activeFocus);
         verify(next.activeFocus);
+    }
+
+    function acceptVersion(controller, source, version, path, manager = "external") {
+        controller.activeSource = source;
+        controller.accept(source, {
+            "exit code": 0,
+            stdout: JSON.stringify({status: version ? "local" : "unknown", version: version,
+                path: path, manager: manager})
+        });
     }
 
     function test_diagnosticsShowsSystemCliWhenItDiffers_data() {
@@ -412,25 +402,13 @@ TestCase {
 
     function test_diagnosticsShowsSystemCliWhenItDiffers(data) {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: data.selected});
-        if (!page)
-            return;
 
         var versions = findChild(page, "cliVersionsController");
-        versions.activeSource = "selected";
-        versions.accept("selected", {
-            "exit code": 0,
-            stdout: JSON.stringify({status: "local", version: "0.62.0",
-                path: data.selected, manager: "managed"})
-        });
+        acceptVersion(versions, "selected", "0.62.0", data.selected, "managed");
         var systemVersions = findChild(page, "systemCliVersionsController");
         verify(systemVersions !== null);
         verify(systemVersions.localOnly);
-        systemVersions.activeSource = "system";
-        systemVersions.accept("system", {
-            "exit code": 0,
-            stdout: JSON.stringify({status: "local", version: "0.60.4",
-                path: data.system, manager: "external"})
-        });
+        acceptVersion(systemVersions, "system", "0.60.4", data.system);
 
         var label = findChild(page, "systemCliVersionLabel");
         verify(label.visible);
@@ -440,23 +418,11 @@ TestCase {
 
     function test_diagnosticsHidesStaleSystemCliAfterCommandPathEdit() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/opt/codexbar"});
-        if (!page)
-            return;
 
         var versions = findChild(page, "cliVersionsController");
-        versions.activeSource = "selected";
-        versions.accept("selected", {
-            "exit code": 0,
-            stdout: JSON.stringify({status: "local", version: "0.62.0",
-                path: "/opt/codexbar", manager: "external"})
-        });
+        acceptVersion(versions, "selected", "0.62.0", "/opt/codexbar");
         var systemVersions = findChild(page, "systemCliVersionsController");
-        systemVersions.activeSource = "system";
-        systemVersions.accept("system", {
-            "exit code": 0,
-            stdout: JSON.stringify({status: "local", version: "0.60.4",
-                path: "/usr/bin/codexbar", manager: "external"})
-        });
+        acceptVersion(systemVersions, "system", "0.60.4", "/usr/bin/codexbar");
         var label = findChild(page, "systemCliVersionLabel");
         verify(label.visible);
 
@@ -470,46 +436,22 @@ TestCase {
 
     function test_diagnosticsHidesSystemCliWhenItMatchesSelection() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "codexbar"});
-        if (!page)
-            return;
 
         var versions = findChild(page, "cliVersionsController");
-        versions.activeSource = "selected";
-        versions.accept("selected", {
-            "exit code": 0,
-            stdout: JSON.stringify({status: "local", version: "0.60.4",
-                path: "/usr/bin/codexbar", manager: "external"})
-        });
+        acceptVersion(versions, "selected", "0.60.4", "/usr/bin/codexbar");
         var systemVersions = findChild(page, "systemCliVersionsController");
-        systemVersions.activeSource = "system";
-        systemVersions.accept("system", {
-            "exit code": 0,
-            stdout: JSON.stringify({status: "local", version: "0.60.4",
-                path: "/usr/bin/codexbar", manager: "external"})
-        });
+        acceptVersion(systemVersions, "system", "0.60.4", "/usr/bin/codexbar");
 
         verify(!findChild(page, "systemCliVersionLabel").visible);
     }
 
     function test_diagnosticsReportsUnidentifiedSystemCli() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "codexbar"});
-        if (!page)
-            return;
 
         var versions = findChild(page, "cliVersionsController");
-        versions.activeSource = "selected";
-        versions.accept("selected", {
-            "exit code": 0,
-            stdout: JSON.stringify({status: "unknown", version: "",
-                path: "/usr/bin/codexbar", manager: "external"})
-        });
+        acceptVersion(versions, "selected", "", "/usr/bin/codexbar");
         var systemVersions = findChild(page, "systemCliVersionsController");
-        systemVersions.activeSource = "system";
-        systemVersions.accept("system", {
-            "exit code": 0,
-            stdout: JSON.stringify({status: "unknown", version: "",
-                path: "/usr/local/bin/codexbar", manager: "external"})
-        });
+        acceptVersion(systemVersions, "system", "", "/usr/local/bin/codexbar");
 
         var label = findChild(page, "systemCliVersionLabel");
         verify(label.visible);
@@ -545,8 +487,6 @@ TestCase {
             cfg_providerOrder: "claude,codex",
             cfg_overviewProviderIDs: "codex"
         });
-        if (!page)
-            return;
         compare(page.userSettingsAreDefault(), false);
         compare(page.defaultValuesPrepared, false);
 
@@ -598,8 +538,6 @@ TestCase {
             cfg_refreshInterval: 900,
             cfg_autoUpdateIntervalHours: 48
         });
-        if (!page)
-            return;
         var presetCombo = findChild(page, "refreshPresetCombo");
         var intervalSpin = findChild(page, "refreshIntervalSpin");
         var daysSpin = findChild(page, "costHistoryDaysSpin");
@@ -668,14 +606,6 @@ TestCase {
         });
     }
 
-    function diagnosticTimeoutTimer(page) {
-        return findChild(page, "diagnosticCommandTimeoutTimer");
-    }
-
-    function diagnosticProviderField(page) {
-        return findChild(page, "diagnosticProviderField");
-    }
-
     // The master switch owns the detail toggles: turning it off must disable
     // quota, predictive and reset notices, and its own checked state must
     // follow the applied configuration. The status toggle stays gated on the
@@ -685,8 +615,6 @@ TestCase {
             cfg_quotaWarningPercent: 80,
             cfg_quotaCriticalPercent: 95
         });
-        if (!page)
-            return;
         var boxes = notificationCheckBoxes(page);
         compare(boxes.length, 5);
 
@@ -709,8 +637,6 @@ TestCase {
             cfg_quotaWarningPercent: 80,
             cfg_quotaCriticalPercent: 95
         });
-        if (!page)
-            return;
         var all = [];
         walkPageObjects(page, all);
         var tips = all.filter(function(item) {
@@ -733,8 +659,6 @@ TestCase {
             cfg_quotaWarningPercent: 70,
             cfg_quotaCriticalPercent: 90
         });
-        if (!page)
-            return;
         var warningSpin = findChild(page, "quotaWarningPercentSpin");
         var criticalSpin = findChild(page, "quotaCriticalPercentSpin");
         var statusCheck = findChild(page, "notifyStatusIncidentsCheck");
@@ -746,8 +670,6 @@ TestCase {
         compare(criticalSpin.valueFromText("", Qt.locale()), 90);
         compare(warningSpin.valueFromText("85% used", Qt.locale()), 85);
 
-        // Raising the warning above the critical value carries critical with it,
-        // so the widget never holds an unreachable critical threshold.
         page.cfg_quotaWarningPercent = 96;
         compare(criticalSpin.from, 96);
         compare(page.cfg_quotaCriticalPercent, 96);
@@ -777,8 +699,6 @@ TestCase {
             cfg_quotaWarningPercent: 80,
             cfg_quotaCriticalPercent: 70
         });
-        if (!page)
-            return;
         var criticalSpin = findChild(page, "quotaCriticalPercentSpin");
         var scale = findChild(page, "quotaColorScale");
         var legend = findChild(page, "quotaCriticalLegend");
@@ -795,9 +715,7 @@ TestCase {
     // issued command instead of the source text that built it.
     function test_diagnosticBlankProviderRunsRedactedCommand() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/bin/echo"});
-        if (!page)
-            return;
-        var field = diagnosticProviderField(page);
+        var field = findChild(page, "diagnosticProviderField");
         verify(field !== null);
 
         field.text = "";
@@ -815,9 +733,7 @@ TestCase {
     // binding shows up here even though the accepted property still changes.
     function test_diagnosticOutputAreaFollowsAcceptedOutput() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/bin/echo"});
-        if (!page)
-            return;
-        var field = diagnosticProviderField(page);
+        var field = findChild(page, "diagnosticProviderField");
         verify(field !== null);
         field.text = "";
         page.runDiagnostic();
@@ -834,9 +750,7 @@ TestCase {
     // retired state and the timeout message, never the timeout constant.
     function test_diagnosticTimeoutRetiresActiveCommand() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/bin/echo"});
-        if (!page)
-            return;
-        var timer = diagnosticTimeoutTimer(page);
+        var timer = findChild(page, "diagnosticCommandTimeoutTimer");
         verify(timer !== null);
         compare(timer.interval, page.diagnosticCommandTimeoutMs);
 
@@ -851,7 +765,6 @@ TestCase {
 
     function test_diagnosticErrorSurvivesPageVisibilityChanges() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/bin/echo"});
-        if (!page) return;
         page.diagnosticError = "Diagnostic command failed";
         page.visible = false;
         compare(page.diagnosticError, "Diagnostic command failed");
@@ -863,8 +776,6 @@ TestCase {
     // reply from the old executable cannot replace the new page state.
     function test_commandPathChangeRetiresActiveCommand() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/bin/echo"});
-        if (!page)
-            return;
         page.activeCommand = "synthetic-old-source";
         page.diagnosticRunning = true;
         page.cfg_commandPath = "/other/codexbar";
@@ -876,8 +787,6 @@ TestCase {
     // retired source never replaces the current output.
     function test_diagnosticOutputIsBoundedAndIgnoresStaleSources() {
         var page = createPage("../contents/ui/configDiagnostics.qml", {cfg_commandPath: "/bin/echo"});
-        if (!page)
-            return;
         page.activeCommand = "synthetic-source";
         page.diagnosticRunning = true;
         var overlong = new Array(70001).join("y");
@@ -906,8 +815,6 @@ TestCase {
             cfg_updateChecksEnabled: true,
             cfg_enableNotifications: true
         });
-        if (!page)
-            return;
         findChild(page, "widgetUpdatesDisclosure").clicked();
         wait(0);
         var cases = [
@@ -932,7 +839,6 @@ TestCase {
 
     function test_customRefreshStaysVisibleWhileTypingAPresetPrefix() {
         var page = createPage("../contents/ui/configGeneral.qml", {cfg_refreshInterval: 45});
-        if (!page) return;
         var combo = findChild(page, "refreshPresetCombo");
         var spin = findChild(page, "refreshIntervalSpin");
         var nextControl = findChild(page, "refreshOnOpenCheck");
@@ -961,8 +867,6 @@ TestCase {
             cfg_commandPath: "/usr/bin/codexbar",
             cfg_refreshInterval: 300
         });
-        if (!page)
-            return;
         var combo = findChild(page, "refreshPresetCombo");
         var intervalSpin = findChild(page, "refreshIntervalSpin");
         verify(combo !== null && intervalSpin !== null);
@@ -988,11 +892,8 @@ TestCase {
         }
     }
 
-    // The update status label renders the pending runtime status text, and
-    // stays hidden while the status is empty.
     function test_closedCliSectionKeepsReleaseAndFailureFeedback() {
         var page = createPage("../contents/ui/configGeneral.qml");
-        if (!page) return;
         var managed = findChild(page, "managedCliController");
         managed.result = Object.assign({}, managed.result, {status: "ready", version: "0.61.0"});
         var releases = findChild(page, "cliReleaseController");
@@ -1017,8 +918,6 @@ TestCase {
             cfg_commandPath: "/usr/bin/codexbar",
             cfg_updateChecksEnabled: true
         });
-        if (!page)
-            return;
         var all = [];
         walkPageObjects(page, all);
         var labels = all.filter(function(item) {
@@ -1039,8 +938,6 @@ TestCase {
         var page = createPage("../contents/ui/configGeneral.qml", {
             cfg_commandPath: "/usr/bin/codexbar"
         });
-        if (!page)
-            return;
         compare(page.lastUpdateCheckText(""), "Last checked: never");
         compare(page.lastUpdateCheckText("not-a-date"), "Last checked: never");
         var dated = page.lastUpdateCheckText("2026-09-21T12:00:00Z");
@@ -1054,8 +951,6 @@ TestCase {
         var page = createPage("../contents/ui/configGeneral.qml", {
             cfg_commandPath: "/usr/bin/codexbar"
         });
-        if (!page)
-            return;
         compare(page.costHistoryRangeEditPending, false);
         page.editCostHistoryDays(90);
         compare(page.cfg_costHistoryDays, 90);
@@ -1100,7 +995,6 @@ TestCase {
             properties = {cfg_aiInsightsEnabled: true, cfg_aiInsightsProvider: "ollama"};
         }
         var page = createPage("../contents/ui/" + data.source, properties);
-        if (!page) return;
         if (data.control === "autoUpdateIntervalHoursSpin")
             findChild(page, "widgetUpdatesDisclosure").clicked();
         var control = findChild(page, data.control);
@@ -1119,7 +1013,6 @@ TestCase {
             cfg_identifiedTokensEnabled: false, cfg_identifiedTokensHistoryDays: 17,
             cfg_identifiedTokensSshHost: "build@host", cfg_autoUpdateIntervalHours: 48
         });
-        if (!page) return;
         var widget = findChild(page, "widgetUpdatesDisclosure");
         var cli = findChild(page, "cliUpdatesDisclosure");
         var days = findChild(page, "identifiedDaysSpin");

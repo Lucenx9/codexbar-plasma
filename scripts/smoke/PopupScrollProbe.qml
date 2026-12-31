@@ -152,7 +152,7 @@ Item {
                         "the first quota is not visible before opening accounts");
                     probe.accountPreviewStage = -1;
                     var accountPreviewAccepted = popup.grabToImage(function(result) {
-                        probe.verify(result.saveToFile(probe.imagePath.replace(".png", "-accounts.png")),
+                        probe.verify(result.saveToFile(probe.imagePath.replace(/\.png$/, "-accounts.png")),
                             "the collapsed account preview could not be saved");
                         probe.accountPreviewStage = 1;
                     });
@@ -201,10 +201,14 @@ Item {
                 applet.selectAccount("claude", "");
             } else if (probe.step === 7) {
                 probe.verify(Math.abs(scroll.contentItem.contentY) < 1, "clearing an account override retained the previous scroll");
+                scroll.contentItem.contentY = 400;
+                probe.verify(scroll.contentItem.contentY > 0, "could not scroll before leaving the provider");
                 applet.selectGlobalView("overview");
             } else if (probe.step === 8) {
+                probe.verify(applet.overviewSelected, "failed to open Overview");
                 applet.openProviderFromPanel("claude");
             } else if (probe.step === 9) {
+                probe.verify(applet.selectedProviderID === "claude", "failed to return to Claude");
                 probe.verify(Math.abs(scroll.contentItem.contentY) < 1, "returning from a global view retained an unrelated scroll");
                 var provider = Object.assign({}, applet.selectedProviderData, {
                     error: new Array(17).join("Synthetic bounded error detail. ")

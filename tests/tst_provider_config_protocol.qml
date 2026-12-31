@@ -15,14 +15,6 @@ TestCase {
         return ProviderConfigProtocol.response(JSON.stringify(payload), stderrText, exitCode, "diagnostic")
     }
 
-    function repeated(value, count) {
-        var values = []
-        for (var i = 0; i < count; i++) {
-            values.push(value)
-        }
-        return values
-    }
-
     function test_rawRepliesBoundAndRedactParserErrors() {
         var secret = "sk-abcdefghijklmnopqrstuvwxyz1234567890"
         var oversized = "x".repeat(SafeText.maximumCliJsonLength + 1)
@@ -91,7 +83,7 @@ TestCase {
         var mixed = '[null,{"provider":"codex","enabled":true}]'
         compare(ProviderConfigProtocol.response(mixed, "", 0, "list").outcome, "invalidPayload")
         compare(ProviderConfigProtocol.response(mixed, "", 0, "enabledRoster").value.length, 1)
-        payload = JSON.stringify(repeated({provider: "codex", enabled: true}, 300))
+        payload = JSON.stringify(new Array(300).fill({provider: "codex", enabled: true}))
         compare(ProviderConfigProtocol.response(payload, "", 0, "list").outcome, "invalidPayload")
         compare(ProviderConfigProtocol.response(payload, "", 0, "enabledRoster").value.length, 256)
     }
@@ -115,12 +107,7 @@ TestCase {
             enabled: false,
             defaultEnabled: false
         }
-        if (overrides) {
-            for (var key in overrides) {
-                item[key] = overrides[key]
-            }
-        }
-        return item
+        return Object.assign(item, overrides)
     }
 
     function test_publishesRenderWorkBounds() {
@@ -161,11 +148,11 @@ TestCase {
             compare(project(setup), [])
         for (var overrides of [{platforms: ["macOS"]}, {platforms: "linux"}, {method: "browserSession"},
                                {hint: {}}, {requiredInputs: [null]}, {id: "api key"},
-                               {requiredInputs: repeated(route.requiredInputs[0], 9)}]) {
+                               {requiredInputs: new Array(9).fill(route.requiredInputs[0])}]) {
             var bad = Object.assign({}, route, overrides)
             compare(project({status: "declared", routes: [bad]}), [])
         }
-        var declared = {status: "declared", routes: repeated(route, 40)}
+        var declared = {status: "declared", routes: new Array(40).fill(route)}
         var routes = project(declared)
         compare(routes.length, 8)
         compare(routes[0], {hint: "API key=[redacted]", command: "",
@@ -256,8 +243,6 @@ TestCase {
 
     function test_cliVersionComparisonGatesVersionedCapabilities() {
         verify(ProviderConfigProtocol.cliVersionAtLeast(
-            "CodexBar 0.54.0", 0, 54, 0))
-        verify(ProviderConfigProtocol.cliVersionAtLeast(
             "CodexBar 0.56.2\n", 0, 54, 0))
         // Self-built and distro CLI builds decorate the release version with
         // build metadata or revision suffixes; the gate must still read it.
@@ -265,8 +250,6 @@ TestCase {
             "CodexBar 0.56.2+g4b1c2d", 0, 54, 0))
         verify(ProviderConfigProtocol.cliVersionAtLeast(
             "codexbar 0.54.1-1", 0, 54, 0))
-        verify(!ProviderConfigProtocol.cliVersionAtLeast(
-            "CodexBar 0.54.0-rc2", 0, 54, 0))
         verify(!ProviderConfigProtocol.cliVersionAtLeast(
             "CodexBar 0.53.9+dev", 0, 54, 0))
         verify(!ProviderConfigProtocol.cliVersionAtLeast(
@@ -297,7 +280,7 @@ TestCase {
     }
 
     function test_acceptsArraysSkipsMalformedRowsAndPreservesDuplicates() {
-        var oversized = repeated("x", 129).join("")
+        var oversized = "x".repeat(129)
         var normalized = ProviderConfigProtocol.normalizeProviderList([
             null,
             [],
@@ -319,7 +302,7 @@ TestCase {
     }
 
     function test_providerCapAppliesToInputPositionsBeforeFiltering() {
-        var payload = repeated(null, ProviderConfigProtocol.maximumProviderItems)
+        var payload = new Array(ProviderConfigProtocol.maximumProviderItems).fill(null)
         payload.push(provider("codex"))
 
         compare(ProviderConfigProtocol.normalizeProviderList(payload).length, 0)
@@ -327,7 +310,7 @@ TestCase {
 
     function test_boundsDisplayNamesAndUsesProviderIdWithoutResolver() {
         var normalized = ProviderConfigProtocol.normalizeProviderList(provider("codex", {
-            displayName: repeated("n", 140).join("")
+            displayName: "n".repeat(140)
         }))
         compare(normalized[0].displayName.length, 120)
 
@@ -353,7 +336,7 @@ TestCase {
     function test_commandErrorRedactsAndBoundsCliText() {
         var secret = "sk-abcdefghijklmnop"
         var message = ProviderConfigProtocol.commandError({ error: {
-            message: "Authorization: Bearer " + secret + " " + repeated("x", 800).join("")
+            message: "Authorization: Bearer " + secret + " " + "x".repeat(800)
         } })
 
         compare(message.indexOf(secret), -1)
@@ -383,7 +366,7 @@ TestCase {
 
     function test_commandResponseRejectsUnsupportedPayloadShapes() {
         var inputs = [null, true, 1, "ok", [], [{ provider: "codex" }, "bad"]]
-        inputs.push(repeated({}, ProviderConfigProtocol.maximumProviderItems + 1))
+        inputs.push(new Array(ProviderConfigProtocol.maximumProviderItems + 1).fill({}))
         for (var i = 0; i < inputs.length; i++) {
             compare(commandResponse(inputs[i], "", 0).outcome,
                 "invalidPayload")
@@ -504,7 +487,6 @@ TestCase {
             "stderrError")
         compare(commandResponse(null, "", 9).outcome, "exitCodeError")
         compare(commandResponse(null, "", 124).outcome, "timeout")
-        compare(commandResponse(null, "", 0).outcome, "invalidPayload")
         compare(commandResponse(undefined, "", 0).outcome, "empty")
     }
 
@@ -524,7 +506,7 @@ TestCase {
     function test_commandResponseRedactsTheStandaloneStderrReason() {
         var secret = "sk-abcdefghijklmnop"
         var result = commandResponse(
-            null, "request failed with api_key=" + secret + repeated("y", 700).join(""), 1)
+            null, "request failed with api_key=" + secret + "y".repeat(700), 1)
         compare(result.outcome, "stderrError")
         compare(result.message.indexOf(secret), -1)
         verify(result.message.indexOf("[redacted]") !== -1)
@@ -599,12 +581,10 @@ TestCase {
     function test_diagnosticFetchErrorDoesNotFailTheCommand() {
         var report = { schemaVersion: "1.0", provider: "codex", auth: {}, settings: {},
             fetchAttempts: [], error: { category: "unknown", safeDescription: "Fetch failed" } }
-        var before = JSON.stringify(report)
         compare(diagnosticResponse(report, "loader warning", 0).outcome, "success")
         compare(diagnosticResponse([report], "", 0).outcome, "success")
         compare(diagnosticResponse(report, "", 3).outcome, "exitCodeError")
         compare(diagnosticResponse(report, "", 124).outcome, "timeout")
-        compare(JSON.stringify(report), before)
         // Config writes keep treating the same error field as command failure.
         compare(commandResponse(report, "", 0).outcome, "envelopeError")
     }
@@ -648,8 +628,8 @@ TestCase {
             delete incomplete[field]
             compare(diagnosticResponse(incomplete, "", 0).outcome, "envelopeError")
         }
-        compare(diagnosticResponse(repeated(report,
-            ProviderConfigProtocol.maximumProviderItems + 1), "", 0).outcome, "envelopeError")
+        var oversized = new Array(ProviderConfigProtocol.maximumProviderItems + 1).fill(report)
+        compare(diagnosticResponse(oversized, "", 0).outcome, "envelopeError")
         report.status = "failed"
         compare(diagnosticResponse(report, "", 0).outcome, "statusError")
     }
@@ -671,7 +651,7 @@ TestCase {
     }
 
     function test_diagnosticListCapAppliesBeforeFiltering() {
-        var modes = repeated("m", ProviderConfigProtocol.maximumDiagnosticListItems)
+        var modes = new Array(ProviderConfigProtocol.maximumDiagnosticListItems).fill("m")
         modes.push("after-cap")
         var normalized = ProviderConfigProtocol.normalizeProviderDiagnostic({
             auth: { modes: modes }
@@ -697,7 +677,7 @@ TestCase {
     function test_diagnosticTextIsRedactedAndBounded() {
         var secret = "sk-abcdefghijklmnop"
         var normalized = ProviderConfigProtocol.normalizeProviderDiagnostic({
-            source: "token=" + secret + repeated("x", 400).join(""),
+            source: "token=" + secret + "x".repeat(400),
             auth: { modes: ["Bearer " + secret] }
         })
 

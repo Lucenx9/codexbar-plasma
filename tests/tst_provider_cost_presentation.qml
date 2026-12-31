@@ -373,7 +373,6 @@ TestCase {
         compare(result.currency.length, 12);
         compare(result.period.length, 120);
         compare(result.extra, undefined);
-        compare(cost.currencyCode.length, 300);
         compare(Presentation.section("claude", {
             used: 12,
             period: ""

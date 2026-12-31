@@ -160,7 +160,8 @@ export function boundedDisplayText(value, maximumLength) {
         .replace(/[\u0000-\u001f\u007f]/g, " ")
         .replace(/\s+/g, " ")
         .trim()
-    return truncatedText(text, limit)
+    // Compose decomposed accents before a display cut can separate them from their base.
+    return truncatedText(text.length > limit ? text.normalize("NFC") : text, limit)
 }
 
 // Dynamic-loader warnings reach stderr before the CLI produces any output, so

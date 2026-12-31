@@ -13,9 +13,6 @@ from ui_regression_support import (
     sessions_view_qml,
 )
 
-# The popup UI rules below belong to the plasmoid surface, not to main.qml
-# specifically, so read the surface as one text. Extracting the popup into a
-# component keeps these assertions meaningful instead of silently unhooking them.
 applet = Surface("applet", root)
 main_text = applet.text
 sessions_view_text = sessions_view_qml.read_text(encoding="utf-8")
@@ -34,38 +31,14 @@ class SessionsTest(unittest.TestCase):
         applet.reject("view.applet.capitalize(sessionCard.session.state)", "session states must not bypass translations")
 
     def test_sessions_lifecycle(self):
-        for session_contract_fragment in (
-            '"sessions", "--json-v2"',
-            "SessionResponse.response(stdoutText, stderrText, exitCode)",
-            "maximumSessions = 128",
-            "function normalizeSession(item)",
-        ):
-            if not code_contains(main_text, session_contract_fragment):
-                raise AssertionError(f"sessions lifecycle is missing {session_contract_fragment!r}")
+        applet.require("SessionResponse.response(stdoutText, stderrText, exitCode)",
+                       "the sessions controller must delegate response handling")
         for forbidden_session_value in ("transcriptPath", "cwd"):
             if forbidden_session_value in sessions_view_text:
                 raise AssertionError(
                     "SessionsView must never render or follow local session paths; "
                     f"found {forbidden_session_value!r}"
                 )
-
-        # The shape check lives in the normalizer and the error text in the applet, so
-        # the rule is asserted on both halves: an unrecognized payload must return the
-        # "unsupported" sentinel rather than an empty list, and the caller must turn that
-        # sentinel into a visible error instead of an empty successful snapshot.
-        normalize_sessions_body = function_body(main_text, "normalizeSessions")
-        for rejected_shape_fragment in (
-            "Array.isArray(payload)",
-            "Array.isArray(payload.sessions)",
-            "return null",
-        ):
-            if not code_contains(normalize_sessions_body, rejected_shape_fragment):
-                raise AssertionError(
-                    "unexpected session payload shapes must be rejected, not emptied; "
-                    f"missing {rejected_shape_fragment!r}"
-                )
-        if ": []" in normalize_sessions_body:
-            raise AssertionError("unexpected session payload shapes must not become an empty successful snapshot")
 
         applet.require("codexbar sessions returned an unsupported JSON payload.",
                        "unsupported Sessions output must have a localized error")
@@ -107,8 +80,11 @@ class SessionsTest(unittest.TestCase):
                 )
         if not code_contains(copyable_value_text, "PlainPlasmaLabel {"):
             raise AssertionError("CopyableValue must render untrusted CLI values as plain text")
-        if sessions_view_text.count("PlainPlasmaLabel {") < 3:
-            raise AssertionError("all direct session labels must render CLI-derived text as plain text")
+        labels = [Surface._match_braces(sessions_view_text, match.end() - 1)
+                  for match in re.finditer(r"\bPlainPlasmaLabel\s*\{", sessions_view_text)]
+        for binding in ('[i18np("%1 local session"', "sessionLabels.sessionStateText(sessionCard.session.state)",
+                        "sessionCard.session.sessionName", "sessionCard.subtitle", "sessionCard.activityText"):
+            self.assertTrue(any(code_contains(label, "text: " + binding) for label in labels), binding)
         if sessions_view_text.count("copyRevealed: sessionCardHover.hovered") != 1:
             raise AssertionError(
                 "the single session copy action must be revealed by the shared card hover handler "

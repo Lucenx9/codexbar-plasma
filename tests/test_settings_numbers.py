@@ -90,7 +90,8 @@ TestCase {
         page.cfg_costHistoryDays = data.value;
         compare(field.valueFromText("", locale), data.value);
         compare(field.valueFromText("invalid", locale), data.value);
-        compare(field.valueFromText(String(data.value) + " units", locale), data.value);
+        var legacy = data.value - 1;
+        compare(field.valueFromText(String(legacy) + " units", locale), legacy);
     }
 }
 '''

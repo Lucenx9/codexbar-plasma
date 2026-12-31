@@ -13,6 +13,11 @@ TestCase {
                 stamp: "123 42 /synthetic/space name\twith\na newline.json"
             },
             {
+                tag: "escaped-checksum-filename",
+                stdout: "\\123 42 /synthetic/path\\nname.json\n",
+                stamp: "\\123 42 /synthetic/path\\nname.json"
+            },
+            {
                 tag: "missing",
                 stdout: "missing",
                 stamp: "missing"

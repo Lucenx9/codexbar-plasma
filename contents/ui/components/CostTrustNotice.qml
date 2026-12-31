@@ -34,7 +34,7 @@ PlainNote {
         if (presentationVisible
                 && plainText.length > 0
                 && noticeState.shouldShow === true) {
-            dismissNotice()
+            updateNoticeState(true)
         }
     }
     Component.onCompleted: scheduleRefreshNoticeState()
@@ -44,7 +44,7 @@ PlainNote {
 
         interval: 0
         repeat: false
-        onTriggered: noticeRoot.refreshNoticeState()
+        onTriggered: noticeRoot.updateNoticeState(false)
     }
 
     function scheduleRefreshNoticeState() {
@@ -52,14 +52,6 @@ PlainNote {
         // Coalesce both bindings before touching the shared dismissal store so
         // one provider's warning cannot overwrite another provider's state.
         noticeRefresh.restart()
-    }
-
-    function refreshNoticeState() {
-        updateNoticeState(false)
-    }
-
-    function dismissNotice() {
-        updateNoticeState(true)
     }
 
     function updateNoticeState(shouldDismiss) {

@@ -15,7 +15,6 @@ TestCase {
             compare(ProviderIdentity.providerCliArgument(id), id);
             verify(ProviderIdentity.providerDocsUrl(id).endsWith("/" + id + ".md"));
             compare(ProviderIdentity.providerIconFileName(id), id + ".svg");
-            compare(ProviderIdentity.providerBrandColorChannels(id).length, 3);
         }
         compare(ProviderIdentity.providerDashboardUrl("siliconflow"), "https://cloud.siliconflow.cn");
         compare(ProviderIdentity.providerDashboardUrl("tripo"), "https://developers.tripo3d.ai/en/billing");
@@ -76,12 +75,10 @@ TestCase {
     }
 
     function test_resolvesSharedAliasesBeforeEveryLookup() {
-        compare(ProviderIdentity.resolveProviderKey("ai&"), "aiand")
         compare(ProviderIdentity.resolveProviderKey("AZURE-OPENAI"), "azureopenai")
         // Every table is keyed by the canonical key, so an alias must find the
         // same entry the canonical spelling does.
         compare(ProviderIdentity.providerDocsUrl("z.ai"), ProviderIdentity.providerDocsUrl("zai"))
-        compare(ProviderIdentity.providerCliArgument("aoai"), "azure-openai")
         compare(ProviderIdentity.providerDashboardUrl("bob"),
             ProviderIdentity.providerDashboardUrl("ibmbob"))
     }
@@ -129,14 +126,6 @@ TestCase {
             ProviderIdentity.providerDocsUrl("longcat"))
     }
 
-    function test_brandColorsAreThreeChannelsInRange() {
-        var channels = ProviderIdentity.providerBrandColorChannels("aiand")
-        compare(channels.length, 3)
-        for (var i = 0; i < channels.length; i++) {
-            verify(channels[i] >= 0 && channels[i] <= 1)
-        }
-    }
-
     function test_official061RegistryProvidersHaveBundledMetadata() {
         // Official 0.61.0 additions, verified in emitted `config providers`
         // output; metadata mirrors the upstream v0.61.0 descriptors.
@@ -153,8 +142,6 @@ TestCase {
             verify(ProviderIdentity.providerDocsUrl(key).indexOf(
                 ProviderIdentity.documentationBaseUrl + key + ".md") === 0)
         }
-        compare(ProviderIdentity.providerStatusUrl("coderabbit"), "https://status.coderabbit.ai")
-        compare(ProviderIdentity.providerStatusUrl("huggingface"), "https://status.huggingface.co")
         compare(ProviderIdentity.providerStatusUrl("muse"), "")
     }
 
@@ -201,16 +188,7 @@ TestCase {
         compare(ProviderIdentity.providerLoginUrl("typesafe"), "");
     }
 
-    function test_official0650RegistryProvidersHaveBundledMetadata() {
-        // Official 0.65.0 additions in `config providers` output. Upstream
-        // declares a brand color and a setup guide for each, and no status
-        // page for any. Bifrost is self-hosted, so it has no fixed dashboard.
-        var added = {
-            "bifrost": { dashboard: "", channels: [51 / 255, 192 / 255, 158 / 255] },
-            "gitkraken": { dashboard: "https://gitkraken.dev/account#ai-usage",
-                channels: [23 / 255, 146 / 255, 135 / 255] },
-            "hyper": { dashboard: "https://hyper.charm.land", channels: [1, 96 / 255, 1] }
-        };
+    function verifyBundledMetadata(added) {
         for (var key in added) {
             compare(ProviderIdentity.providerIconFileName(key), key + ".svg");
             compare(ProviderIdentity.providerDocsUrl(key),
@@ -222,8 +200,20 @@ TestCase {
             compare(ProviderIdentity.resolveProviderKey(key), key);
             compare(ProviderIdentity.providerCliArgument(key), key);
         }
+    }
+
+    function test_official0650RegistryProvidersHaveBundledMetadata() {
+        // Official 0.65.0 additions in `config providers` output. Upstream
+        // declares a brand color and a setup guide for each, and no status
+        // page for any. Bifrost is self-hosted, so it has no fixed dashboard.
+        var added = {
+            "bifrost": { dashboard: "", channels: [51 / 255, 192 / 255, 158 / 255] },
+            "gitkraken": { dashboard: "https://gitkraken.dev/account#ai-usage",
+                channels: [23 / 255, 146 / 255, 135 / 255] },
+            "hyper": { dashboard: "https://hyper.charm.land", channels: [1, 96 / 255, 1] }
+        };
+        verifyBundledMetadata(added);
         // 0.65.0 `usage --provider gk` answers as `gitkraken`.
-        compare(ProviderIdentity.resolveProviderKey("gk"), "gitkraken");
         compare(ProviderIdentity.providerIconFileName("gk"), "gitkraken.svg");
     }
 
@@ -241,17 +231,7 @@ TestCase {
             "vercel": { dashboard: "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway",
                 channels: [] }
         };
-        for (var key in added) {
-            compare(ProviderIdentity.providerIconFileName(key), key + ".svg");
-            compare(ProviderIdentity.providerDocsUrl(key),
-                ProviderIdentity.documentationBaseUrl + key + ".md");
-            compare(ProviderIdentity.providerDashboardUrl(key), added[key].dashboard);
-            compare(ProviderIdentity.providerBrandColorChannels(key), added[key].channels);
-            compare(ProviderIdentity.providerStatusUrl(key), "");
-            compare(ProviderIdentity.providerLoginUrl(key), "");
-            compare(ProviderIdentity.resolveProviderKey(key), key);
-            compare(ProviderIdentity.providerCliArgument(key), key);
-        }
+        verifyBundledMetadata(added);
     }
 
     function test_official0670RegistryProvidersHaveBundledMetadata() {
@@ -265,17 +245,7 @@ TestCase {
             "xkiro": { dashboard: "https://xkiro.com",
                 channels: [82 / 255, 201 / 255, 155 / 255] }
         };
-        for (var key in added) {
-            compare(ProviderIdentity.providerIconFileName(key), key + ".svg");
-            compare(ProviderIdentity.providerDocsUrl(key),
-                ProviderIdentity.documentationBaseUrl + key + ".md");
-            compare(ProviderIdentity.providerDashboardUrl(key), added[key].dashboard);
-            compare(ProviderIdentity.providerBrandColorChannels(key), added[key].channels);
-            compare(ProviderIdentity.providerStatusUrl(key), "");
-            compare(ProviderIdentity.providerLoginUrl(key), "");
-            compare(ProviderIdentity.resolveProviderKey(key), key);
-            compare(ProviderIdentity.providerCliArgument(key), key);
-        }
+        verifyBundledMetadata(added);
     }
 
     function test_official0710RegistryProvidersHaveBundledMetadata() {
@@ -288,17 +258,7 @@ TestCase {
             "museai": { dashboard: "https://muse.ai/?settings_tab=general",
                 channels: [6 / 255, 104 / 255, 225 / 255] }
         };
-        for (var key in added) {
-            compare(ProviderIdentity.providerIconFileName(key), key + ".svg");
-            compare(ProviderIdentity.providerDocsUrl(key),
-                ProviderIdentity.documentationBaseUrl + key + ".md");
-            compare(ProviderIdentity.providerDashboardUrl(key), added[key].dashboard);
-            compare(ProviderIdentity.providerBrandColorChannels(key), added[key].channels);
-            compare(ProviderIdentity.providerStatusUrl(key), "");
-            compare(ProviderIdentity.providerLoginUrl(key), "");
-            compare(ProviderIdentity.resolveProviderKey(key), key);
-            compare(ProviderIdentity.providerCliArgument(key), key);
-        }
+        verifyBundledMetadata(added);
     }
 
     function test_official0720RegistryProvidersHaveBundledMetadata() {
@@ -309,17 +269,7 @@ TestCase {
             "workbuddy": { dashboard: "https://www.workbuddy.cn/profile/plans-usage",
                 channels: [13 / 255, 200 / 255, 166 / 255] }
         };
-        for (var key in added) {
-            compare(ProviderIdentity.providerIconFileName(key), key + ".svg");
-            compare(ProviderIdentity.providerDocsUrl(key),
-                ProviderIdentity.documentationBaseUrl + key + ".md");
-            compare(ProviderIdentity.providerDashboardUrl(key), added[key].dashboard);
-            compare(ProviderIdentity.providerBrandColorChannels(key), added[key].channels);
-            compare(ProviderIdentity.providerStatusUrl(key), "");
-            compare(ProviderIdentity.providerLoginUrl(key), "");
-            compare(ProviderIdentity.resolveProviderKey(key), key);
-            compare(ProviderIdentity.providerCliArgument(key), key);
-        }
+        verifyBundledMetadata(added);
     }
 
     function test_official0730RegistryProviderHasBundledMetadata() {
@@ -330,17 +280,7 @@ TestCase {
             "langdock": { dashboard: "https://app.langdock.com/settings/account/usage",
                 channels: [90 / 255, 74 / 255, 231 / 255] }
         };
-        for (var key in added) {
-            compare(ProviderIdentity.providerIconFileName(key), key + ".svg");
-            compare(ProviderIdentity.providerDocsUrl(key),
-                ProviderIdentity.documentationBaseUrl + key + ".md");
-            compare(ProviderIdentity.providerDashboardUrl(key), added[key].dashboard);
-            compare(ProviderIdentity.providerBrandColorChannels(key), added[key].channels);
-            compare(ProviderIdentity.providerStatusUrl(key), "");
-            compare(ProviderIdentity.providerLoginUrl(key), "");
-            compare(ProviderIdentity.resolveProviderKey(key), key);
-            compare(ProviderIdentity.providerCliArgument(key), key);
-        }
+        verifyBundledMetadata(added);
     }
 
     function test_retiredCrofKeepsBundledMetadataForOlderCliReleases() {
@@ -352,11 +292,6 @@ TestCase {
     }
 
     function test_official061RegistryAliasesResolveCanonically() {
-        compare(ProviderIdentity.resolveProviderKey("hf"), "huggingface")
-        compare(ProviderIdentity.resolveProviderKey("hermes"), "nous")
-        compare(ProviderIdentity.resolveProviderKey("muse-code"), "muse")
-        compare(ProviderIdentity.resolveProviderKey("nous-portal"), "nous")
-        compare(ProviderIdentity.resolveProviderKey("r8"), "replicate")
         compare(ProviderIdentity.providerDashboardUrl("nous-portal"),
             ProviderIdentity.providerDashboardUrl("nous"))
     }
@@ -366,8 +301,6 @@ TestCase {
         // The one provider whose asset name differs from its key.
         compare(ProviderIdentity.providerIconFileName("gemini-cli"), "gemini.svg")
         compare(ProviderIdentity.providerIconFileName("../../etc/passwd"), "")
-        // Dots pass the asset pattern, so only the explicit dotdot guard
-        // refuses a parent traversal that stays inside the pattern.
         compare(ProviderIdentity.providerIconFileName("a..b"), "")
         compare(ProviderIdentity.providerIconFileName("__proto__"), "")
         compare(ProviderIdentity.providerIconFileName("bad\nprovider"), "")

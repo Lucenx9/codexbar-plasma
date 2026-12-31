@@ -1,4 +1,4 @@
-"""Shell fragment assertions must fail when their source cannot be inspected."""
+"""Check QML object scope and fail closed when shell assertions cannot read their sources."""
 
 import os
 from pathlib import Path
@@ -13,7 +13,8 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts/lib"))
-from qml_surfaces import surface_files
+from qml_surfaces import Surface, surface_files
+from ui_regression_support import code_contains, enclosing_element, id_block, require_block_fragment
 
 
 class QmlSurfaceAssertionsTests(unittest.TestCase):
@@ -35,6 +36,30 @@ class QmlSurfaceAssertionsTests(unittest.TestCase):
              helper, str(source), needle],
             input="", capture_output=True, text=True, timeout=5,
         )
+
+    def test_ui_checks_stay_within_the_exact_object(self):
+        source = """Item { id: providerTabsBar
+            Label {
+                Item { Rectangle {} }
+                id: providerTab
+                opacity: 0.5
+            }
+            Label { id: sibling; wrapMode: Text.WordWrap }
+        }"""
+        self.main.write_text(source)
+        self.assertEqual(Surface("applet", self.root).id_block("providerTab"), id_block(source, "providerTab"))
+        self.assertIn("opacity: 0.5", id_block(source, "providerTab"))
+        self.assertNotIn("sibling", id_block(source, "providerTab"))
+        self.assertEqual(enclosing_element(source.splitlines(), 4), "Label")
+        with mock.patch("ui_regression_support.root", self.root):
+            with self.assertRaisesRegex(AssertionError, "missing expected UI fragment"):
+                require_block_fragment(self.main, "id: providerTab", "wrapMode: Text.WordWrap")
+
+    def test_code_layout_normalization_preserves_strings(self):
+        source = """// A neighbour's label
+        function (value) { return i18n("a;b  c"); }"""
+        self.assertTrue(code_contains(source, 'function(value) { return i18n("a;b  c") }'))
+        self.assertFalse(code_contains(source, 'i18n("a b c")'))
 
     def test_valid_sources_distinguish_matches_from_absence(self):
         for helper, source in (("require_in_surface", "applet"),

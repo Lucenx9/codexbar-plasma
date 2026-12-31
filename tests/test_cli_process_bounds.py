@@ -19,6 +19,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts/lib"))
+from fixture_process import start_time, stop_process
 from qml_surfaces import Surface
 
 UI_DEADLINE_MS = 100
@@ -143,16 +144,6 @@ def shrink(text, deadline, sweeper):
     return text[:start] + "interval: 50" + text[end:]
 
 
-def start_time(pid):
-    """Return the /proc start time of a live, non-zombie process, else None."""
-    try:
-        stat = Path(f"/proc/{pid}/stat").read_text()
-    except OSError:
-        return None
-    fields = stat[stat.rindex(")") + 2:].split()
-    return None if fields[0] in ("Z", "X") else fields[19]
-
-
 class CliProcessBoundTests(unittest.TestCase):
     def test_provider_settings_dispatcher_bounds_hung_descendants(self):
         for parent_exits_on_term in (False, True):
@@ -229,15 +220,9 @@ TestCase {
                         # GNU timeout creates a separate process group; clean
                         # each recorded survivor as well as the engine shell.
                         for pid, started in seen:
-                            if start_time(pid) == started:
-                                try:
-                                    os.kill(pid, signal.SIGKILL)
-                                except ProcessLookupError:
-                                    pass
-                        try:
+                            stop_process(pid, started)
+                        if process.poll() is None:
                             os.killpg(process.pid, signal.SIGKILL)
-                        except ProcessLookupError:
-                            pass
                         process.wait(timeout=5)
 
     def test_hung_cli_and_descendants_exit_after_timeout_or_retirement(self):
@@ -299,10 +284,7 @@ exec "$(dirname "$0")/$1"
             finally:
                 survivors = [key for key in seen if start_time(key[1]) == key[2]]
                 for name, pid, started in survivors:
-                    try:
-                        os.kill(pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
+                    stop_process(pid, started)
                 until = time.monotonic() + 5
                 while time.monotonic() < until and any(start_time(key[1]) == key[2] for key in survivors):
                     time.sleep(0.05)
@@ -312,8 +294,7 @@ exec "$(dirname "$0")/$1"
             if "SKIP" in output:
                 self.skipTest("CLI owners need the optional KDE QML modules")
             # Every owner spawned its CLI and the CLI's child.
-            self.assertEqual(sorted({key[0] for key in seen}), sorted(SCRIPTS), output)
-            self.assertEqual(len(seen), 2 * len(SCRIPTS), output)
+            self.assertCountEqual([key[0] for key in seen], SCRIPTS * 2, output)
             late = sorted(f"{name} pid {pid}" for (name, pid, started), at in seen.items()
                           if (name, pid, started) not in exited
                           or exited[(name, pid, started)] - at > EXIT_WITHIN_SECONDS)

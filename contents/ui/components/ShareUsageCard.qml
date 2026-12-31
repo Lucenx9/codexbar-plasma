@@ -10,12 +10,8 @@ Rectangle {
     readonly property bool wide: width >= Kirigami.Units.gridUnit * 38
     readonly property real inset: Kirigami.Units.gridUnit * (wide ? 2.5 : 1.5)
     readonly property color ink: Kirigami.Theme.textColor
-    readonly property color ruleColor: withAlpha(ink, 0.12)
-    readonly property color secondaryInk: withAlpha(ink, 0.72)
-
-    function withAlpha(color, opacity) {
-        return Qt.rgba(color.r, color.g, color.b, opacity)
-    }
+    readonly property color ruleColor: Qt.alpha(ink, 0.12)
+    readonly property color secondaryInk: Qt.alpha(ink, 0.72)
 
     objectName: "shareUsageCard"
     implicitHeight: content.implicitHeight + inset * 2
@@ -193,7 +189,7 @@ Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: rowContent.implicitHeight + Kirigami.Units.largeSpacing * 2
                             radius: Kirigami.Units.cornerRadius * 1.5
-                            color: card.withAlpha(card.ink, 0.04)
+                            color: Qt.alpha(card.ink, 0.04)
                             Rectangle {
                                 readonly property color brandColor: row.modelData.color
                                 objectName: "shareProviderIndicator"

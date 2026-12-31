@@ -5,19 +5,16 @@ import unittest
 from ui_regression_support import (
     Surface,
     code_contains,
-    provider_cost_section_qml,
     root,
     spend_view_qml,
 )
 
 
-# Surface checks follow the applet owner across extracted popup components.
 class SpendViewTest(unittest.TestCase):
     def setUp(self):
         self.applet = Surface("applet", root)
         self.spend_text = spend_view_qml.read_text(encoding="utf-8")
         self.toggle_text = (root / "contents/ui/components/CostMetricToggle.qml").read_text(encoding="utf-8")
-        self.provider_section_text = provider_cost_section_qml.read_text(encoding="utf-8")
 
     def test_spend_follows_saved_provider_order(self):
         spend_provider_costs_body = self.applet.function_body("spendProviderCosts")
@@ -68,16 +65,7 @@ class SpendViewTest(unittest.TestCase):
         )
 
     def test_history_views_use_shared_metric_toggle(self):
-        # Both history views share one metric control; its checked buttons
-        # follow the applet setting after a click severs their bindings.
-        for metric_source, metric_text in (
-            ("SpendView.qml", self.spend_text),
-            ("ProviderCostSection.qml", self.provider_section_text),
-        ):
-            self.assertIn(
-                "Components.CostMetricToggle {", metric_text,
-                f"{metric_source} must use the shared Cost/Tokens toggle",
-            )
+        self.assertIn("Components.CostMetricToggle {", self.spend_text)
 
     def test_metric_toggle_restores_bindings_and_owns_button_theme(self):
         for toggle_fragment in (

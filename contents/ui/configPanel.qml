@@ -686,7 +686,8 @@ KCM.SimpleKCM {
                     Kirigami.MnemonicData.label: SafeText.plainTextAsMnemonicRichText(modelData.displayName)
                     Accessible.name: modelData.displayName
                     checked: selected
-                    enabled: selected || page.resolvedPanelProviderIDs.length < ProviderOrder.maximumProviderItems
+                    enabled: ProviderOrder.storableProviderID(modelData.provider).length > 0
+                        && (selected || page.resolvedPanelProviderIDs.length < ProviderOrder.maximumProviderItems)
                     onClicked: {
                         page.togglePanelProvider(modelData.provider, checked)
                         // Clicking severs the binding on `checked`; restore it so

@@ -125,7 +125,7 @@ PlasmoidItem {
     property bool notifyQuotaWarnings: Plasmoid.configuration.notifyQuotaWarnings !== false
     property bool notifyPredictivePaceWarnings: Plasmoid.configuration.notifyPredictivePaceWarnings === true
     property bool notifyLimitResets: Plasmoid.configuration.notifyLimitResets === true
-    property string menuBarDisplayMode: safeMenuBarDisplayMode(Plasmoid.configuration.menuBarDisplayMode)
+    property string menuBarDisplayMode: PanelDisplay.safeMode(Plasmoid.configuration.menuBarDisplayMode)
     property bool showPopupTabLabels: Plasmoid.configuration.showPopupTabLabels !== false
     property string providerOrderRaw: Plasmoid.configuration.providerOrder || ""
     property string panelProviderIDsRaw: Plasmoid.configuration.panelProviderIDs || ""
@@ -285,10 +285,6 @@ PlasmoidItem {
         usageLifecycleInitialized = true
         forgetInstalledWidgetUpdate()
         Qt.callLater(serviceWidgetUpdateRequest)
-    }
-
-    function safeMenuBarDisplayMode(value) {
-        return PanelDisplay.safeMode(value)
     }
 
     function safeCostHistoryMetric(value) {
@@ -1463,10 +1459,6 @@ PlasmoidItem {
             return { title: i18n("Open Devin…"), icon: "internet-services", action: "account-url", url: "https://app.devin.ai/settings/usage", enabled: true }
         case "factory":
             return { title: i18n("Open Droid in browser…"), icon: "internet-services", action: "account-url", url: "https://app.factory.ai", enabled: true }
-        case "manus":
-            return { title: title, icon: "internet-services", action: "account-url", url: "https://manus.im", enabled: true }
-        case "mimo":
-            return { title: title, icon: "internet-services", action: "account-url", url: "https://platform.xiaomimimo.com/api/v1/genLoginUrl?currentPath=%2F%23%2Fconsole%2Fbalance", enabled: true }
         case "perplexity":
             return { title: title, icon: "internet-services", action: "account-url", url: "https://www.perplexity.ai/", enabled: true }
         default:

@@ -156,7 +156,8 @@ TestCase {
     function test_invalidResults_data() {
         return [{tag: "malformed", script: "malformed"},
                 {tag: "structured", script: "structured"},
-                {tag: "missing", script: "missing"}];
+                {tag: "missing", script: "missing"},
+                {tag: "longdetail", script: "longdetail"}];
     }
     function test_failedProcessCannotReportSuccess_data() {
         return [{tag: "available", script: "failed-available"},
@@ -183,25 +184,11 @@ TestCase {
         compare(installed.count, 0);
         if (data.script === "structured") {
             compare(updater.errorText, "Widget updater is missing the required tool: jq");
+        } else if (data.script === "missing") {
+            compare(updater.errorText, "Widget updater script is missing from the installed package.");
+        } else if (data.script === "longdetail") {
+            compare(updater.errorText.length, 500);
         }
-        updater.updateChecksEnabled = false;
-    }
-    // A missing updater script is a packaging error, not a generic failure:
-    // the fallback JSON must surface the missing-updater text verbatim.
-    function test_missingUpdaterScriptReportsPackagingError() {
-        var updater = create("missing", {updateChecksEnabled: true});
-        tryCompare(recorded, "count", 1);
-        compare(updater.errorText, "Widget updater script is missing from the installed package.");
-        compare(succeeded.count, 0);
-        updater.updateChecksEnabled = false;
-    }
-    // Updater-controlled detail must stay bounded in the presented error:
-    // a 500-char detail plus its prefix collapses to the 500-char cap.
-    function test_longUpdaterDetailStaysBounded() {
-        var updater = create("longdetail", {updateChecksEnabled: true});
-        tryCompare(recorded, "count", 1);
-        compare(updater.errorText.length, 500);
-        compare(succeeded.count, 0);
         updater.updateChecksEnabled = false;
     }
     function test_timeoutCancelsRequestAndNextRunSucceeds() {

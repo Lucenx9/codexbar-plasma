@@ -45,7 +45,7 @@ function copyNormalizedProviderIDs(providerIDs) {
     var seenProviderIDs = ({})
     for (var i = 0; i < providerIDs.length; i++) {
         var providerID = providerIDs[i]
-        if (typeof providerID !== "string"
+        if (!providerID
                 || Normalizer.normalizedProviderID(providerID) !== providerID
                 || Guards.hasOwnKey(seenProviderIDs, providerID)) {
             return null

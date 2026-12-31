@@ -9,6 +9,31 @@ function normalizedProviderID(value) {
     return ProviderIdentity.normalizedProviderID(value);
 }
 
+// Empty text selects automatically. A manual selection with no providers
+// needs its own token. Neither that token nor commas can name a saved ID.
+var noneValue = "__none__";
+
+function storableProviderID(value) {
+    var id = normalizedProviderID(value);
+    return id === noneValue || id.includes(",") ? "" : id;
+}
+
+function selectionActive(value) {
+    return String(value || "").trim().length > 0;
+}
+
+function configuredSelection(value) {
+    return configuredProviderIDs(String(value || "").trim()).filter(id => id !== noneValue);
+}
+
+function selectionIDs(values) {
+    return Array.isArray(values) ? values.map(storableProviderID).filter(Boolean) : [];
+}
+
+function selectionText(providerIDs) {
+    return selectionIDs(providerIDs).join(",") || noneValue;
+}
+
 function configuredProviderIDs(value) {
     if (!value) {
         return [];
@@ -121,11 +146,11 @@ function settingsGroups(items, configuredValue) {
 // subset, but configured tokens without a matching item must survive so a
 // re-enabled provider returns to its configured position.
 function providerOrderTokens(items, configuredValue) {
-    var configured = configuredProviderIDs(configuredValue);
+    var configured = configuredSelection(configuredValue);
     var ordered = orderedItems(items, configuredValue);
     var liveProviderIDs = [];
     for (var i = 0; i < ordered.length; i++) {
-        var providerID = itemProviderID(ordered[i]);
+        var providerID = storableProviderID(itemProviderID(ordered[i]));
         if (providerID.length > 0 && liveProviderIDs.indexOf(providerID) === -1) {
             liveProviderIDs.push(providerID);
         }
@@ -195,22 +220,19 @@ function movedOrder(items, configuredValue, index, delta) {
 // current roster survive, so disabling a provider elsewhere does not silently
 // drop it from the selection on the next toggle.
 function toggledSelection(orderedProviderIDs, selectedProviderIDs, providerID, checked) {
-    var selected = Array.isArray(selectedProviderIDs) ? selectedProviderIDs : [];
-    var selectedSet = ({});
-    for (var i = 0; i < selected.length; i++) {
-        var normalizedSelected = normalizedProviderID(selected[i]);
-        if (normalizedSelected.length > 0) {
-            selectedSet[normalizedSelected] = true;
-        }
+    var selected = selectionIDs(selectedProviderIDs);
+    var key = storableProviderID(providerID);
+    if (!key) {
+        return selected;
     }
-
-    var key = normalizedProviderID(providerID);
-    if (key.length > 0) {
-        if (checked) {
-            selectedSet[key] = true;
-        } else if (Guards.hasOwnKey(selectedSet, key)) {
-            delete selectedSet[key];
-        }
+    var selectedSet = Object.create(null);
+    for (var i = 0; i < selected.length; i++) {
+        selectedSet[selected[i]] = true;
+    }
+    if (checked) {
+        selectedSet[key] = true;
+    } else {
+        delete selectedSet[key];
     }
 
     var result = [];
@@ -223,10 +245,11 @@ function toggledSelection(orderedProviderIDs, selectedProviderIDs, providerID, c
         }
     }
     for (var k = 0; k < selected.length; k++) {
-        var prior = normalizedProviderID(selected[k]);
-        if (prior.length > 0 && Guards.hasOwnKey(selectedSet, prior) && result.indexOf(prior) === -1) {
+        var prior = selected[k];
+        if (Guards.hasOwnKey(selectedSet, prior) && result.indexOf(prior) === -1) {
             result.push(prior);
         }
     }
-    return result;
+    // Refuse additions that would push saved, absent IDs past the parser limit.
+    return result.length <= maximumProviderItems ? result : selected;
 }

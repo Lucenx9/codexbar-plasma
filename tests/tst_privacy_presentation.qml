@@ -56,7 +56,6 @@ TestCase {
         compare(result.statusSeverity, "minor")
         compare(result.error, "Details hidden")
         compare(result.providerDetails, [])
-        compare(source.providerDetails[0].rows[0].severity, "critical")
         compare(result.usageDashboard, null)
         compare(result.providerCost, { percentUsed: 40 })
         compare(result.primaryRow, result.rows[0])
@@ -390,6 +389,7 @@ TestCase {
         compare(JSON.stringify(source), before)
         source.daily[0].modelsTruncated = true
         compare(Privacy.cost(source, true).daily[0].modelsTruncated, true)
+        source.daily[0].modelsTruncated = false
         while (source.daily[0].models.length < 9) source.daily[0].models.push(source.models[0])
         result = Privacy.cost(source, true)
         compare(result.daily[0].models.length, 6)

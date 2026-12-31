@@ -57,7 +57,6 @@ TestCase {
             delete input.usage.dataConfidence;
         }
         var result = Snapshot.normalize(input, nowMs);
-        result.error = "";
         result.primaryRow = result.rows[0];
         return result;
     }
@@ -209,28 +208,10 @@ TestCase {
     }
 
     function test_privacyRetentionAndRestartKeepConfidence_data() {
-        return [
-            {
-                tag: "estimated",
-                confidence: "estimated"
-            },
-            {
-                tag: "percent-only",
-                confidence: "percentOnly"
-            },
-            {
-                tag: "unknown",
-                confidence: "unknown"
-            },
-            {
-                tag: "exact",
-                confidence: "exact"
-            },
-            {
-                tag: "legacy",
-                confidence: ""
-            }
-        ];
+        return degradedConfidence_data().concat([
+            {tag: "exact", confidence: "exact"},
+            {tag: "legacy", confidence: ""}
+        ]);
     }
     function test_privacyRetentionAndRestartKeepConfidence(data) {
         var item = provider(data.confidence, 95);

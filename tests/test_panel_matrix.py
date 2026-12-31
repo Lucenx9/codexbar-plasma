@@ -16,16 +16,18 @@ class PanelMatrixTests(unittest.TestCase):
     def test_every_content_combination_is_captured_in_both_styles_and_orientations(self):
         expected = set(itertools.product(("standard", "minimal"), (False, True),
                                          (False, True), (False, True), (False, True)))
+        keys = ("showProviderInPanel", "showPercentInPanel", "showCreditsInPanel", "showMultiProviderInPanel")
         for vertical in (False, True):
             cases = matrix.matrix_cases(vertical)
-            actual = {(case["config"]["panelStyle"], *(case["config"][key] for key in matrix.CONTENTS))
+            actual = {(case["config"]["panelStyle"], *(case["config"][key] for key in keys))
                       for case in cases}
             self.assertEqual(actual, expected)
             self.assertEqual(len(cases), len({case["id"] for case in cases}))
             self.assertTrue(all(case["vertical"] == vertical for case in cases))
         orders = [case["config"]["panelElementOrder"] for case in matrix.matrix_cases()
                   if case["id"].startswith("order-")]
-        self.assertEqual(len(set(orders)), 24)
+        elements = ("identity", "status", "text", "meters")
+        self.assertEqual(set(orders), {",".join(order) for order in itertools.permutations(elements)})
 
     def test_fixtures_supply_one_or_four_providers_with_optional_credits(self):
         now = datetime(2026, 9, 9, tzinfo=timezone.utc)

@@ -94,14 +94,18 @@ TestCase {
     }
 
     function test_openedRefusesAnEmptySourceName() {
-        compare(CommandLedger.find(CommandLedger.opened(({}), "", entry("usage", "", 10)), ""), null)
+        var commands = CommandLedger.opened(({}), "", entry("usage", "", 10))
+        compare(Object.keys(commands), [])
+        compare(CommandLedger.find(commands, ""), null)
     }
 
     function test_openedRejectsPrototypePollutingSourceNames() {
-        var polluted = CommandLedger.opened(({}), "__proto__", entry("usage", "", 10))
-        compare(CommandLedger.find(polluted, "__proto__"), null)
-        compare(CommandLedger.find(CommandLedger.opened(({}), "constructor", entry("usage", "", 10)),
-                                   "constructor"), null)
+        for (var key of ["__proto__", "constructor", "prototype"]) {
+            var commands = CommandLedger.opened(({}), key, entry("usage", "", 10))
+            compare(Object.keys(commands), [])
+            verify(Object.getPrototypeOf(commands) === Object.prototype)
+            compare(CommandLedger.find(commands, key), null)
+        }
     }
 
     // The rule the whole module exists for: a reply from a run that has already
@@ -224,8 +228,6 @@ TestCase {
         compare(CommandLedger.expired(({}), 1000).length, 0)
     }
 
-    // The kinds main.qml routes on. A typo in one of them would silently send a
-    // reply down the default branch and lose it.
     function test_everyRoutedKindSurvivesARoundTrip() {
         var kinds = ["usage", "cost", "sessions", "providerConfig", "account", "providerFallback"]
         var commands = ({})

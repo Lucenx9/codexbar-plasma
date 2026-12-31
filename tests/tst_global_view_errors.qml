@@ -142,7 +142,6 @@ TestCase {
         } catch (error) {
             if (/module "org\.kde\.[^"]+" is not installed/.test(String(error))) {
                 skip("Global popup views need the optional KDE QML modules");
-                return null;
             }
             throw error;
         }
@@ -170,6 +169,15 @@ TestCase {
         return view;
     }
 
+    function verifyFocusBorder(card, background, context) {
+        var border = card.background.border;
+        verify(border.width > 0, context);
+        verify(ThemeContrast.contrastRatio(border.color, Qt.tint(background, card.background.color)) >= 3,
+            context + " must maintain 3:1 contrast against fill");
+        verify(ThemeContrast.contrastRatio(border.color, background) >= 3,
+            context + " must maintain 3:1 contrast against surrounding background");
+    }
+
     function test_spendControlsPolishAndProviderRowStates() {
         var models = Array.from({length: 2}, function(_, index) {
             return {label: "Model " + index, cost: 2 - index, tokens: index + 1, currency: "USD"};
@@ -182,8 +190,6 @@ TestCase {
             {provider: "gemini", currency: "EUR", totals: incompleteDay, daily: [incompleteDay], models: []}
         ];
         var view = createView("SpendView");
-        if (!view)
-            return;
         var themeProbe = createTemporaryQmlObject(
             'import QtQuick; import org.kde.kirigami as Kirigami; QtObject { property font smallFont: Kirigami.Theme.smallFont; property color backgroundColor: Kirigami.Theme.backgroundColor }',
             view);
@@ -231,19 +237,13 @@ TestCase {
         tryCompare(card, "hovered", false);
         card.forceActiveFocus(Qt.TabFocusReason);
         verify(card.visualFocus);
-        verify(card.background.border.width > 0);
-        verify(ThemeContrast.contrastRatio(card.background.border.color,
-            Qt.tint(themeProbe.backgroundColor, card.background.color)) >= 3);
-        verify(ThemeContrast.contrastRatio(card.background.border.color, themeProbe.backgroundColor) >= 3);
+        verifyFocusBorder(card, themeProbe.backgroundColor, "Collapsed focused card border");
         var focusedColor = String(card.background.color);
         verify(focusedColor !== restingColor);
 
         keyClick(Qt.Key_Space);
         verify(card.checked);
-        verify(card.background.border.width > 0);
-        verify(ThemeContrast.contrastRatio(card.background.border.color,
-            Qt.tint(themeProbe.backgroundColor, card.background.color)) >= 3);
-        verify(ThemeContrast.contrastRatio(card.background.border.color, themeProbe.backgroundColor) >= 3);
+        verifyFocusBorder(card, themeProbe.backgroundColor, "Expanded focused card border");
         var checkedFocusedColor = String(card.background.color);
         testCase.forceActiveFocus(Qt.OtherFocusReason);
         verify(!card.visualFocus);
@@ -311,20 +311,10 @@ TestCase {
             verify(waitForPolish(themedView));
             themedCard.forceActiveFocus(Qt.TabFocusReason);
             verify(themedCard.visualFocus);
-            verify(themedCard.background.border.width > 0);
-            verify(ThemeContrast.contrastRatio(themedCard.background.border.color,
-                Qt.tint(bgColor, themedCard.background.color)) >= 3,
-                "Collapsed focused card border must maintain 3:1 contrast against fill in " + palette.tag);
-            verify(ThemeContrast.contrastRatio(themedCard.background.border.color, bgColor) >= 3,
-                "Collapsed focused card border must maintain 3:1 contrast against surrounding background in " + palette.tag);
+            verifyFocusBorder(themedCard, bgColor, "Collapsed focused card border in " + palette.tag);
             keyClick(Qt.Key_Space);
             verify(themedCard.checked && themedCard.visualFocus);
-            verify(themedCard.background.border.width > 0);
-            verify(ThemeContrast.contrastRatio(themedCard.background.border.color,
-                Qt.tint(bgColor, themedCard.background.color)) >= 3,
-                "Expanded focused card border must maintain 3:1 contrast against fill in " + palette.tag);
-            verify(ThemeContrast.contrastRatio(themedCard.background.border.color, bgColor) >= 3,
-                "Expanded focused card border must maintain 3:1 contrast against surrounding background in " + palette.tag);
+            verifyFocusBorder(themedCard, bgColor, "Expanded focused card border in " + palette.tag);
             findChild(themedView, "analysisCompareModelsToggle").clicked();
             var comparison = findChild(themedView, "analysisModelComparison");
             var share = findItem(comparison, item => item.visible && item.text === "33% of USD spend");
@@ -382,7 +372,6 @@ TestCase {
         });
         applet.costs = [{provider: "codex", models: rows, totals: {cost: 15, tokens: 15, currency: "USD"}}];
         var view = createView("SpendView");
-        if (!view) return;
         var section = findChild(view, "analysisModels");
         verify(!section.expanded);
         var card = findChild(view, "analysisProviderToggle-codex");
@@ -434,7 +423,6 @@ TestCase {
                 label: "Long synthetic model name ".repeat(5) + i, cost: 36 - i, currency: "USD"
             }))}];
         var view = createView("SpendView", 460, 360);
-        if (!view) return;
         var toggle = findChild(view, data.toggle);
         var details = findChild(view, data.details);
         var flick = findChild(view, "spendHistoryScroll").contentItem;
@@ -457,7 +445,6 @@ TestCase {
     function test_newFocusSupersedesOpeningDisclosure() {
         applet.dailyPoints = Array.from({length: 14}, (_, i) => day("2026-10-" + (10 + i), i + 1));
         var view = createView("SpendView", 460, 360);
-        if (!view) return;
         var toggle = findChild(view, "analysisActivityToggle");
         var flick = findChild(view, "spendHistoryScroll").contentItem;
         toggle.forceActiveFocus(Qt.TabFocusReason);
@@ -476,7 +463,6 @@ TestCase {
         var cost = {provider: "codex", models: rows, totals: {cost: 15, tokens: 15, currency: "USD"}};
         applet.costs = [cost];
         var view = createView("SpendView");
-        if (!view) return;
         findChild(view, "analysisProviderToggle-codex").clicked();
         findChild(view, "analysisModelsShowMore").forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
@@ -497,7 +483,6 @@ TestCase {
     function test_shareUsesAllLoadedProviders() {
         applet.costs = [{provider: "codex", totals: {cost: 2, currency: "USD"}}];
         var view = createView("SpendView");
-        if (!view) return;
         view.selectedProvider = "claude";
         compare(view.providerCosts.length, 0);
         var share = findChild(view, "shareUsageButton");
@@ -523,7 +508,6 @@ TestCase {
             return day("2026-10-" + String(index + 1).padStart(2, "0"), index + 1);
         });
         var view = createView("SpendView");
-        if (!view) return;
         view.activityExpanded = true;
         var calendar = findChild(view, "spendHeatmap");
         calendar.forceActiveFocus(Qt.TabFocusReason);
@@ -551,7 +535,6 @@ TestCase {
             return day("2026-10-" + String(index + 1).padStart(2, "0"), index + 1);
         });
         var view = createView("SpendView");
-        if (!view) return;
         view.activityExpanded = true;
         var calendar = findChild(view, "spendHeatmap");
         verify(calendar !== null);
@@ -584,7 +567,6 @@ TestCase {
             })};
         applet.costs = [cost];
         var view = createView("SpendView");
-        if (!view) return;
         var card = findChild(view, "analysisProviderToggle-codex");
         if (data.expanded) card.clicked();
         card.forceActiveFocus(data.reason);
@@ -609,7 +591,6 @@ TestCase {
         applet.costs = [{provider: "codex", totals: {cost: data.value, currency: "USD"},
             models: [{label: "Measured model", cost: data.value, currency: "USD"}]}];
         var view = createView("SpendView");
-        if (!view) return;
         findChild(view, "analysisProviderToggle-codex").clicked();
         var models = findChild(view, "analysisModels");
         verify(findItem(models, function(item) { return item.text === data.text; }) !== null);
@@ -622,7 +603,6 @@ TestCase {
         var cost = {provider: "codex", totals: model, daily: [day], models: [model]}
         applet.costs = [cost, Object.assign({}, cost, {provider: "pi"})]
         var view = createView("SpendView")
-        if (!view) return
         var toggle = findChild(view, "analysisCompareModelsToggle")
         verify(toggle !== null)
         toggle.forceActiveFocus(Qt.TabFocusReason)
@@ -653,7 +633,6 @@ TestCase {
         applet.costs = [{provider: "pi", totals: {cost: 493827156048, currency: "EUR"},
             models: models}]
         var view = createView("SpendView", 360, 350)
-        if (!view) return
         var toggle = findChild(view, "analysisCompareModelsToggle")
         var flick = findChild(view, "spendHistoryScroll").contentItem
         toggle.forceActiveFocus(Qt.TabFocusReason)
@@ -695,7 +674,6 @@ TestCase {
             models: [{label: "Period model", cost: 4, tokens: 40, currency: "USD"}]};
         applet.costs = [cost, {provider: "claude", totals: daily}];
         var view = createView("SpendView");
-        if (!view) return;
         findChild(view, "analysisProviderToggle-codex").clicked();
         verify(findChild(view, "analysisProviderToggle-codex").checked);
         verify(!findChild(view, "analysisProviderToggle-claude").checked);
@@ -734,34 +712,24 @@ TestCase {
         ];
     }
 
+    function shortCosts() {
+        return [{provider: "codex", totals: {cost: 2, tokens: 100, currency: "USD"}, valueMode: "plain"}];
+    }
+
+    function shortSessions() {
+        return [{provider: "codex", projectName: "Synthetic project", sessionName: "",
+            state: "active", host: "", source: "cli", dialect: "", activityMs: 1}];
+    }
+
     function test_longErrorKeepsBodyReachable(data) {
         if (data.type === "SpendView") {
             applet.costErrorText = longError;
-            applet.costs = data.retained ? [
-                {
-                    provider: "codex",
-                    totals: {cost: 2, tokens: 100, currency: "USD"},
-                    valueMode: "plain"
-                }
-            ] : [];
+            applet.costs = data.retained ? shortCosts() : [];
         } else {
             applet.sessionsErrorText = longError;
-            applet.sessions = data.retained ? [
-                {
-                    provider: "codex",
-                    projectName: "Synthetic project",
-                    sessionName: "",
-                    state: "active",
-                    host: "",
-                    source: "cli",
-                    dialect: "",
-                    activityMs: 1
-                }
-            ] : [];
+            applet.sessions = data.retained ? shortSessions() : [];
         }
         var view = createView(data.type);
-        if (!view)
-            return;
         var scroll = findItem(view, function (item) {
             return item.objectName === (data.type === "SpendView" ? "spendHistoryScroll" : "sessionsBodyScroll");
         });
@@ -826,8 +794,6 @@ TestCase {
 
     function test_emptyAndLoadingStates(data) {
         var view = createView(data.type);
-        if (!view)
-            return;
         var placeholder = findItem(view, function (item) {
             return item.plainText === data.emptyText;
         });
@@ -858,21 +824,8 @@ TestCase {
     }
 
     function test_shortSessionStartsAtTop() {
-        applet.sessions = [
-            {
-                provider: "codex",
-                projectName: "Synthetic project",
-                sessionName: "",
-                state: "active",
-                host: "",
-                source: "cli",
-                dialect: "",
-                activityMs: 1
-            }
-        ];
+        applet.sessions = shortSessions();
         var view = createView("SessionsView");
-        if (!view)
-            return;
         var scroll = findChild(view, "sessionsBodyScroll");
         var card = findItem(view, function (item) {
             return item.activeSession !== undefined;
@@ -883,16 +836,8 @@ TestCase {
     }
 
     function test_shortSpendKeepsContentHeight() {
-        applet.costs = [
-            {
-                provider: "codex",
-                totals: {cost: 2, tokens: 100, currency: "USD"},
-                valueMode: "plain"
-            }
-        ];
+        applet.costs = shortCosts();
         var view = createView("SpendView");
-        if (!view)
-            return;
         var scroll = findChild(view, "spendHistoryScroll");
         verify(scroll !== null);
         tryVerify(function () {
@@ -908,7 +853,6 @@ TestCase {
     function test_selectionKeepsGeometryAndReturnsVisibleFocus() {
         applet.dailyPoints = [day("2026-10-16", 2), day("2026-10-17", 3)];
         var view = createView("SpendView");
-        if (!view) return;
         var chart = findChild(view, "analysisHistoryChart");
         var y = chart.mapToItem(view, 0, 0).y;
         chart.focusPlot(Qt.TabFocusReason);
@@ -974,7 +918,6 @@ TestCase {
     function test_unavailableChartDaysInspectWithoutPinning(data) {
         applet.costs = data.costs;
         var view = createView("SpendView");
-        if (!view) return;
         compare(view.dailyPoints.length, 3);
         compare(view.dailyPoints[1].label, "2026-11-12");
         compare(view.dailyPoints[1].value, null);
@@ -1028,7 +971,6 @@ TestCase {
     function test_assistantAndKeyboardUseOneScrollViewport() {
         applet.dailyPoints = [day("2026-10-16", 2), day("2026-10-17", 3)];
         var view = createView("SpendView");
-        if (!view) return;
         var scroll = findChild(view, "spendHistoryScroll");
         var toggle = findChild(view, "analysisAssistantToggle");
         var height = scroll.height;
@@ -1055,7 +997,6 @@ TestCase {
         applet.costs = [{provider: "codex", totals: {cost: 2, tokens: 10, currency: "USD"}},
             {provider: "claude", totals: {cost: 3, tokens: 20, currency: "USD"}}];
         var view = createView("SpendView");
-        if (!view) return;
         var filter = findChild(view, "analysisProviderFilter");
         filter.forceActiveFocus(Qt.TabFocusReason);
         filter.activated(2);
@@ -1074,8 +1015,6 @@ TestCase {
         var claude = {provider: "claude", totals: {cost: 3, tokens: 200, currency: "USD"}, valueMode: "plain"};
         applet.costs = [codex, claude];
         var view = createView("SpendView");
-        if (!view)
-            return;
         var filter = findChild(view, "analysisProviderFilter");
         filter.activated(2);
         compare(view.selectedProvider, "claude");
@@ -1101,7 +1040,6 @@ TestCase {
         applet.costs = [{provider: "codex", totals: {cost: 2, tokens: 10, currency: "USD"}},
             {provider: "claude", totals: {cost: 3, tokens: 20, currency: "USD"}}];
         var view = createView("SpendView");
-        if (!view) return;
         var filter = findChild(view, "analysisProviderFilter");
         var icon = findChild(view, "analysisSelectedProviderIcon");
         verify(icon.visible);
@@ -1129,7 +1067,6 @@ TestCase {
     function test_providerFilterRevealsTruncatedSelection() {
         applet.costs = [{provider: "codex", totals: {cost: 2, tokens: 10, currency: "USD"}}];
         var view = createView("SpendView");
-        if (!view) return;
         view.width = 320;
         mouseMove(view, view.width - 1, view.height - 1);
         var filter = findChild(view, "analysisProviderFilter");
@@ -1161,15 +1098,19 @@ TestCase {
         compare(applet.refreshes, 0);
     }
 
-    function test_providerMenuRevealsKeyboardHighlightedName() {
+    function createLongNameFilter() {
         applet.costs = [{provider: "codex", totals: {cost: 2, tokens: 10, currency: "USD"}}];
         applet.providerTitle = "Long <provider> & identity ".repeat(5);
         var view = createView("SpendView");
-        if (!view) return;
         view.width = 320;
         var filter = findChild(view, "analysisProviderFilter");
         filter.activated(1);
         mouseMove(view, view.width - 1, view.height - 1);
+        return {view: view, filter: filter};
+    }
+
+    function test_providerMenuRevealsKeyboardHighlightedName() {
+        var filter = createLongNameFilter().filter;
         filter.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         tryCompare(filter.popup, "visible", true);
@@ -1208,14 +1149,9 @@ TestCase {
     }
 
     function test_providerMenuHidesRetainedPointerHighlight() {
-        applet.costs = [{provider: "codex", totals: {cost: 2, tokens: 10, currency: "USD"}}];
-        applet.providerTitle = "Long <provider> & identity ".repeat(5);
-        var view = createView("SpendView");
-        if (!view) return;
-        view.width = 320;
-        var filter = findChild(view, "analysisProviderFilter");
-        filter.activated(1);
-        mouseMove(view, view.width - 1, view.height - 1);
+        var menu = createLongNameFilter();
+        var view = menu.view;
+        var filter = menu.filter;
         mouseClick(filter, filter.width / 2, filter.height / 2);
         tryCompare(filter.popup, "opened", true);
         // Input needs settled geometry; an idle popup need not swap another frame.
@@ -1267,14 +1203,7 @@ TestCase {
         ];
     }
     function test_closedProviderKeysDoNotStartMenuInspection(data) {
-        applet.costs = [{provider: "codex", totals: {cost: 2, tokens: 10, currency: "USD"}}];
-        applet.providerTitle = "Long <provider> & identity ".repeat(5);
-        var view = createView("SpendView");
-        if (!view) return;
-        view.width = 320;
-        var filter = findChild(view, "analysisProviderFilter");
-        filter.activated(1);
-        mouseMove(view, view.width - 1, view.height - 1);
+        var filter = createLongNameFilter().filter;
         filter.forceActiveFocus(Qt.TabFocusReason);
         keyClick(data.key);
         verify(!filter.popup.visible, "Closed-combo selection keys must not open the menu");
@@ -1295,7 +1224,6 @@ TestCase {
     function test_providerFilterKeepsWidthAcrossAnalysisModes() {
         applet.costs = [{provider: "codex", totals: {cost: 2, tokens: 10, currency: "USD"}}];
         var view = createView("SpendView");
-        if (!view) return;
         var filter = findChild(view, "analysisProviderFilter");
         var expand = findChild(view, "analysisExpandButton");
         // Leave room for the desktop style's wider range combo. Width may
@@ -1333,7 +1261,6 @@ TestCase {
             cost("gemini", "USD", 7, 300)];
         applet.providerOrderRaw = "codex,gemini,claude";
         var view = createView("SpendView");
-        if (!view) return;
         var chart = findItem(view, function(item) { return item.lineSeries !== undefined; });
         compare(view.spendCurrency, "USD");
         verify(findItem(view, function(item) { return item.text === "Cost (USD subtotal)"; }) !== null);
@@ -1368,7 +1295,6 @@ TestCase {
             {provider: "codex", totals: later, daily: [later], historyCoverageEstablished: false}
         ];
         var view = createView("SpendView");
-        if (!view) return;
         var chart = findChild(view, "analysisHistoryChart");
         chart.selectedIndex = 0;
         compare(view.selectedDay, recorded.label);
@@ -1387,7 +1313,6 @@ TestCase {
         var complete = {label: "2026-11-13", cost: 2, tokens: 7, currency: "USD"};
         applet.costs = [{provider: "codex", totals: complete, daily: [partial, complete]}];
         var view = createView("SpendView");
-        if (!view) return;
         var chart = findChild(view, "analysisHistoryChart");
         var preview = findChild(chart, "chartLinePreview");
         for (var metric of ["cost", "tokens"]) {
@@ -1410,7 +1335,6 @@ TestCase {
         applet.costs = [{provider: "codex", currency: "USD", daily: [],
             totals: {cost: 2, tokens: 10, currency: "USD"}}];
         var view = createView("SpendView");
-        if (!view) return;
         var emptyChart = findChild(view, "analysisChartEmptyState");
         var action = findChild(view, "analysisShowTokensButton");
         verify(emptyChart.visible);
@@ -1428,7 +1352,6 @@ TestCase {
     function test_weeklyComparisonHelpStaysUnderItsValue() {
         applet.costs = [{provider: "codex", daily: [], totals: {cost: 2, tokens: 10, currency: "USD"}}];
         var view = createView("SpendView", 960);
-        if (!view) return;
         var comparison = findItem(view, function(item) { return item.text === "Unavailable" && item.activeFocusOnTab; });
         verify(comparison !== null);
         var help = findItem(view, function(item) { return item.text === comparison.Accessible.description; });
@@ -1472,7 +1395,6 @@ TestCase {
     function test_tokenExclusionsKeepTheSummaryQualified(data) {
         applet.costs = data.costs;
         var view = createView("SpendView");
-        if (!view) return;
         verify(findItem(view, function(item) { return item.text === "Tokens (partial)"; }) !== null);
         var value = findItem(view, function(item) { return item.Accessible.description === "2 incomplete requests excluded"; });
         verify(value !== null);
@@ -1495,7 +1417,6 @@ TestCase {
                 historyCoverageEstablished: false}
         ];
         var view = createView("SpendView");
-        if (!view) return;
         verify(findItem(view, function(item) { return item.text === "Tokens (partial)"; }) !== null);
         verify(findItem(view, function(item) {
             return item.Accessible.description === "The local history scan is incomplete.";
@@ -1505,8 +1426,6 @@ TestCase {
     function spendChart(points) {
         applet.dailyPoints = points;
         var view = createView("SpendView");
-        if (!view)
-            return null;
         var chart = findItem(view, function (item) {
             return item.selectedIndex !== undefined && item.plotHeight !== undefined;
         });
@@ -1531,8 +1450,6 @@ TestCase {
 
     function test_spendSelectionFollowsDateAfterRefresh(data) {
         var chart = spendChart([day("2026-10-16", 2), day("2026-10-17", 3)]);
-        if (!chart)
-            return;
         chart.selectedIndex = 1;
         chart.hoveredIndex = 0;
         applet.dailyPoints = data.points;
@@ -1557,8 +1474,6 @@ TestCase {
 
     function test_spendContextChangeClearsSelection(data) {
         var chart = spendChart([day("2026-10-16", 2), day("2026-10-17", 3)]);
-        if (!chart)
-            return;
         chart.selectedIndex = 1;
         chart.hoveredIndex = 0;
         applet[data.property] = data.value;
@@ -1588,8 +1503,6 @@ TestCase {
         else
             applet.sessionsErrorText = "Synthetic short failure";
         var view = createView(data.type);
-        if (!view)
-            return;
         var message = findItem(view, function (item) {
             return typeof item.plainText === "string" && item.plainText.indexOf("Synthetic short failure") >= 0;
         });
@@ -1599,8 +1512,6 @@ TestCase {
 
     function test_disablingCostHistoryCollapsesExpandedView() {
         var view = createView("SpendView");
-        if (!view)
-            return;
         var expandButton = findChild(view, "analysisExpandButton");
         verify(expandButton !== null && expandButton.visible);
         verify(!view.expandedView);
@@ -1620,8 +1531,6 @@ TestCase {
         });
         applet.dailyPoints = longRange;
         var view = createView("SpendView");
-        if (!view)
-            return;
         var toggle = findChild(view, "analysisActivityToggle");
         var summary = findChild(view, "spendActivitySummary");
         verify(toggle !== null && summary !== null);

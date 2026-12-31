@@ -139,7 +139,7 @@ class StatusComponentsTests(unittest.TestCase):
                 self.assertEqual(rows, [{"name": "Codex", "indicator": "critical", "children": []}])
 
     def test_incidentio_malformed_component_id_cannot_claim_operational(self):
-        for component_id in (None, [], {}, ""):
+        for component_id in (None, [], {}, "", "  "):
             with self.subTest(component_id=component_id):
                 rows = status.parse("incidentio", incidentio([
                     {"component": {"component_id": component_id, "name": "Unknown service"}},
@@ -148,7 +148,7 @@ class StatusComponentsTests(unittest.TestCase):
                 self.assertEqual([r["indicator"] for r in rows], ["unknown", "critical"])
 
     def test_incidentio_malformed_group_children_keep_healthy_components(self):
-        for children in (None, False, True, 0, 1, 1.5, "invalid", {},
+        for children in (None, False, True, 0, 1, 1.5, "invalid", {}, [42], [{"name": " "}],
                          {"component_id": "bad", "name": "Not a list"}):
             for reverse in (False, True):
                 with self.subTest(children=children, reverse=reverse):
@@ -176,11 +176,12 @@ class StatusComponentsTests(unittest.TestCase):
         rows = status.parse("incidentio", incidentio([
             {"group": {"name": "Missing list"}},
             {"group": {"name": "Empty list", "components": []}},
+            {"group": {"name": "Hidden only", "components": [{"hidden": True}]}},
             {"group": {"name": "APIs", "components": [
                 {"component_id": "good", "name": "Codex"}]}},
         ], [{"component_id": "good", "status": "full_outage"}]))
-        self.assertEqual([r["indicator"] for r in rows], ["unknown", "none", "critical"])
-        self.assertEqual(rows[2]["children"][0]["indicator"], "critical")
+        self.assertEqual([r["indicator"] for r in rows], ["unknown", "none", "none", "critical"])
+        self.assertEqual(rows[3]["children"][0]["indicator"], "critical")
 
     def test_incidentio_malformed_affected_list_keeps_services_with_unknown_status(self):
         for affected in (False, True, 0, 1, 1.5, "", "invalid", {},

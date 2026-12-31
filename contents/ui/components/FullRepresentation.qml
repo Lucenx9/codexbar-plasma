@@ -590,14 +590,12 @@ Item {
 
             visible: applet.providerUsageFeedbackVisible
                 && applet.providers.length === 0
-                && !fullRoot.commandPathMissing
                 && applet.loading
                 && applet.errorText.length === 0
             Layout.fillWidth: true
             Layout.fillHeight: true
 
             RowLayout {
-                visible: applet.loading && applet.errorText.length === 0
                 anchors.centerIn: parent
                 width: Math.min(implicitWidth, parent.width)
                 spacing: Kirigami.Units.smallSpacing
@@ -1211,18 +1209,13 @@ Item {
                             delegate: providerUsageDelegate
                         }
 
-                        RowLayout {
+                        PlainPlasmaLabel {
                             visible: applet.presentedProviderData
                                 && applet.presentedProviderData.credits !== null
+                            text: i18n("Remaining: %1", applet.presentedProviderData ? applet.formatNumber(applet.presentedProviderData.credits) : "")
+                            font.features: { "tnum": 1 }
                             Layout.fillWidth: true
-                            spacing: Kirigami.Units.smallSpacing
-
-                            PlainPlasmaLabel {
-                                text: i18n("Remaining: %1", applet.presentedProviderData ? applet.formatNumber(applet.presentedProviderData.credits) : "")
-                                font.features: { "tnum": 1 }
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                            }
+                            elide: Text.ElideRight
                         }
 
                         // Reset credits share the Credits separator instead of taking

@@ -36,11 +36,7 @@ TestCase {
             totals: { cost: 3, tokens: 4 },
             note: "keep"
         };
-        var extra = overrides || ({});
-        var keys = Object.keys(extra);
-        for (var i = 0; i < keys.length; i++)
-            item[keys[i]] = extra[keys[i]];
-        return item;
+        return Object.assign(item, overrides);
     }
 
     function trustedCost(currency, coverage, sourceKind, cost, tokens) {
@@ -348,7 +344,6 @@ TestCase {
             parts: [{ kind: "text", value: "x".repeat(600) }]
         });
         compare(bounded.label, "Spend");
-        compare(bounded.value.length, 500);
         compare(bounded.value, "x".repeat(500));
 
         compare(subject.dashboardLabelText("codexDashboard"), "Codex dashboard");

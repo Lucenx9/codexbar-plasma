@@ -10,23 +10,7 @@ Item {
     property real secondaryTextOpacity: 0.7
     property var providerListFocus: null
     property string selectedProviderID: ""
-    property var providers: [
-        {
-            provider: "a",
-            displayName: "A",
-            enabled: true
-        },
-        {
-            provider: "b",
-            displayName: "B",
-            enabled: true
-        },
-        {
-            provider: "c",
-            displayName: "C",
-            enabled: false
-        }
-    ]
+    property var providers: initialProviders()
     property var pending: ({})
     readonly property var enabledRows: providers.filter(function (p) {
         return p.enabled;
@@ -34,6 +18,13 @@ Item {
     readonly property var disabledRows: providers.filter(function (p) {
         return !p.enabled;
     })
+    function initialProviders() {
+        return [
+            {provider: "a", displayName: "A", enabled: true},
+            {provider: "b", displayName: "B", enabled: true},
+            {provider: "c", displayName: "C", enabled: false}
+        ];
+    }
     function i18n(t, a) {
         return String(t).replace("%1", a);
     }
@@ -122,23 +113,7 @@ Item {
         name: "ProviderConfigRow"
         when: windowShown
         function init() {
-            page.providers = [
-                {
-                    provider: "a",
-                    displayName: "A",
-                    enabled: true
-                },
-                {
-                    provider: "b",
-                    displayName: "B",
-                    enabled: true
-                },
-                {
-                    provider: "c",
-                    displayName: "C",
-                    enabled: false
-                }
-            ];
+            page.providers = initialProviders();
             page.pending = ({});
             page.pendingDesired = ({});
             page.queued = [];

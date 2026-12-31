@@ -165,25 +165,16 @@ TestCase {
     }
 
     function test_boundsWorkEvenWhenEntriesAreMalformed() {
-        var rawSections = []
-        for (var sectionIndex = 0; sectionIndex < 8; sectionIndex++) {
-            rawSections.push(null)
-        }
+        var rawSections = Array(8).fill(null)
         rawSections.push({ title: "Outside inspection budget", rows: [] })
         compare(UsageDetails.normalizeSections(rawSections).length, 0)
 
-        var rawRows = []
-        for (var rowIndex = 0; rowIndex < 24; rowIndex++) {
-            rawRows.push({ label: "", value: "ignored" })
-        }
+        var rawRows = Array.from({length: 24}, () => ({ label: "", value: "ignored" }))
         rawRows.push({ label: "Outside inspection budget", value: "ignored" })
         var rowSections = UsageDetails.normalizeSections([{ title: "Rows", rows: rawRows }])
         compare(rowSections[0].rows.length, 0)
 
-        var rawPoints = []
-        for (var pointIndex = 0; pointIndex < 120; pointIndex++) {
-            rawPoints.push({ label: "", value: 1 })
-        }
+        var rawPoints = Array.from({length: 120}, () => ({ label: "", value: 1 }))
         rawPoints.push({ label: "Outside inspection budget", value: 1 })
         var chartSections = UsageDetails.normalizeSections([
             { chart: { kind: "bars", title: "Empty chart", unit: "requests", points: rawPoints } }

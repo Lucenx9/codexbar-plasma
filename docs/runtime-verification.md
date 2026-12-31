@@ -193,7 +193,8 @@ and includes the catalogs in the archive. Generated `.mo` files stay out of Git.
 For string extraction and catalog updates, follow [Translations](translations.md).
 
 The `PACKAGE_FILES` list in the Makefile defines the archive contents, including
-README screenshots. Publishing the resulting `dist/codexbar-plasma.plasmoid`
+README screenshots. The Python packager preserves checkout-relative paths and
+executable permissions for installed helpers. Publishing the resulting `dist/codexbar-plasma.plasmoid`
 in a GitHub Release requires user authorization.
 If a KDE Store channel is introduced, use its KNewStuff/Discover update path for
 that channel. WidgetKit, Sparkle, Keychain/Full Disk Access UI, and macOS app

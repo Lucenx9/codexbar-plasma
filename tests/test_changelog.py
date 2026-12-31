@@ -74,7 +74,6 @@ class ChangelogTests(unittest.TestCase):
     def test_release_workflow_uses_checked_notes(self):
         release = (ROOT / ".github/workflows/ci.yml").read_text().split("\n  release:\n", 1)[1]
         extract = 'python3 scripts/changelog.py --tag "$GITHUB_REF_NAME" > dist/release-notes.md'
-        self.assertIn(extract, release)
         self.assertLess(release.index(extract), release.index("- name: Publish release"))
         self.assertIn("body_path: dist/release-notes.md", release)
         self.assertIn("generate_release_notes: false", release)

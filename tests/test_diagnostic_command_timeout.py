@@ -28,6 +28,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts/lib"))
+from fixture_process import assert_stopped, stop_fixtures
 from qml_surfaces import Surface
 
 QML = '''import QtQuick
@@ -56,6 +57,17 @@ TestCase {
         backend.disconnectSource = function(name) { backend.disconnected.push(name); };
         return backend;
     }
+    function exerciseCompletion(stdoutText, stderrText, exitStatus) {
+        activeCommand = "CODEXBAR_PLASMA_RUN=99 probe";
+        handleDiagnosticData(activeCommand,
+            {"stdout": stdoutText, "stderr": stderrText, "exit code": exitStatus});
+        return diagnosticError;
+    }
+    TESTS
+}
+'''
+
+COMMAND_TESTS = '''
     function test_generateProductionCommands() {
         var production = {timeoutMs: diagnosticCommandTimeoutMs,
             timeoutSeconds: diagnosticCommandTimeoutSeconds,
@@ -69,12 +81,6 @@ TestCase {
         console.log("DIAGNOSTIC_FIXTURE:" + JSON.stringify({production: production,
             commands: diagnosticSource.connected}));
     }
-    function exerciseCompletion(stdoutText, stderrText, exitStatus) {
-        activeCommand = "CODEXBAR_PLASMA_RUN=99 probe";
-        handleDiagnosticData(activeCommand,
-            {"stdout": stdoutText, "stderr": stderrText, "exit code": exitStatus});
-        return diagnosticError;
-    }
     function test_completionMessageMapping() {
         diagnosticSource = freshBackend();
         diagnosticCommandTimeoutTimer = {restart: function() {}, stop: function() {}};
@@ -87,13 +93,13 @@ TestCase {
         };
         console.log("DIAGNOSTIC_MESSAGES:" + JSON.stringify(messages));
     }
-}
 '''
 
 FAKE_CLI = '''import json, os, signal, sys, time
 from pathlib import Path
+from fixture_process import record_process
 directory = Path(os.environ["DIAG_DIRECTORY"])
-directory.joinpath("codexbar.pid").write_text(str(os.getpid()))
+record_process(directory / "codexbar.pid", os.getpid())
 mode = os.environ["DIAG_MODE"]
 if mode == "fail":
     print("cli broke", file=sys.stderr)
@@ -104,48 +110,15 @@ if mode == "hang":
 print(json.dumps({"ok": True}))
 '''
 
-LIVE_QML = '''import QtQuick
-import QtTest
-import "SOURCE_URL/Guards.js" as Guards
-import "SOURCE_URL/CommandLedger.js" as CommandLedger
-import "SOURCE_URL/SafeText.mjs" as SafeText
-TestCase {
-    name: "DiagnosticLiveCompletion"
-    property string commandPath: CLI_PATH
-    property bool diagnosticRunning: false
-    property string diagnosticOutput: ""
-    property string diagnosticError: ""
-    property string activeCommand: ""
-    property var diagnosticProviderField: ({text: ""})
-    property var diagnosticSource
-    property var diagnosticCommandTimeoutTimer
-    SOURCE_PROPERTIES
-    SOURCE_FUNCTIONS
-    function i18n(text, first) {
-        return String(text).replace("%1", first);
-    }
-    function freshBackend() {
-        var backend = {connected: [], disconnected: []};
-        backend.connectSource = function(name) { backend.connected.push(name); };
-        backend.disconnectSource = function(name) { backend.disconnected.push(name); };
-        return backend;
-    }
-    function exerciseCompletion(stdoutText, stderrText, exitStatus) {
-        activeCommand = "CODEXBAR_PLASMA_RUN=99 probe";
-        handleDiagnosticData(activeCommand,
-            {"stdout": stdoutText, "stderr": stderrText, "exit code": exitStatus});
-        return diagnosticError;
-    }
+LIVE_TEST = '''
     function test_liveCompletion() {
         diagnosticSource = freshBackend();
         diagnosticCommandTimeoutTimer = {restart: function() {}, stop: function() {}};
         console.log("DIAGNOSTIC_LIVE:" + JSON.stringify(exerciseCompletion(LIVE_STDOUT, LIVE_STDERR, LIVE_CODE)));
     }
-}
 '''
 
 DIAGNOSTIC_FUNCTIONS = (
-    "shellQuote",
     "boundedDiagnosticCommand",
     "commandWithRunNonce",
     "finishDiagnosticCommand",
@@ -162,6 +135,7 @@ class DiagnosticCommandTimeoutTests(unittest.TestCase):
         cls.temporary = tempfile.TemporaryDirectory(prefix="codexbar-diag-timeout-")
         cls.addClassCleanup(cls.temporary.cleanup)
         cls.directory = Path(cls.temporary.name)
+        (cls.directory / "fixture_process.py").symlink_to(ROOT / "tests/fixture_process.py")
         fake = cls.directory / "codexbar"
         fake.write_text("#!" + sys.executable + "\n" + FAKE_CLI)
         fake.chmod(0o700)
@@ -178,16 +152,13 @@ class DiagnosticCommandTimeoutTests(unittest.TestCase):
                            re.MULTILINE).group(0)
         timeouts = re.findall(
             r"^    readonly property int diagnosticCommand\w+: \d+$", source, re.MULTILINE)
-        cls.qml_functions = "\n".join(functions)
-        cls.qml_properties = "\n".join([serial] + timeouts).replace("readonly property int",
-                                                                    "property real")
-        cls.fake = fake
+        properties = "\n".join([serial] + timeouts).replace("readonly property int", "property real")
         qml = QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
         qml = qml.replace("CLI_PATH", json.dumps(str(fake)))
-        qml = qml.replace("SOURCE_FUNCTIONS", cls.qml_functions)
-        qml = qml.replace("SOURCE_PROPERTIES", cls.qml_properties)
+        qml = qml.replace("SOURCE_FUNCTIONS", "\n".join(functions))
+        cls.harness = qml.replace("SOURCE_PROPERTIES", properties)
         fixture = cls.directory / "tst_diagnostic_timeout.qml"
-        fixture.write_text(qml)
+        fixture.write_text(cls.harness.replace("TESTS", COMMAND_TESTS))
         # A PATH with a shell but no GNU timeout, for the graceful-degradation
         # run: the bounded line must fall back to the raw command instead of
         # failing with "sh: command not found" or 127 from `timeout`.
@@ -224,10 +195,7 @@ class DiagnosticCommandTimeoutTests(unittest.TestCase):
         wrote about the reap -- including a `Killed` signal notice on shells
         that announce signalled children.
         """
-        qml = LIVE_QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
-        qml = qml.replace("CLI_PATH", json.dumps(str(cls.fake)))
-        qml = qml.replace("SOURCE_FUNCTIONS", cls.qml_functions)
-        qml = qml.replace("SOURCE_PROPERTIES", cls.qml_properties)
+        qml = cls.harness.replace("TESTS", LIVE_TEST)
         qml = qml.replace("LIVE_STDOUT", json.dumps(stdout))
         qml = qml.replace("LIVE_STDERR", json.dumps(stderr))
         qml = qml.replace("LIVE_CODE", str(int(code)))
@@ -317,14 +285,13 @@ class DiagnosticCommandTimeoutTests(unittest.TestCase):
             started = time.monotonic()
             stdout, stderr = process.communicate(timeout=10)
             elapsed = time.monotonic() - started
+            assert_stopped(self.directory / "codexbar.pid")
             return process.returncode, stdout, stderr, elapsed
         finally:
-            try:
+            if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            stop_fixtures(self.directory)
             process.communicate()
-            self.kill_leftover_child()
 
     def run_bounded(self, command, hang):
         returncode, stdout, stderr, elapsed = self.run_shell_capture(
@@ -335,28 +302,9 @@ class DiagnosticCommandTimeoutTests(unittest.TestCase):
             # block here until the communicate timeout instead.
             self.assertIn(returncode, (124, 137), stderr)
             self.assertLess(elapsed, 10)
-            self.assertFalse(self.child_survives())
         else:
             self.assertEqual(returncode, 0, stderr)
             self.assertEqual(json.loads(stdout), {"ok": True})
-
-    def child_survives(self):
-        marker = self.directory / "codexbar.pid"
-        if not marker.exists():
-            return False
-        try:
-            state = (Path("/proc") / marker.read_text().strip() / "stat").read_text()
-            return state.rsplit(")", 1)[1].split()[0] != "Z"
-        except FileNotFoundError:
-            return False
-
-    def kill_leftover_child(self):
-        marker = self.directory / "codexbar.pid"
-        if marker.exists():
-            try:
-                os.kill(int(marker.read_text().strip()), signal.SIGKILL)
-            except (ProcessLookupError, ValueError):
-                pass
 
 
 if __name__ == "__main__":

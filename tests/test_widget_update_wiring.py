@@ -39,7 +39,7 @@ TestCase {
                 property QtObject configuration: QtObject {
                     property string widgetUpdateLastStatus: "stale status"
                     property string widgetUpdateLastError: "stale error"
-                    property double autoUpdateLastCheck: -1
+                    property string autoUpdateLastCheck: ""
                     property string widgetUpdateAvailableVersion: "stale version"
                     property string widgetUpdateRequest: ""
                 }
@@ -82,8 +82,9 @@ TestCase {
 
     function test_successfulCheckPersistsItsTimestamp() {
         var applet = createTemporaryObject(harness, this);
-        applet.onCheckSucceeded(1758547200000);
-        compare(applet.plasmoid.configuration.autoUpdateLastCheck, 1758547200000);
+        var timestamp = "2025-09-22T13:20:00.000Z";
+        applet.onCheckSucceeded(timestamp);
+        compare(applet.plasmoid.configuration.autoUpdateLastCheck, timestamp);
     }
 
     // Settings only write a request; the applet runs it and clears it when done.
@@ -207,6 +208,7 @@ TestCase {
         applet.widgetUpdater.startable = data.startable;
         applet.plasmoid.configuration.widgetUpdateRequest = data.request;
         applet.serviceWidgetUpdateRequest();
+        compare(applet.widgetUpdater.runs, data.request === "install" ? [true] : []);
         compare(applet.plasmoid.configuration.widgetUpdateRequest, "");
         verify(!applet.widgetUpdater.busy);
     }
@@ -248,8 +250,6 @@ TestCase {
         }
     }
     function i18n(text, arg) { return String(text).replace("%1", arg === undefined ? "%1" : arg); }
-    function updateCheckDue() { return true; }
-    function scheduleNextUpdateCheck() {}
     function buildUpdateCommand() { return "synthetic-updater"; }
     function boundedCliMessage(value) { return String(value || "").trim(); }
     function setWidgetUpdateState(status, error, persist) {
@@ -306,21 +306,6 @@ TestCase {
 '''
 
 
-def balanced_body(text, start):
-    """Return the text inside the braces whose opening brace is at `start`."""
-    assert text[start] == "{", "balanced_body expects an opening brace"
-    depth = 1
-    index = start + 1
-    while index < len(text) and depth > 0:
-        if text[index] == "{":
-            depth += 1
-        elif text[index] == "}":
-            depth -= 1
-        index += 1
-    assert depth == 0, "unterminated handler body"
-    return text[start + 1:index - 1]
-
-
 def handler_source(text, name):
     """Return `function name(args) { body }` for a function-form QML handler.
 
@@ -329,7 +314,7 @@ def handler_source(text, name):
     """
     match = re.search(name + r":\s*function\s*\(([^)]*)\)\s*\{", text)
     assert match, f"no function-form handler named {name} in main.qml"
-    body = balanced_body(text, match.end() - 1)
+    body = Surface._match_braces(text, match.end() - 1)
     return f"function {name}({match.group(1)}) {{{body}}}"
 
 
@@ -396,10 +381,7 @@ class WidgetUpdateWiringTests(unittest.TestCase):
             # Only the attached-object name is rewritten; the writes themselves
             # run exactly as main.qml declares them.
             handlers.append(handler_source(source, name).replace("Plasmoid.", "plasmoid."))
-        handlers.append("function serviceWidgetUpdateRequest() {"
-                        + applet.function_body("serviceWidgetUpdateRequest").replace("Plasmoid.", "plasmoid.")
-                        + "}")
-        for name in ("restoredWidgetUpdateVersion", "forgetInstalledWidgetUpdate"):
+        for name in ("serviceWidgetUpdateRequest", "restoredWidgetUpdateVersion", "forgetInstalledWidgetUpdate"):
             handlers.append(f"function {name}() {{"
                             + applet.function_body(name).replace("Plasmoid.", "plasmoid.")
                             + "}")

@@ -17,10 +17,7 @@ TestCase {
             resetDescription: "",
             reset: ""
         };
-        for (var key in overrides) {
-            row[key] = overrides[key];
-        }
-        return row;
+        return Object.assign(row, overrides);
     }
 
     function test_candidatePreference_data() {
@@ -42,11 +39,9 @@ TestCase {
         var input = [extra, tertiary, null, secondary, primary, secondary];
         var before = JSON.stringify(input);
         var result = PanelDisplay.candidateRows(input, data.key, null, "Translated plan");
-        compare(result.map(function(row) { return row.lane; }).join(","), data.order);
-        compare(result.length, 4);
+        compare(result.map(row => row.lane).join(","), data.order);
         compare(result[result.indexOf(extra)], extra);
         compare(JSON.stringify(input), before);
-        verify(result !== input);
     }
 
     function test_automaticTextExposesExhaustedSecondaryWithoutChangingMetersOrManualLane() {
@@ -89,8 +84,8 @@ TestCase {
         var second = usageRow({lane: "secondary"});
         var result = PanelDisplay.candidateRows([null, first, first, second], "factory", null, "Plan");
         compare(result.length, 2);
-        compare(result[0], first);
-        compare(result[1], second);
+        verify(result[0] === first);
+        verify(result[1] === second);
         var primary = usageRow({lane: "primary", hasPercent: false, leftPercent: 0});
         compare(PanelDisplay.candidateRows([primary, first], "perplexity", null, "Plan")[0], primary);
         compare(PanelDisplay.candidateRows([primary], "cursor", {percentUsed: 30}, "Plan"), [primary]);

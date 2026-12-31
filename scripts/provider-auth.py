@@ -82,7 +82,7 @@ def login_event(pending, terminal, event):
     status = event.get("status")
     if status == "authorization_pending" and not pending:
         return {"kind": "pending", "prompt": pending_event(event)}
-    if status == "authorized" and pending:
+    if (status, pending, "error" in event) == ("authorized", True, False):
         return {"kind": "terminal", "status": "ok"}
     if status == "failed":
         conflict = event.get("error") == "Config changed during login. Please try again."
@@ -125,15 +125,12 @@ def login_dialog(title, message, prompt):
     return dialog
 
 
-def stop(process, group=True):
+def stop(process):
     if process is None:
         return
     # Also stop descendants after their immediate parent has already exited.
     try:
-        if group:
-            os.killpg(process.pid, signal.SIGTERM)
-        else:
-            process.terminate()
+        os.killpg(process.pid, signal.SIGTERM)
     except ProcessLookupError:
         pass
     try:
@@ -141,10 +138,7 @@ def stop(process, group=True):
     except subprocess.TimeoutExpired:
         pass
     try:
-        if group:
-            os.killpg(process.pid, signal.SIGKILL)
-        else:
-            process.kill()
+        os.killpg(process.pid, signal.SIGKILL)
     except ProcessLookupError:
         pass
     process.wait()
@@ -154,8 +148,7 @@ def stop(process, group=True):
 
 
 def spawn(arguments, **kwargs):
-    kwargs.setdefault("start_new_session", True)
-    return subprocess.Popen(arguments, stderr=subprocess.DEVNULL, **kwargs)
+    return subprocess.Popen(arguments, stderr=subprocess.DEVNULL, start_new_session=True, **kwargs)
 
 
 def session_import_result(output, exit_code):
@@ -363,7 +356,7 @@ def main():
                 result = login(args.cli, args.title, args.message, args.supervised, args.request)
         else:
             result = credential(args.cli, args.action, args.provider)
-    except (OSError, ValueError, UnicodeError, subprocess.TimeoutExpired, RequestInterrupted):
+    except (OSError, ValueError, RequestInterrupted):
         pass
     # No raw CLI error, URI, user code, credential or config path is returned.
     print(json.dumps({**result, "provider": args.provider}))

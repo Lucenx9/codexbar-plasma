@@ -115,7 +115,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
 
-        PlainHeading {
+        Components.PlainHeading {
             text: i18n("Cost")
             level: 4
             type: Kirigami.Heading.Type.Primary
@@ -130,7 +130,7 @@ ColumnLayout {
         }
     }
 
-    PlainPlasmaLabel {
+    Components.PlainPlasmaLabel {
         visible: tokenCostSection.costErrorText.length > 0
         text: tokenCostSection.tokenCost
             ? i18n("Some local history is unavailable: %1", tokenCostSection.costErrorText)
@@ -172,14 +172,14 @@ ColumnLayout {
                 Layout.preferredWidth: 1
                 spacing: Kirigami.Units.smallSpacing / 2
 
-                PlainPlasmaLabel {
+                Components.PlainPlasmaLabel {
                     text: modelData.label
                     font: Kirigami.Theme.smallFont
                     opacity: tokenCostSection.applet.secondaryTextOpacity
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                 }
-                PlainPlasmaLabel {
+                Components.PlainPlasmaLabel {
                     text: tokenCostSection.amountText(modelData.amounts, modelData.valueMode)
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.4
                     font.features: { "tnum": 1 }
@@ -187,7 +187,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                 }
-                PlainPlasmaLabel {
+                Components.PlainPlasmaLabel {
                     objectName: "costSummaryTokensLabel"
                     text: tokenCostSection.tokensText(modelData.amounts, modelData.partialTokens)
                     font: Qt.font(Object.assign({}, Kirigami.Theme.smallFont, { features: { "tnum": 1 } }))
@@ -224,7 +224,7 @@ ColumnLayout {
 
     // The source note qualifies the figures above, so it stays beside them
     // rather than after the disclosure and the details it reveals.
-    PlainPlasmaLabel {
+    Components.PlainPlasmaLabel {
         visible: tokenCostSection.tokenCost && tokenCostSection.tokenCost.hintLine.length > 0 ? true : false
         text: tokenCostSection.tokenCost ? tokenCostSection.tokenCost.hintLine : ""
         font: Kirigami.Theme.smallFont
@@ -275,7 +275,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumHeight: costAllDaysButton.implicitHeight
 
-            PlainPlasmaLabel {
+            Components.PlainPlasmaLabel {
                 id: costDetailsTitle
                 objectName: "costDetailsTitle"
                 text: tokenCostSection.selectedDay ? i18n("Details for %1", costLabels.costDayLabel(tokenCostSection.selectedDay.label)) : i18n("Cost details")
@@ -291,7 +291,7 @@ ColumnLayout {
                     id: costDetailsTitleHover
                 }
 
-                PlainToolTip {
+                Components.PlainToolTip {
                     parent: costDetailsTitle
                     plainText: costDetailsTitle.text
                     visible: costDetailsTitle.truncated && costDetailsTitleHover.hovered
@@ -315,7 +315,7 @@ ColumnLayout {
             }
         }
 
-        PlainPlasmaLabel {
+        Components.PlainPlasmaLabel {
             visible: tokenCostSection.selectedDay !== null
             text: tokenCostSection.daySummaryText()
             font.features: { "tnum": 1 }
@@ -323,7 +323,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
 
-        PlainPlasmaLabel {
+        Components.PlainPlasmaLabel {
             objectName: "costModelsEmptyNotice"
             visible: costDrillDownSection.modelRows.length === 0
             text: tokenCostSection.selectedDay !== null ? i18n("No model data for this day.")
@@ -333,7 +333,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
 
-        PlainPlasmaLabel {
+        Components.PlainPlasmaLabel {
             objectName: "costModelsPartialNotice"
             visible: CostPresentation.modelsTruncated(costDrillDownSection.detailData, tokenCostSection.costHistoryShowsTokens)
             text: i18n("Some models are not shown.")
@@ -343,7 +343,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
 
-        PlainPlasmaLabel {
+        Components.PlainPlasmaLabel {
             visible: !tokenCostSection.selectedDay && tokenCostSection.tokenCost && costLabels.costPerMillionLine(tokenCostSection.tokenCost).length > 0
             text: tokenCostSection.tokenCost ? costLabels.costPerMillionLine(tokenCostSection.tokenCost) : ""
             font: Kirigami.Theme.smallFont
@@ -366,7 +366,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
 
-                    PlainPlasmaLabel {
+                    Components.PlainPlasmaLabel {
                         text: modelData.label
                         font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                         opacity: applet.secondaryTextOpacity
@@ -374,7 +374,7 @@ ColumnLayout {
                         elide: Text.ElideRight
                     }
 
-                    PlainPlasmaLabel {
+                    Components.PlainPlasmaLabel {
                         id: costBreakdownValueLabel
                         objectName: "costBreakdownValueLabel"
 
@@ -401,7 +401,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing / 2
 
-            PlainPlasmaLabel {
+            Components.PlainPlasmaLabel {
                 id: costModelsHeading
 
                 text: i18n("Models")
@@ -425,7 +425,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
 
-                        PlainPlasmaLabel {
+                        Components.PlainPlasmaLabel {
                             text: modelData.label
                             font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                             opacity: applet.secondaryTextOpacity
@@ -433,7 +433,7 @@ ColumnLayout {
                             elide: Text.ElideRight
                         }
 
-                        PlainPlasmaLabel {
+                        Components.PlainPlasmaLabel {
                             id: costModelValueLabel
                             objectName: "costModelValueLabel"
 
@@ -447,7 +447,7 @@ ColumnLayout {
                         }
                     }
 
-                    PlainPlasmaLabel {
+                    Components.PlainPlasmaLabel {
                         objectName: "costModelExcludedRequests"
                         visible: text.length > 0
                         text: tokenCostSection.excludedRequestsText(modelData.incompleteRequests)
@@ -464,33 +464,18 @@ ColumnLayout {
     ColumnLayout {
         id: quotaWindowSection
 
-        // The weekly quota row supplies the boundaries; the local daily history
-        // supplies the amounts. Only a row that reports its window length can
-        // be split, so a restored cache row shows nothing until a live refresh.
-        readonly property var weeklyRow: {
-            var rows = tokenCostSection.providerData && Array.isArray(tokenCostSection.providerData.rows)
-                ? tokenCostSection.providerData.rows : [];
-            for (var i = 0; i < rows.length; i++) {
-                if (rows[i] && rows[i].windowMinutes === 7 * 24 * 60 && typeof rows[i].resetsAt === "string")
-                    return rows[i];
-            }
-            return null;
-        }
-        // Date.parse would roll an impossible reset date into another week.
-        readonly property var weeklyReset: weeklyRow ? SubscriptionDates.date(weeklyRow.resetsAt, false, "reset") : null
-        readonly property var windows: weeklyReset && tokenCostSection.tokenCost
-            ? QuotaWindowCost.windows(tokenCostSection.tokenCost.daily, weeklyReset.timestampMs,
-                weeklyRow.windowMinutes, applet.panelClockMs)
+        readonly property var weeklyReset: SubscriptionDates.weeklyReset(
+            tokenCostSection.providerData?.rows, applet.panelClockMs)
+        readonly property var windows: weeklyReset !== null && tokenCostSection.tokenCost
+            ? QuotaWindowCost.windows(tokenCostSection.tokenCost.daily, weeklyReset,
+                SubscriptionDates.weekMinutes, applet.panelClockMs)
             : []
         readonly property bool anyEstimated: windows.some(function(window) {
             return window.startEstimated || window.endEstimated;
         })
 
-        function instantText(timestampMs) {
-            return timeLabels.monthDayTime(timestampMs);
-        }
         function rangeText(window) {
-            return i18n("%1 - %2", instantText(window.startMs), instantText(window.endMs));
+            return i18n("%1 - %2", timeLabels.monthDayTime(window.startMs), timeLabels.monthDayTime(window.endMs));
         }
         function amountText(window) {
             var currency = tokenCostSection.tokenCost ? tokenCostSection.tokenCost.totals.currency : "USD";
@@ -513,7 +498,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing / 2
 
-        PlainPlasmaLabel {
+        Components.PlainPlasmaLabel {
             text: i18n("Quota weeks")
             font.weight: Font.DemiBold
             Layout.fillWidth: true
@@ -529,7 +514,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
-                PlainPlasmaLabel {
+                Components.PlainPlasmaLabel {
                     text: quotaWindowSection.rangeText(modelData)
                     font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                     font.weight: modelData.current ? Font.DemiBold : Font.Normal
@@ -538,7 +523,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                 }
 
-                PlainPlasmaLabel {
+                Components.PlainPlasmaLabel {
                     objectName: "quotaWindowAmountLabel"
                     text: quotaWindowSection.amountText(modelData)
                     font: Qt.font(Object.assign({}, Kirigami.Theme.smallFont, { features: { "tnum": 1 } }))
@@ -548,7 +533,7 @@ ColumnLayout {
             }
         }
 
-        PlainPlasmaLabel {
+        Components.PlainPlasmaLabel {
             visible: quotaWindowSection.anyEstimated
             text: "≈ " + i18n("The history groups usage by day. The widget counts a reset day in one quota week only.")
             font: Kirigami.Theme.smallFont
@@ -576,7 +561,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            PlainPlasmaLabel {
+            Components.PlainPlasmaLabel {
                 text: i18n("Cost history")
                 font.weight: Font.DemiBold
                 Layout.alignment: Qt.AlignBaseline
@@ -584,7 +569,7 @@ ColumnLayout {
                 elide: Text.ElideRight
             }
 
-            PlainPlasmaLabel {
+            Components.PlainPlasmaLabel {
                 visible: costHistoryChartSection.averageLine.length > 0
                 text: costHistoryChartSection.averageLine
                 font: Qt.font(Object.assign({}, Kirigami.Theme.smallFont, { features: { "tnum": 1 } }))
@@ -595,7 +580,7 @@ ColumnLayout {
             }
         }
 
-        PlainPlasmaLabel {
+        Components.PlainPlasmaLabel {
             visible: costHistoryChartSection.peakLine.length > 0
             text: costHistoryChartSection.peakLine
             font: Qt.font(Object.assign({}, Kirigami.Theme.smallFont, { features: { "tnum": 1 } }))
@@ -614,14 +599,10 @@ ColumnLayout {
                 spacing: 0
 
                 RowLayout {
-                    id: costHistoryMetricRow
-
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
 
-                    PlainPlasmaLabel {
-                        id: costHistoryDateLabel
-
+                    Components.PlainPlasmaLabel {
                         text: modelData.label
                         font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                         opacity: applet.secondaryTextOpacity
@@ -630,8 +611,6 @@ ColumnLayout {
                     }
 
                     Rectangle {
-                        id: costHistoryBarTrack
-
                         Layout.fillWidth: true
                         Layout.preferredHeight: applet.compactMeterTrackHeight
                         radius: height / 2
@@ -667,7 +646,7 @@ ColumnLayout {
                         }
                     }
 
-                    PlainPlasmaLabel {
+                    Components.PlainPlasmaLabel {
                         id: costHistoryValueLabel
                         objectName: "costHistoryValueLabel"
 
@@ -683,7 +662,7 @@ ColumnLayout {
                     }
                 }
 
-                PlainPlasmaLabel {
+                Components.PlainPlasmaLabel {
                     objectName: "costHistoryExcludedRequests"
                     visible: text.length > 0
                     text: tokenCostSection.excludedRequestsText(modelData.incompleteRequests)

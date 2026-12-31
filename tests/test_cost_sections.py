@@ -3,26 +3,20 @@
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts/lib"))
 
 QML_TEMPLATE = '''import QtQuick
 import QtQuick.Window
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import QtTest
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import "SOURCE_URL/components" as Components
-import "SOURCE_URL/CostPresentation.mjs" as CostPresentation
 import "SOURCE_URL/CostAmounts.mjs" as CostAmounts
 import "SOURCE_URL/CostChart.mjs" as CostChart
-import "SOURCE_URL/CostCurrency.mjs" as CostCurrency
-import "SOURCE_URL/CostTrust.mjs" as CostTrust
 import "SOURCE_URL/CostResponse.mjs" as CostResponse
 import "SOURCE_URL/PrivacyPresentation.js" as Privacy
 TestCase {
@@ -86,16 +80,9 @@ TestCase {
             { label: "Extra", cost: 9, tokens: 9, currency: "USD" }
         ], truncated: false }
     }])
-    property var spendPoints: [
-        { label: "2026-09-01", value: 1, displayValue: "$1" },
-        { label: "2026-09-02", value: 2, displayValue: "$2" },
-        { label: "2026-09-03", value: 3, displayValue: "$3" },
-        { label: "2026-09-04", value: 4, displayValue: "$4" },
-        { label: "2026-09-05", value: 5, displayValue: "$5" },
-        { label: "2026-09-06", value: 6, displayValue: "$6" },
-        { label: "2026-09-07", value: 7, displayValue: "$7" },
-        { label: "2026-09-08", value: 8, displayValue: "$8" }
-    ]
+    property var spendPoints: Array.from({length: 8}, function(_, index) {
+        return {label: "2026-09-0" + (index + 1), value: index + 1};
+    })
 
     QtObject {
         id: fakeApplet
@@ -106,7 +93,6 @@ TestCase {
         property string aiInsightsCacheState: "none"
         property string aiInsightsErrorReason: ""
         property var aiInsightsSnapshot: ({sufficient: false})
-        property var presentedProviders: []
         function aiInsightsErrorText(reason) { return reason; }
         property bool costHistoryShowsTokens: false
         property int costHistoryDays: 30
@@ -283,7 +269,7 @@ def run_cost_fixture(test_case, snippet, style=None):
 
 class CostSectionTests(unittest.TestCase):
     def test_provider_token_exclusions_remain_qualified_without_explanation(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_partialTokensStayVisible() {
         providerTokenCost = Object.assign({}, providerTokenCost, {
             trust: {incompleteRequests: 2}
@@ -302,7 +288,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_provider_disclosures_keep_focus_inside_viewport(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_disclosureFocusBounds_data() {
         var cases = [];
         for (var width of [240, 540]) {
@@ -346,7 +332,7 @@ class CostSectionTests(unittest.TestCase):
     ''', style="org.kde.desktop")
 
     def test_provider_history_has_no_empty_project_tail(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_noEmptyProjectTail_data() {
         return [
             {tag: "wide-cost", width: 580, tokens: false},
@@ -406,7 +392,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_spend_provider_totals_follow_metric(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_spendProviderTotalsFollowMetric() {
         failOnWarning(/Binding loop|Detected recursive rearrange/);
         var subject = createTemporaryObject(spendFactory, testCase, {width: 540, height: 800});
@@ -464,7 +450,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_spend_provider_totals_fit_and_reveal_full_text(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_spendProviderTotalsFitAndRevealFullText() {
         failOnWarning(/Binding loop|Detected recursive rearrange/);
         testCase.presentedCosts = [{provider: "Long <provider> & identity ".repeat(5),
@@ -522,13 +508,14 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_project_section_follows_metric_and_reports_unavailable(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     // Project rows come from the shared presentation module and word the
     // selected metric; rows without a value name the missing metric.
     function test_projectSectionFollowsMetricAndReportsUnavailable() {
         var subject = createTemporaryObject(projectFactory, testCase);
         verify(subject !== null);
         var texts = textsUnder(subject);
+        verify(texts.indexOf("Cost heavy") >= 0);
         verify(texts.indexOf("Cost heavy") < texts.indexOf("Token heavy"));
         verify(texts.indexOf("$8.00") >= 0);
         verify(texts.indexOf("< $0.01") >= 0);
@@ -536,7 +523,8 @@ class CostSectionTests(unittest.TestCase):
         fakeApplet.costHistoryShowsTokens = true;
         tryVerify(function() {
             var now = textsUnder(subject);
-            return now.indexOf("Token heavy") < now.indexOf("Cost heavy")
+            return now.indexOf("Token heavy") >= 0
+                && now.indexOf("Token heavy") < now.indexOf("Cost heavy")
                 && now.indexOf("9000 tokens") >= 0
                 && now.indexOf("100 tokens") >= 0
                 && now.indexOf("50 tokens") >= 0
@@ -547,7 +535,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_provider_section_binds_chart_and_drilldown(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     // The provider section owns its chart and drill-down blocks: the chart
     // plots the daily points and the detail/history models follow the
     // applet row adapters, newest day first.
@@ -609,7 +597,6 @@ class CostSectionTests(unittest.TestCase):
         verify(charts[0].showPeak);
         verify(charts[0].peakIndex >= 0);
         charts[0].selectedIndex = 0;
-        compare(charts[0].selectedIndex, 0);
         // The day reset is a flat inline action that clears the selection.
         var allDays = findChild(subject, "costAllDaysButton");
         verify(allDays);
@@ -631,7 +618,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_provider_models_follow_selected_metric_and_truncation(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_providerModelsFollowSelectedMetricAndTruncation() {
         providerTokenCost = Object.assign({}, providerTokenCost, {
             totals: { tokens: 1000, cost: 10, currency: "USD" },
@@ -687,7 +674,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_provider_section_keeps_details_header_height_on_all_days_reset(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_providerSectionKeepsDetailsHeaderHeightOnAllDaysReset_data() {
         return [
             { tag: "calendar-day", label: "2026-09-01", truncated: false },
@@ -700,20 +687,10 @@ class CostSectionTests(unittest.TestCase):
         providerTokenCost = Object.assign({}, providerTokenCost, {daily: daily});
         var subject = createTemporaryObject(providerFactory, testCase, {width: 320});
         verify(subject !== null);
-        var all = [];
-        walkTree(subject, all);
-        var chart = all.filter(function(item) {
-            return item.objectName === "providerCostChart";
-        })[0];
-        var header = all.filter(function(item) {
-            return item.objectName === "costDetailsHeaderRow";
-        })[0];
-        var title = all.filter(function(item) {
-            return item.objectName === "costDetailsTitle";
-        })[0];
-        var allDays = all.filter(function(item) {
-            return item.objectName === "costAllDaysButton";
-        })[0];
+        var chart = findChild(subject, "providerCostChart");
+        var header = findChild(subject, "costDetailsHeaderRow");
+        var title = findChild(subject, "costDetailsTitle");
+        var allDays = findChild(subject, "costAllDaysButton");
         verify(chart && header && title && allDays);
         chart.selectedIndex = 0;
         tryVerify(function() { return allDays.visible; });
@@ -729,7 +706,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_provider_section_splits_cost_by_weekly_quota_window(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     // The weekly usage row supplies the boundaries and the daily history the
     // amounts. Dates are built in local time so the check holds in any time
     // zone, and expected labels use the same formatter as the component.
@@ -747,17 +724,16 @@ class CostSectionTests(unittest.TestCase):
         fakeApplet.panelClockMs = local(2026, 9, 22, 12);
         var tokenCost = Object.assign({}, testCase.providerTokenCost, { daily: daily, currency: "USD" });
         testCase.providerData = { provider: "codex", tokenCost: tokenCost,
-            rows: [{ lane: "secondary", windowMinutes: 10080, resetsAt: new Date(reset).toISOString() }] };
+            rows: [{ lane: "primary", windowMinutes: 10080, resetsAt: "" },
+                { lane: "secondary", windowMinutes: 10080, resetsAt: new Date(reset).toISOString() }] };
         var subject = createTemporaryObject(providerFactory, testCase);
         verify(subject !== null);
-        var all = [];
-        walkTree(subject, all);
-        var section = all.filter(function(item) { return item.objectName === "quotaWindowSection"; })[0];
-        verify(section !== undefined);
+        var section = findChild(subject, "quotaWindowSection");
+        verify(section !== null);
         compare(section.windows.length, 2);
         // Collapsed details keep the list out of the summary view.
         verify(!section.visible);
-        all.filter(function(item) { return item.objectName === "providerLocalCostSection"; })[0].detailsExpanded = true;
+        findChild(subject, "providerLocalCostSection").detailsExpanded = true;
         tryVerify(function() { return section.visible; });
         // Month names and the hour cycle follow the regional format; the
         // catalog stub keeps the English word order.
@@ -795,7 +771,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_quota_weeks_reject_invalid_reset_timestamps(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_invalidQuotaReset_data() {
         return [
             { tag: "impossible-day", reset: "2026-09-31T12:22:00Z" },
@@ -812,10 +788,8 @@ class CostSectionTests(unittest.TestCase):
             rows: [{ lane: "secondary", windowMinutes: 10080, resetsAt: "2026-09-30T12:22:00Z" }] };
         var subject = createTemporaryObject(providerFactory, testCase);
         verify(subject !== null);
-        var all = [];
-        walkTree(subject, all);
-        var section = all.filter(function(item) { return item.objectName === "quotaWindowSection"; })[0];
-        verify(section !== undefined);
+        var section = findChild(subject, "quotaWindowSection");
+        verify(section !== null);
         verify(section.windows.length > 0);
         testCase.providerData = { provider: "codex", tokenCost: tokenCost,
             rows: [{ lane: "secondary", windowMinutes: 10080, resetsAt: data.reset }] };
@@ -825,7 +799,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_quota_weeks_keep_currency_in_privacy_mode(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_privateQuotaCurrency_data() {
         return [
             { tag: "euro", currency: "EUR", cost: 2, expected: "EUR 2.00" },
@@ -846,10 +820,8 @@ class CostSectionTests(unittest.TestCase):
         fakeApplet.panelClockMs = scan;
         var subject = createTemporaryObject(providerFactory, testCase);
         verify(subject !== null);
-        var all = [];
-        walkTree(subject, all);
-        var section = all.filter(function(item) { return item.objectName === "quotaWindowSection"; })[0];
-        verify(section !== undefined);
+        var section = findChild(subject, "quotaWindowSection");
+        verify(section !== null);
         // Exercise the real projection on both transitions. Localized labels
         // are supplied by main.qml after projection and do not affect amounts.
         for (var privacy of [false, true, false]) {
@@ -866,7 +838,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_partial_quota_weeks_keep_a_numeric_subcent_bound(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_partialQuotaBound_data() {
         return [
             {tag: "history", reason: "history", cost: 0.002, secondCost: 0, currency: "USD", decimal: ".", expected: "$0.002"},
@@ -896,9 +868,7 @@ class CostSectionTests(unittest.TestCase):
                 resetsAt: new Date(2026, 10, 18).toISOString()}]};
         var subject = createTemporaryObject(providerFactory, testCase);
         verify(subject !== null);
-        var all = [];
-        walkTree(subject, all);
-        var section = all.filter(function(item) { return item.objectName === "quotaWindowSection"; })[0];
+        var section = findChild(subject, "quotaWindowSection");
         compare(section.windows.length, 1);
         fuzzyCompare(section.windows[0].cost, totalCost, 1e-12);
         compare(section.windows[0].costPartial, data.reason !== "history");
@@ -907,7 +877,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_provider_today_needs_a_scan_from_today(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     // The CLI's "today" is the total of the day it scanned. A snapshot from
     // 22:00 must not present that day's spend as today's after midnight,
     // whether the new scan is still running or has failed.
@@ -945,7 +915,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_provider_today_exclusions_follow_the_normalized_day(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_todayExclusionsFollowTheDay_data() {
         return [
             {tag: "today-incomplete", todayCount: 2, expected: "1200 tokens (partial)"},
@@ -980,7 +950,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_calendar_history_growth_preserves_provider_selection(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_calendarGrowth_data() {
         return [{tag: "month-to-date", period: "month-to-date"},
             {tag: "all", period: "all"}];
@@ -1025,7 +995,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_provider_rows_state_excluded_requests(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     // Official per-day and per-model incomplete-request counts reach their
     // own rows through the production response and presentation chain, and a
     // selected day states its count beside its amounts.
@@ -1043,9 +1013,7 @@ class CostSectionTests(unittest.TestCase):
         testCase.providerData = { provider: "codex", tokenCost: tokenCost };
         var subject = createTemporaryObject(providerFactory, testCase);
         verify(subject !== null);
-        var all = [];
-        walkTree(subject, all);
-        var section = all.filter(function(item) { return item.objectName === "providerLocalCostSection"; })[0];
+        var section = findChild(subject, "providerLocalCostSection");
         section.detailsExpanded = true;
         function visibleExcluded(name) {
             var found = [];
@@ -1058,7 +1026,7 @@ class CostSectionTests(unittest.TestCase):
             return visibleExcluded("costModelExcludedRequests").join() === "2 incomplete requests excluded"
                 && visibleExcluded("costHistoryExcludedRequests").join() === "2 incomplete requests excluded";
         });
-        var chart = all.filter(function(item) { return item.objectName === "providerCostChart"; })[0];
+        var chart = findChild(subject, "providerCostChart");
         chart.selectedIndex = chart.points.map(function(point) { return point.label; }).indexOf("2026-09-11");
         verify(chart.selectedIndex >= 0);
         tryVerify(function() {
@@ -1070,7 +1038,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_analysis_refresh_only_updates_history(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_analysisRefresh() {
         var subject = createTemporaryObject(spendFactory, testCase);
         var refresh = findChild(subject, "analysisRefreshButton");
@@ -1081,7 +1049,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_spend_view_presents_costs_and_controls(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     // The spend view presents the ordered provider costs with its metric
     // controls, missing-chart explanation and heatmap readout.
     function test_spendViewPresentsCostsAndControls() {
@@ -1204,7 +1172,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_activity_layout_breakpoints(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_analysisLayoutBreakpoints_data() {
         var cases = [];
         for (var expanded of [false, true]) {
@@ -1230,7 +1198,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_heatmap_discloses_width_limited_history(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_heatmapWindowNotice_data() {
         return [{tag: "ltr", mirrored: false}, {tag: "rtl", mirrored: true}];
     }
@@ -1272,7 +1240,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_heatmap_keyboard_inspection_and_refresh(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_heatmapKeyboard_data() {
         return [{tag: "ltr", mirrored: false}, {tag: "rtl", mirrored: true}];
     }
@@ -1318,7 +1286,7 @@ class CostSectionTests(unittest.TestCase):
         compare(readout.y, readoutY);
         // A refreshed value remains attached to the same date.
         spendPoints = originalPoints.map(function(point) {
-            return Object.assign({}, point, {value: 99, displayValue: "$99"});
+            return Object.assign({}, point, {value: 99});
         });
         tryVerify(function() { return readout.text.indexOf("$99") >= 0; });
         compare(grid.selectedDay, "2026-09-02");
@@ -1349,7 +1317,7 @@ class CostSectionTests(unittest.TestCase):
     ''')
 
     def test_heatmap_selects_chart_day_by_pointer_and_keyboard(self):
-        self.run_fixture('''
+        run_cost_fixture(self, '''
     function test_selectCalendarDay_data() {
         return [{tag: "ltr", mirrored: false}, {tag: "rtl", mirrored: true}];
     }
@@ -1413,6 +1381,3 @@ class CostSectionTests(unittest.TestCase):
         compare(fakeApplet.refreshCount, 0);
     }
     ''')
-
-    def run_fixture(self, snippet, style=None):
-        run_cost_fixture(self, snippet, style=style)

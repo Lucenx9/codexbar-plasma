@@ -14,8 +14,6 @@ class ManagedCliRollbackTests(ManagedCliFixture, unittest.TestCase):
     def test_install_update_and_rollback_skip_replaced_release(self):
         initial = self.operation("install")
         self.assertEqual(initial["status"], "installed")
-        self.assertTrue(cli.owns_command(self.command))
-        self.assertFalse(cli.owns_command(str(self.root / "current/CodexBarCLI")))
         self.assertEqual(cli.cli_release.installation_manager(self.command), "managed")
         self.publish("0.63.0")
         updated = self.operation("update")

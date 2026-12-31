@@ -28,10 +28,6 @@ function isStatusMemoKey(key) {
     return text.indexOf(STATUS_PREFIX) === 0 || text.indexOf(STATUS_PRIMED_PREFIX) === 0
 }
 
-function hasOwnKey(item, key) {
-    return Guards.hasOwnKey(item, key)
-}
-
 // Encodes the notification identity of an incident. Severity drives escalation
 // and the incident key detects a replacement; free-form status text is
 // deliberately excluded so provider copy edits cannot spam notifications.
@@ -75,7 +71,7 @@ function preservedMemoAfterReset(memo) {
     var next = ({})
     var source = memo || ({})
     for (var key in source) {
-        if (hasOwnKey(source, key) && isStatusMemoKey(key)) {
+        if (Guards.hasOwnKey(source, key) && isStatusMemoKey(key)) {
             next[key] = source[key]
         }
     }

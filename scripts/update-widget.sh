@@ -404,10 +404,6 @@ elif [[ "$METADATA_SPECIFIED" == false ]]; then
   METADATA_PATH="${ROOT_DIR}/metadata.json"
 fi
 
-if [[ "$MODE" != "check" && "$MODE" != "install" ]]; then
-  fail "invalid_invocation" "invalid update mode: $MODE"
-fi
-
 if ! command -v jq >/dev/null 2>&1; then
   printf '{"status":"error","message":"missing required command: jq","localVersion":"","remoteVersion":"","assetUrl":"","errorCode":"missing_tool","errorDetail":"jq","releaseUrl":""}\n'
   exit 1

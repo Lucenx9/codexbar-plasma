@@ -47,10 +47,6 @@ Item {
         }
     }
 
-    function shellQuote(value) {
-        return Guards.shellQuote(value)
-    }
-
     function loadProviderRoster() {
         if (!active) {
             return
@@ -66,7 +62,7 @@ Item {
         providerRosterLoading = true
         providerRosterError = ""
         var command = [
-            shellQuote(commandPath),
+            Guards.shellQuote(commandPath),
             "config",
             "providers",
             "--format",

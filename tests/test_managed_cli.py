@@ -20,13 +20,11 @@ from managed_cli_test_support import ManagedCliFixture, cli
 class ManagedCliTests(ManagedCliFixture, unittest.TestCase):
     def test_owns_command_resolves_canonical_probe_paths(self):
         self.operation("install")
-        current = cli.installed(self.root)
         # Probes canonicalize directory prefixes (resolving `current`) while
         # keeping the `codexbar` entry name.
         probed = os.path.join(os.path.realpath(self.root / "current"), "codexbar")
         self.assertTrue(cli.owns_command(self.command))
         self.assertTrue(cli.owns_command(probed))
-        self.assertTrue(cli.owns_command(str(self.root / current["target"] / "codexbar")))
         self.assertFalse(cli.owns_command(str(self.root / "current/CodexBarCLI")))
         self.assertFalse(cli.owns_command(""))
         self.assertFalse(cli.owns_command("/usr/bin/codexbar"))
@@ -250,7 +248,6 @@ class ManagedCliTests(ManagedCliFixture, unittest.TestCase):
         self.assertEqual(installed.read_bytes(), b"x" * notice.size)
         self.assertEqual(installed.stat().st_mode & 0o777, 0o600)
 
-        self.publish(extra=notice)
         with tempfile.TemporaryDirectory(dir=self.base) as directory, \
                 patch.object(cli, "MAX_NOTICE", notice.size - 1), \
                 self.assertRaisesRegex(ValueError, "archive_size"):

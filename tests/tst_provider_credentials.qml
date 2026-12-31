@@ -85,7 +85,10 @@ TestCase {
         compare(Credentials.result("", 127, "copilot", "login").status, "unavailable");
         compare(Credentials.result('{"error":{"message":"kdialog is required to prompt for secrets."}}', 127, "claude", "set-cookie").status, "unavailable");
         compare(Credentials.result(raw, 0, "cursor", "set-cookie").status, "failed");
-        for (var bad of ["", "{", "[]", "null", "x".repeat(1025), '{"provider":"claude","status":"ok"}'])
+        var boundary = raw + " ".repeat(1024 - raw.length);
+        compare(Credentials.result(boundary, 0, "claude", "set-cookie").status, "ok");
+        compare(Credentials.result(boundary + " ", 0, "claude", "set-cookie").status, "failed");
+        for (var bad of ["", "{", "[]", "null", '{"provider":"claude","status":"ok"}'])
             compare(Credentials.result(bad, 0, "claude", "set-cookie").status, "failed");
         compare(Credentials.result('{"cancelled":true}', 0, "claude", "set-cookie").status, "cancelled");
         for (var state of ["cancelled", "expired", "conflict", "unavailable"])

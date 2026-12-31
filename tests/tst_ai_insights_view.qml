@@ -12,7 +12,6 @@ TestCase {
     height: 640
 
     readonly property string cacheSummary: "Codex runs out before its reset; Claude spend doubled this week while its quota stays low."
-    property var holders: []
 
     function i18n(text) {
         for (var i = 1; i < arguments.length; i++)

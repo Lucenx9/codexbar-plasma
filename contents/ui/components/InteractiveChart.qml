@@ -71,10 +71,6 @@ ColumnLayout {
         readoutIndex = activeIndex
     }
 
-    function pointValue(point) {
-        return ChartScale.pointValue(point)
-    }
-
     // Calendar keys use the locale's short date; other labels stay as sent.
     function pointLabel(point) {
         var label = point && point.label ? String(point.label) : ""
@@ -91,7 +87,7 @@ ColumnLayout {
             return point.partial ? i18n("%1 (partial)", point.displayValue) : String(point.displayValue)
         }
         // Keep useful precision without exposing binary arithmetic tails.
-        var text = pointValue(point).toLocaleString(Qt.locale(), "g", 15)
+        var text = ChartScale.pointValue(point).toLocaleString(Qt.locale(), "g", 15)
         return valueSuffix.length > 0 ? text + " " + valueSuffix : text
     }
 
@@ -224,7 +220,6 @@ ColumnLayout {
     }
 
     Item {
-        id: chartReadout
         // Fading keeps the row from blinking as the pointer enters and leaves
         // the plot; the reserved height keeps the chart from shifting either way.
         opacity: chart.hasActivePoint || chart.peakIndex >= 0 ? 1 : 0
@@ -502,7 +497,7 @@ ColumnLayout {
                     var lineX = CostChart.chartLineX(
                         width, chart.pointCount, lineIndex, chart.lineMarkerInset)
                     var lineY = CostChart.chartLineY(height,
-                        chart.chartFraction(chart.pointValue(chart.points[lineIndex])), chart.lineMarkerInset)
+                        chart.chartFraction(ChartScale.pointValue(chart.points[lineIndex])), chart.lineMarkerInset)
                     if (lineIndex === 0) {
                         context.moveTo(lineX, lineY)
                     } else {
@@ -514,7 +509,7 @@ ColumnLayout {
                     var dotX = CostChart.chartLineX(
                         width, chart.pointCount, dotIndex, chart.lineMarkerInset)
                     var dotY = CostChart.chartLineY(height,
-                        chart.chartFraction(chart.pointValue(chart.points[dotIndex])), chart.lineMarkerInset)
+                        chart.chartFraction(ChartScale.pointValue(chart.points[dotIndex])), chart.lineMarkerInset)
                     context.beginPath()
                     context.arc(dotX, dotY,
                         dotIndex === chart.activeIndex ? chart.lineMarkerInset : 1.5,
@@ -529,7 +524,7 @@ ColumnLayout {
             var activeFill = chart.barGradient(context, baseline, 1, 0.7)
             for (var barIndex = 0; barIndex < chart.pointCount; barIndex++) {
                 var bar = ChartScale.barGeometry(height,
-                    chart.pointValue(chart.points[barIndex]), chart.valueDomain)
+                    ChartScale.pointValue(chart.points[barIndex]), chart.valueDomain)
                 context.save()
                 if (bar.negative) {
                     context.translate(0, baseline * 2)
@@ -718,7 +713,6 @@ ColumnLayout {
         }
 
         PlainPlasmaLabel {
-            id: middleDate
             objectName: "chartMiddleDate"
             readonly property real centerX: CostChart.chartLineX(
                 dateAxis.width, chart.pointCount, dateAxis.middleIndex, chart.lineMarkerInset)

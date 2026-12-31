@@ -27,11 +27,7 @@ import "SOURCE_URL/PanelRules.js" as PanelRules
 import "SOURCE_URL/PanelTextFit.js" as PanelTextFit
 import "SOURCE_URL/ProviderIdentity.mjs" as ProviderIdentity
 import "SOURCE_URL/components" as Components
-import "SOURCE_URL/CostPresentation.mjs" as CostPresentation
 import "SOURCE_URL/CostAmounts.mjs" as CostAmounts
-import "SOURCE_URL/CostChart.mjs" as CostChart
-import "SOURCE_URL/CostCurrency.mjs" as CostCurrency
-import "SOURCE_URL/CostTrust.mjs" as CostTrust
 TestCase {
     name: "PanelTextRecovery"
     Components.PanelText {
@@ -65,7 +61,6 @@ TestCase {
             return panelText.displayText(panelDisplayRow(item, menuBarDisplayMode), menuBarDisplayMode, "", "2 hours");
         }
         function i18nc(context, text, a, b) { return i18n(text, a, b); }
-        function formatNumber(value) { return String(value); }
         function i18n(text, a, b) {
             return text.replace("%1", a === undefined ? "" : a).replace("%2", b === undefined ? "" : b);
         }
@@ -186,7 +181,7 @@ class PanelTextRecoveryTests(unittest.TestCase):
         source = surface.texts[main]
         surface.texts = {main: source}
         functions = []
-        for name in ("menuBarDisplayText", "safeMenuBarDisplayMode", "panelDisplayRow",
+        for name in ("menuBarDisplayText", "panelDisplayRow",
                      "switcherCandidateRows",
                      "clamp", "providerKey", "displayPercent",
                      "paceMarkerPercent",
@@ -200,7 +195,7 @@ class PanelTextRecoveryTests(unittest.TestCase):
         modes = re.findall(r'var \w+Mode = "([^"]+)"', panel_display)
         self.assertGreater(len(modes), 0)
         survival = "\n".join(
-            f'compare(root.safeMenuBarDisplayMode("{mode}"), "{mode}");' for mode in modes)
+            f'compare(PanelDisplay.safeMode("{mode}"), "{mode}");' for mode in modes)
         qml = MENUBAR_QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
         qml = qml.replace("SOURCE_FUNCTIONS", "\n        ".join(functions))
         qml = qml.replace("MODE_SURVIVAL_CHECKS", survival)
@@ -294,8 +289,8 @@ TestCase {
     // every supported mode is pinned without hardcoding the set here.
     function test_safeMenuBarDisplayModeFallsBackToPercent() {
         MODE_SURVIVAL_CHECKS
-        compare(root.safeMenuBarDisplayMode("bogus"), "percent");
-        compare(root.safeMenuBarDisplayMode(""), "percent");
+        compare(PanelDisplay.safeMode("bogus"), "percent");
+        compare(PanelDisplay.safeMode(""), "percent");
     }
 }
 '''

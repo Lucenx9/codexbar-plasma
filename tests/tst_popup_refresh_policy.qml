@@ -17,10 +17,7 @@ TestCase {
             nowMs: 1000000,
             refreshIntervalSeconds: 300
         };
-        for (var key in overrides) {
-            result[key] = overrides[key];
-        }
-        return result;
+        return Object.assign(result, overrides);
     }
 
     function test_firstOpeningLoadsMissingData() {

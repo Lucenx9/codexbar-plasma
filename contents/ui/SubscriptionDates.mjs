@@ -61,3 +61,21 @@ export function normalize(usage) {
     }
     return result;
 }
+
+export const weekMinutes = 7 * 24 * 60;
+
+export function currentReset(resetsAtMs, windowMs, nowMs) {
+    return resetsAtMs > nowMs && resetsAtMs - nowMs <= windowMs;
+}
+
+// Preserve lane order when an earlier weekly reset is malformed or stale.
+export function weeklyReset(rows, nowMs) {
+    if (!Array.isArray(rows)) return null;
+    for (var row of rows) {
+        if (!row || row.windowMinutes !== weekMinutes) continue;
+        var reset = date(row.resetsAt, false, "reset");
+        if (reset && currentReset(reset.timestampMs, weekMinutes * 60000, nowMs))
+            return reset.timestampMs;
+    }
+    return null;
+}

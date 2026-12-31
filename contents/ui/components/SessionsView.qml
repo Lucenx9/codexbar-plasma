@@ -320,7 +320,6 @@ ColumnLayout {
                             spacing: Kirigami.Units.smallSpacing / 2
 
                             Item {
-                                id: sessionTitleRow
 
                                 Layout.fillWidth: true
                                 implicitHeight: Math.max(sessionTitleValue.implicitHeight,

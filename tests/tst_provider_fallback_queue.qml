@@ -12,15 +12,19 @@ TestCase {
         }
     }
 
-    function test_beginStartsOnlyTheConcurrentBudget() {
-        var transition = ProviderFallbackQueue.begin([
+    function beginProviderQueue(concurrent, snapshots) {
+        return ProviderFallbackQueue.begin([
             request("source-codex", "codex"),
             request("source-claude", "claude"),
             request("source-gemini", "gemini")
         ], {
-            maximumConcurrent: 2,
-            maximumSnapshots: 10
+            maximumConcurrent: concurrent,
+            maximumSnapshots: snapshots
         })
+    }
+
+    function test_beginStartsOnlyTheConcurrentBudget() {
+        var transition = beginProviderQueue(2, 10)
 
         compare(transition.sourcesToStart.length, 2)
         compare(transition.sourcesToStart[0].sourceName, "source-codex")
@@ -30,14 +34,7 @@ TestCase {
     }
 
     function test_completeStartsTheNextQueuedRequest() {
-        var transition = ProviderFallbackQueue.begin([
-            request("source-codex", "codex"),
-            request("source-claude", "claude"),
-            request("source-gemini", "gemini")
-        ], {
-            maximumConcurrent: 2,
-            maximumSnapshots: 10
-        })
+        var transition = beginProviderQueue(2, 10)
 
         transition = ProviderFallbackQueue.complete(transition.state, {
             sourceName: "source-codex",
@@ -51,14 +48,7 @@ TestCase {
     }
 
     function test_finalItemsFollowProviderOrderWithOneSnapshotPerProvider() {
-        var transition = ProviderFallbackQueue.begin([
-            request("source-codex", "codex"),
-            request("source-claude", "claude"),
-            request("source-gemini", "gemini")
-        ], {
-            maximumConcurrent: 3,
-            maximumSnapshots: 4
-        })
+        var transition = beginProviderQueue(3, 4)
 
         transition = ProviderFallbackQueue.complete(transition.state, {
             sourceName: "source-gemini",
@@ -146,14 +136,7 @@ TestCase {
     }
 
     function test_duplicateCompletionDoesNotAdvanceTheQueueTwice() {
-        var transition = ProviderFallbackQueue.begin([
-            request("source-codex", "codex"),
-            request("source-claude", "claude"),
-            request("source-gemini", "gemini")
-        ], {
-            maximumConcurrent: 1,
-            maximumSnapshots: 10
-        })
+        var transition = beginProviderQueue(1, 10)
 
         transition = ProviderFallbackQueue.complete(transition.state, {
             sourceName: "source-codex",

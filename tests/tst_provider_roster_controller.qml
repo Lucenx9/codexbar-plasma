@@ -13,7 +13,6 @@ TestCase {
         var component = Qt.createComponent("../contents/ui/controllers/ProviderRosterController.qml");
         if (component.status === Component.Error && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Provider roster lifecycle checks need the optional KDE QML modules");
-            return null;
         }
         compare(component.status, Component.Ready, component.errorString());
         var controller = createTemporaryObject(component, testCase, Object.assign({active: false, commandPath: "/usr/bin/true"}, properties || {}));
@@ -48,7 +47,6 @@ TestCase {
     function test_deactivationCancelsQueuedLoad() {
         failOnWarning(/.*/);
         var controller = createController();
-        if (!controller) return;
         controller.active = true;
         controller.active = false;
         wait(1);
@@ -63,7 +61,6 @@ TestCase {
         // Keep every other warning fatal, including in the queued-load test.
         failOnWarning(qprocessFilter());
         var controller = createController();
-        if (!controller) return;
         controller.active = true;
         controller.loadProviderRoster();
         var retiredSource = Object.keys(controller.providerRosterCommands)[0];
@@ -100,7 +97,6 @@ TestCase {
     function test_creationWithActiveQueuesSingleLoad() {
         failOnWarning(qprocessFilter());
         var controller = createController({active: true});
-        if (!controller) return;
         tryVerify(function() { return controller.commandRunSerial === 1; }, 10000);
         wait(50);
         compare(controller.commandRunSerial, 1);
@@ -112,7 +108,6 @@ TestCase {
     function test_activeCreationWithoutPathSurfacesConfigurationError() {
         failOnWarning(qprocessFilter());
         var controller = createController({active: true, commandPath: ""});
-        if (!controller) return;
         tryVerify(function() { return controller.providerRosterError === "Set the codexbar command path in Diagnostics."; }, 10000);
         compare(controller.commandRunSerial, 0);
         verify(!controller.providerRosterLoading);
@@ -122,7 +117,6 @@ TestCase {
     function test_commandPathChangeQueuesReload() {
         failOnWarning(qprocessFilter());
         var controller = createController();
-        if (!controller) return;
         controller.active = true;
         tryVerify(function() { return controller.commandRunSerial === 1; }, 10000);
         controller.commandPath = "/usr/bin/false";
@@ -132,7 +126,6 @@ TestCase {
     function test_commandPathChangeImmediatelyRetiresOldReplies() {
         failOnWarning(qprocessAndAnimationDriverFilter());
         var controller = createController();
-        if (!controller) return;
         controller.active = true;
         controller.loadProviderRoster();
         var oldSource = Object.keys(controller.providerRosterCommands)[0];
@@ -152,7 +145,6 @@ TestCase {
     function test_inactiveCommandChangeClearsPreviousRosterWithoutLoading() {
         failOnWarning(/.*/);
         var controller = createController();
-        if (!controller) return;
         controller.enabledProviderRoster = [{provider: "codex", displayName: "Codex"}];
         controller.providerRosterError = "Old CLI failure";
         controller.commandPath = "/usr/bin/false";
@@ -168,7 +160,6 @@ TestCase {
     function test_expiredCommandsSurfaceTimeoutAndDropLateReplies() {
         failOnWarning(qprocessFilter());
         var controller = createController();
-        if (!controller) return;
         controller.active = true;
         controller.loadProviderRoster();
         var staleSource = Object.keys(controller.providerRosterCommands)[0];
@@ -189,7 +180,6 @@ TestCase {
     function test_newerRefreshRetiresStaleReply() {
         failOnWarning(qprocessFilter());
         var controller = createController();
-        if (!controller) return;
         controller.active = true;
         controller.loadProviderRoster();
         var staleSource = Object.keys(controller.providerRosterCommands)[0];
@@ -213,7 +203,6 @@ TestCase {
     function test_connectedLoadSettlesThroughDataSource() {
         failOnWarning(qprocessFilter());
         var controller = createController();
-        if (!controller) return;
         controller.active = true;
         tryVerify(function() {
             return controller.commandRunSerial > 0 && !controller.providerRosterLoading && !controller.hasPendingProviderRosterCommands();
@@ -230,7 +219,6 @@ TestCase {
         // the behavior under test.
         failOnWarning(qprocessAndAnimationDriverFilter());
         var controller = createController();
-        if (!controller) return;
         controller.active = true;
         controller.loadProviderRoster();
         var timer = findSweepTimer(controller);
