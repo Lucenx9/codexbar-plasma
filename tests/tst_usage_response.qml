@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../contents/ui/UsageResponse.js" as UsageResponse
+import "../contents/ui/AccountResponse.js" as AccountResponse
 import "../contents/ui/ProviderNormalizer.mjs" as Normalizer
 import "../contents/ui/SafeText.mjs" as SafeText
 
@@ -270,6 +271,63 @@ TestCase {
         var result = UsageResponse.response(JSON.stringify([healthy("codex", 15)]), "", "codex", 123, 0, "Missing");
         compare(result.outcome, "noProviders");
         verify(!result.items);
+    }
+
+    function test_selectedAccountUsesValidatedIdentity_data() {
+        var overlong = "x".repeat(Normalizer.maximumAccountIdentityLength + 1);
+        var longLogin = "L".repeat(Normalizer.maximumAccountIdentityLength);
+        return [
+            {tag: "nested-email", key: "Work  Team", account: {}, usage: {
+                identity: {accountEmail: "  Work  Team "}, accountEmail: "Other"}},
+            {tag: "legacy-email", key: "Work  Team", account: overlong, usage: {
+                identity: {accountEmail: []}, accountEmail: "Work  Team"}},
+            {tag: "organization", key: "Work  Team", account: " ", usage: {
+                identity: {accountOrganization: "Work  Team", loginMethod: "Other"}}},
+            {tag: "legacy-organization", key: "Work  Team", account: null, usage: {
+                identity: {accountOrganization: overlong}, accountOrganization: "Work  Team"}},
+            {tag: "login", key: longLogin, account: false, usage: {
+                identity: {loginMethod: longLogin}, loginMethod: "Other"}},
+            {tag: "legacy-login", key: "Work  Team", account: [], usage: {
+                identity: {loginMethod: 1}, loginMethod: "Work  Team"}}
+        ];
+    }
+
+    function test_selectedAccountUsesValidatedIdentity(data) {
+        var spoof = healthy("codex", 10);
+        spoof.accountKey = data.key;
+        var target = {account: data.account, accountKey: "Other", usage: data.usage};
+        target.usage.primary = {usedPercent: 72};
+        var payload = [spoof, {provider: "claude", account: data.key},
+            {account: data.key, error: {message: "Retry"}}, target, {account: data.key}];
+        var result = UsageResponse.response(JSON.stringify(payload), "", "codex", 123, 0, data.key);
+        compare(result.outcome, "success");
+        compare(result.items.length, 1);
+        compare(result.items[0].accountKey, data.key);
+        compare(result.items[0].rows[0].usedPercent, 72);
+    }
+
+    function test_selectedAccountAgreesWithFullDiscovery() {
+        var failure = {provider: "cli", error: {kind: "args", code: 1, message: "Synthetic failure"}};
+        var foreign = {provider: "claude", account: "Target"};
+        var sibling = healthy("codex", 15);
+        var failed = {provider: "codex", account: "Target", usage: {primary: []}};
+        var target = {usage: {accountEmail: " Target ", primary: {usedPercent: 0}}};
+        var bounded = Array(Normalizer.maximumAccountSnapshots).fill(null);
+        bounded[0] = failure;
+        bounded[bounded.length - 1] = failed;
+        bounded.push(target);
+        for (var payload of [[failure, foreign], [failure, foreign, sibling], [failure, failed, sibling],
+                [failure, failed, target], [target, failed, failure], bounded]) {
+            var text = JSON.stringify(payload);
+            var discovery = AccountResponse.response(text, "", "codex", 123, 1);
+            var expected = discovery;
+            if (discovery.outcome === "success") {
+                var options = discovery.options.filter(item => Normalizer.accountKey(item) === "Target");
+                expected = options.length ? {outcome: "success", items: options, message: ""}
+                    : {outcome: "noProviders", message: ""};
+            }
+            compare(UsageResponse.response(text, "", "codex", 123, 1, "Target"), expected);
+        }
     }
 
     function test_selectedAccountFailureCannotUseHealthySibling() {
