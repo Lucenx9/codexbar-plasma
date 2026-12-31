@@ -2,15 +2,14 @@
 
 import os
 from pathlib import Path
-import subprocess
 import tempfile
 import unittest
 
-from qml_runtime_support import runtime_warnings
+from qml_runtime_support import run_controller_fixtures, runtime_warnings
 
 ROOT = Path(__file__).resolve().parents[1]
 
-QML = '''import QtQuick
+SETUP = '''import QtQuick
 import QtTest
 TestCase {
     id: testCase
@@ -40,6 +39,9 @@ TestCase {
         }, 8000);
         compare(subject.costs.codex.historyDays, days === undefined ? 30 : days);
     }
+'''
+
+LIFECYCLE = SETUP + '''
     function test_startupRunsWhileHiddenAndReentryKeepsFreshData() {
         var subject = create("normal");
         completed(subject, "normal 1");
@@ -241,6 +243,10 @@ TestCase {
         subject.costUsageEnabled = true;
         completed(subject, "slow 3");
     }
+}
+'''
+
+DEADLINE = SETUP + '''
     function test_timeoutPreservesDataAndManualRetryRecovers() {
         var subject = create("late");
         completed(subject, "late 1");
@@ -343,22 +349,20 @@ class CostContextTests(unittest.TestCase):
                 script = directory / name
                 script.write_text(CLI)
                 script.chmod(0o700)
-            fixture = directory / "tst_cost.qml"
-            fixture.write_text(QML.replace("CONTROLLER_URL", (ROOT / "contents/ui/controllers/CostController.qml").as_uri())
-                               .replace("FIXTURE_PATH", str(directory)))
-            result = subprocess.run(
-                [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(fixture)],
-                env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software"},
-                capture_output=True, text=True, timeout=185)
-            output = result.stdout + result.stderr
-            self.assertEqual(result.returncode, 0, output)
-            if os.environ.get("QML_TEST_REQUIRE_NO_SKIPS") == "1" and "SKIP" in output:
-                self.fail("QML tests were skipped; the test environment must provide the KDE QML modules.")
-            if "SKIP" in output:
-                self.skipTest("CostController needs the optional KDE QML modules")
-            warnings = [line for line in runtime_warnings(output)
-                        if not expected_cancellation_warning(line)]
-            self.assertEqual(warnings, [])
+            controller = ROOT / "contents/ui/controllers/CostController.qml"
+            fixtures = {"deadline": DEADLINE, "lifecycle": LIFECYCLE}
+            results = run_controller_fixtures(directory, controller, fixtures, timeout=185)
+            for name, result in results.items():
+                with self.subTest(fixture=name):
+                    output = result.stdout + result.stderr
+                    self.assertEqual(result.returncode, 0, output)
+                    if os.environ.get("QML_TEST_REQUIRE_NO_SKIPS") == "1" and "SKIP" in output:
+                        self.fail("QML tests were skipped; the test environment must provide the KDE QML modules.")
+                    if "SKIP" in output:
+                        self.skipTest("CostController needs the optional KDE QML modules")
+                    warnings = [line for line in runtime_warnings(output)
+                                if not expected_cancellation_warning(line)]
+                    self.assertEqual(warnings, [])
 
 
 if __name__ == "__main__":

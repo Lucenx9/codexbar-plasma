@@ -19,8 +19,10 @@ make check
 ```
 
 `make check` starts the QML suite and the usage and cost controller tests
-first so their real command deadlines overlap other work. It defaults to one
-job per available processor. CI uses eight jobs. Use `make check JOBS=2` on
+first. Each of those controller targets starts two Qt test processes, one for
+the real two-minute deadline and one for the remaining lifecycle cases. They
+use distinct synthetic commands. Make defaults to one job per available
+processor. CI uses eight jobs. Use `make check JOBS=2` on
 constrained machines or `make -k check` to finish independent targets after
 a failure. Output stays grouped per target.
 
