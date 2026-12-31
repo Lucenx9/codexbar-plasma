@@ -107,6 +107,7 @@ TestCase {
 POPUP_PACE_QML = '''import QtQuick
 import QtTest
 import "SOURCE_URL/components" as Components
+import "SOURCE_URL/CostTrust.mjs" as CostTrust
 import "SOURCE_URL/ProviderNormalizer.mjs" as Normalizer
 import "SOURCE_URL/ProviderSnapshot.js" as ProviderSnapshot
 import "SOURCE_URL/PacePresentation.js" as PacePresentation
@@ -172,7 +173,10 @@ TestCase {
             function resetText() { return ""; }
             function providerDisplayTitle() { return "Claude"; }
             function statusBadgeText() { return ""; }
-            function costPresentation() { return null; }
+            function costHistoryWindowLabel(item, days) { return days + " days"; }
+            function costLine(label, cost, tokens) { return label + " " + tokens; }
+            function costValueLine(cost, tokens) { return String(tokens); }
+            function tokenCostHint(provider) { return provider; }
             function providerKey(value) { return value; }
         }
     }
@@ -197,6 +201,55 @@ TestCase {
         }
         compare(placeholder("noUsage"), "No usage yet");
         compare(placeholder("limitsUnavailable"), "Limits not available");
+    }
+
+    function test_privateProviderCostReadsEachDayOnce() {
+        var applet = createTemporaryObject(harness, this);
+        var reads = 0;
+        var model = {label: "raw model", tokens: 10};
+        var cost = {provider: "claude", title: "raw title", historyDays: 30,
+            today: {tokens: 10}, totals: {tokens: 300}, models: [model],
+            projects: {rows: [{label: "raw project", tokens: 300}]}, daily: []};
+        for (var i = 0; i < cost.historyDays; i++) {
+            cost.daily.push({models: [model], get tokens() { reads++; return 10; }});
+        }
+        var item = {provider: "claude", account: "raw account", rows: [], tokenCost: cost};
+        var original = JSON.stringify(item);
+        reads = 0;
+        verify(applet.providerPresentation(item) === item);
+        verify(applet.costPresentation(cost) === cost);
+        compare(reads, 0);
+
+        applet.privacyMode = true;
+        var presented = applet.providerPresentation(item);
+        compare(reads, cost.daily.length);
+        verify(!JSON.stringify(presented).includes("raw"));
+        var result = presented.tokenCost;
+        compare(result.title, "Cost");
+        compare(result.sessionLine, "Today 10");
+        compare(result.monthLine, "30 days 300");
+        compare(result.windowValueLine, "300");
+        compare(result.models[0].label, "Model 1");
+        compare(result.tokenRanking.rows[0].label, "Model 1");
+        compare(result.projects.rows[0].label, "Project 1");
+        compare(result.daily.length, cost.daily.length);
+        for (var day of result.daily) {
+            compare(day.tokens, 10);
+            compare(day.models[0].label, "Model 1");
+            compare(day.tokenRanking.rows[0].label, "Model 1");
+        }
+
+        reads = 0;
+        var spend = applet.costPresentation(cost);
+        compare(reads, cost.daily.length);
+        compare(spend, result);
+        compare(JSON.stringify(item), original);
+    }
+
+    function test_privateNullCostStaysNull() {
+        var applet = createTemporaryObject(harness, this, {privacyMode: true});
+        compare(applet.providerPresentation({provider: "claude", rows: [], tokenCost: null}).tokenCost, null);
+        compare(applet.costPresentation(null), null);
     }
 
     // No periodic refresh (or a long interval) keeps one snapshot on screen.
@@ -294,7 +347,8 @@ class ForecastClockTests(unittest.TestCase):
         source = applet.texts[main]
         applet.texts = {main: source}
         functions = []
-        for name in ("presentUsageWindow", "paceSummaryPartsText", "paceEtaText", "copyObject", "usagePaceText", "providerPresentation"):
+        for name in ("presentUsageWindow", "paceSummaryPartsText", "paceEtaText", "copyObject",
+                     "usagePaceText", "providerPresentation", "costPresentation", "localizePrivateCost"):
             match = re.search(r"function " + name + r"\([^)]*\)", source)
             if match:
                 functions.append(match.group(0) + " {" + applet.function_body(name) + "}")
