@@ -84,7 +84,9 @@ the Plasma, Kirigami, and KDE desktop control QML modules. README captures also
 require the Breeze Dark color scheme. Localized scenarios use the UTF-8 locales
 in the [translation guide](translations.md); CI generates them during setup.
 The runner opens a temporary applet for each scenario, captures it, and closes
-it automatically. List the available scenarios with:
+it automatically. Each smoke process validates and compiles the translations
+once, then writes a private copy into each temporary applet. Restart the command
+to pick up catalog edits. List the available scenarios with:
 
 ```sh
 python3 scripts/smoke_popup.py --help

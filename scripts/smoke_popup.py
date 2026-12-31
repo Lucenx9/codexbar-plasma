@@ -17,7 +17,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from smoke.fixture_cli import MAX_SCENARIO_TIMEOUT_SECONDS, SCENARIOS
-from compile_translations import compile_catalogs
+from smoke.catalogs import stage_catalogs
 
 ROOT = Path(__file__).resolve().parent.parent
 APPLET_ID = "app.codexbar.smoke"
@@ -111,7 +111,7 @@ def stage_applet(work, scenario, image_path, theme=None):
     metadata = json.loads((ROOT / "metadata.json").read_text())
     metadata["KPlugin"].update(Id=APPLET_ID, Name="CodexBar smoke test")
     (package / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
-    compile_catalogs(package / "contents/locale", applet_id=APPLET_ID)
+    stage_catalogs(package / "contents/locale", APPLET_ID)
 
     # Every scenario gets the synthetic AI helper, so no smoke run can reach a
     # real AI service or the desktop wallet even if the feature is enabled.
