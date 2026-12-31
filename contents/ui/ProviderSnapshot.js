@@ -134,6 +134,18 @@ function recordFailed(item, rows) {
     return !Normalizer.isCliRecord(item.usage) || hasQuotaWindows(item.usage);
 }
 
+// Only snapshots can supply an accountKey. Derive it from the CLI fields
+// before any display truncation, whitespace folding or redaction.
+function accountIdentity(item) {
+    var usage = Normalizer.isCliRecord(item.usage) ? item.usage : {};
+    var identity = Normalizer.isCliRecord(usage.identity) ? usage.identity : {};
+    return {
+        account: Normalizer.firstValidAccountIdentity([item.account, identity.accountEmail, usage.accountEmail]),
+        organization: Normalizer.firstValidAccountIdentity([identity.accountOrganization, usage.accountOrganization]),
+        loginMethod: Normalizer.firstValidAccountIdentity([identity.loginMethod, usage.loginMethod])
+    };
+}
+
 // Shared by usage refreshes and account discovery. Only bounded semantic data
 // survives; QML adds localized labels, provider links, and the current costs.
 function normalize(item, receivedAtMs) {
@@ -167,10 +179,7 @@ function normalize(item, receivedAtMs) {
             }
         }
     }
-    var identity = Normalizer.isCliRecord(usage.identity) ? usage.identity : {};
-    var account = Normalizer.firstValidAccountIdentity([item.account, identity.accountEmail, usage.accountEmail]);
-    var organization = Normalizer.firstValidAccountIdentity([identity.accountOrganization, usage.accountOrganization]);
-    var loginMethod = Normalizer.firstValidAccountIdentity([identity.loginMethod, usage.loginMethod]);
+    var identity = accountIdentity(item);
     var error = Normalizer.isCliRecord(item.error) ? item.error : null;
     var commandFailed = recordFailed(item, rows);
     var errorMessage = error ? message(Normalizer.safeScalarText(error.message)) : "";
@@ -185,7 +194,7 @@ function normalize(item, receivedAtMs) {
         || subscriptionDates.length > 0;
     var placeholder = "";
     if (rows.length === 0 && !hasSupplementalUsage && (!commandFailed || errorMessage === "Found sessions, but no rate limit events yet.")) {
-        var hasIdentity = account.length > 0 || organization.length > 0 || loginMethod.length > 0;
+        var hasIdentity = Normalizer.accountLabel(identity).length > 0;
         placeholder = ["antigravity", "doubao", "codex"].indexOf(providerID) >= 0 && hasIdentity
             && !usage.primary && !usage.secondary && !usage.tertiary ? "limitsUnavailable" : "noUsage";
     }
@@ -203,11 +212,11 @@ function normalize(item, receivedAtMs) {
         provider: providerID, displayName: displayName, dataConfidence: confidence,
         source: Normalizer.boundedDisplayText(item.source || "", 120),
         version: Normalizer.boundedDisplayText(item.version || "", 120),
-        account: Normalizer.boundedDisplayText(account, 256),
-        organization: Normalizer.boundedDisplayText(organization, 256),
-        loginMethod: Normalizer.boundedDisplayText(loginMethod, 120),
-        planMethod: Normalizer.boundedDisplayText(loginMethod, Normalizer.maximumAccountIdentityLength),
-        accountKey: Normalizer.accountKey({account: account, organization: organization, loginMethod: loginMethod}),
+        account: Normalizer.boundedDisplayText(identity.account, 256),
+        organization: Normalizer.boundedDisplayText(identity.organization, 256),
+        loginMethod: Normalizer.boundedDisplayText(identity.loginMethod, 120),
+        planMethod: Normalizer.boundedDisplayText(identity.loginMethod, Normalizer.maximumAccountIdentityLength),
+        accountKey: Normalizer.accountKey(identity),
         rows: rows, providerDetails: providerDetails, usageDashboard: dashboard,
         subscriptionDates: subscriptionDates,
         providerCost: costFields(usage.providerCost),
