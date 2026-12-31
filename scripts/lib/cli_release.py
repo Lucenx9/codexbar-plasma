@@ -50,10 +50,14 @@ def bounded_command(argv, seconds=3, environment=None, *, max_output_bytes=16384
                 pass
 
 
-def installation_manager(path):
+def installation_manager(path, *, skip_package_lookup=False):
     from lib.managed_cli import owns_command
     if owns_command(path):
         return "managed"
+    return "external" if skip_package_lookup else _package_manager(path)
+
+
+def _package_manager(path):
     # Inspect both the launcher and its symlink target. A positive ownership
     # query is evidence of a package manager, never evidence of an AUR origin.
     paths = list(dict.fromkeys([path, os.path.realpath(path)]))
@@ -89,7 +93,7 @@ def installation_manager(path):
     return "external"
 
 
-def local_record(command):
+def local_record(command, *, skip_package_lookup=False):
     from lib.managed_cli import root_path, selected_installation
     record = {"status": "missing", "version": "", "path": "", "manager": "external",
               "managedSelected": False, "latest": "", "tag": ""}
@@ -108,7 +112,7 @@ def local_record(command):
     if len(path) > 4096 or any(ord(c) < 32 for c in path):
         return record
     record["path"] = path
-    record["manager"] = installation_manager(path)
+    record["manager"] = installation_manager(path, skip_package_lookup=skip_package_lookup)
     record["managedSelected"] = selected_installation(root_path(), command)
     try:
         code, banner = bounded_command([path, "--version"], seconds=5)
@@ -158,8 +162,8 @@ def compare_release(record, release):
     return record
 
 
-def check(command, local_only=False):
-    record = local_record(command)
+def check(command, local_only=False, *, skip_package_lookup=False):
+    record = local_record(command, skip_package_lookup=skip_package_lookup)
     # An unidentified installation cannot be compared; keep that diagnosis.
     if local_only or record["status"] in ("missing", "unknown"):
         return record

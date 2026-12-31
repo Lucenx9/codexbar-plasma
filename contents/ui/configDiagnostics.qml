@@ -224,6 +224,7 @@ KCM.SimpleKCM {
         objectName: "systemCliVersionsController"
         commandPath: "codexbar"
         localOnly: true
+        skipPackageLookup: true
     }
     readonly property bool systemCliDiffers: versions.checked && systemVersions.checked
         && systemVersions.result.pathIdentity.length > 0

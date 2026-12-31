@@ -2176,6 +2176,7 @@ PlasmoidItem {
     Controllers.CliUpdateController {
         commandPath: root.commandPath
         automaticChecks: root.runtimeConfig.cliUpdateChecksEnabled === true
+        skipPackageLookup: true
         lastCheck: root.runtimeConfig.cliUpdateLastCheck || ""
         onCheckedRelease: function(timestamp) {
             root.runtimeConfig.cliUpdateLastCheck = timestamp
