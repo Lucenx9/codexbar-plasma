@@ -95,7 +95,6 @@ ColumnLayout {
 
             PlainToolTip {
                 visible: clearAccountOverrideButton.hovered || clearAccountOverrideButton.visualFocus
-                delay: Kirigami.Units.toolTipDelay
                 plainText: clearAccountOverrideButton.Accessible.name
             }
         }
@@ -129,7 +128,6 @@ ColumnLayout {
 
             PlainToolTip {
                 visible: reloadAccountsButton.hovered || reloadAccountsButton.visualFocus
-                delay: Kirigami.Units.toolTipDelay
                 plainText: reloadAccountsButton.Accessible.name
             }
         }

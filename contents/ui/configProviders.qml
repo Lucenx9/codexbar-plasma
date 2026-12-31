@@ -83,7 +83,8 @@ KCM.SimpleKCM {
     property string selectedProviderID: ""
     property var savedProviderSources: ({})
     property string providerSourceDraft: ""
-    property bool providerSourcesFailed: false
+    // A failed dump leaves prior selections visible. Only a confirmed write restores certainty for that provider.
+    property var sourcesConfirmedAfterFailure: null
     readonly property bool providerSourcesLoading: CommandLedger.hasKind(commands, "sources")
     readonly property string selectedProviderSavedSource: ProviderSavedSources.savedMode(savedProviderSources, selectedProviderID)
     property var providerListFocus: null
@@ -131,7 +132,7 @@ KCM.SimpleKCM {
         providerDiagnosticErrors = ({})
         savedProviderSources = ({})
         providerSourceDraft = ""
-        providerSourcesFailed = false
+        sourcesConfirmedAfterFailure = null
         selectedProviderID = ""
         providerDescriptorsUnavailable = false
         applyProviderCapabilities(ProviderCapabilities.versionCapabilities("", 1))
@@ -165,6 +166,10 @@ KCM.SimpleKCM {
         runProviderSourcesCommand()
     }
 
+    function sourceReadFailed(provider) {
+        return sourcesConfirmedAfterFailure !== null && !ProviderSavedSources.savedMode(sourcesConfirmedAfterFailure, provider)
+    }
+
     function syncProviderSourceSelection() {
         if (providerSourceBox) {
             providerSourceBox.currentIndex = selectedProviderSourceModes.indexOf(
@@ -174,7 +179,7 @@ KCM.SimpleKCM {
 
     function runProviderSourcesCommand() {
         disconnectCommandsByKind("sources")
-        providerSourcesFailed = false
+        sourcesConfirmedAfterFailure = null
         runCommand([shellQuote(commandPath), "config dump --format json --json-only"].join(" "), {
             kind: "sources",
             providerConfigRevision: providerConfigRevisionValue(),
@@ -189,7 +194,7 @@ KCM.SimpleKCM {
         }
         var result = ProviderConfigProtocol.response(stdoutText, stderrText, exitCode, "command")
         var sources = result.outcome === "success" ? ProviderSavedSources.savedSources(result.value) : null
-        providerSourcesFailed = sources === null
+        sourcesConfirmedAfterFailure = sources === null ? ({}) : null
         if (sources !== null) {
             savedProviderSources = sources
         }
@@ -564,7 +569,7 @@ KCM.SimpleKCM {
 
     function handleConfigCommandTimeout(descriptor) {
         if (descriptor.kind === "sources") {
-            providerSourcesFailed = true
+            sourcesConfirmedAfterFailure = ({})
         } else if (descriptor.kind === "list") {
             loading = false
             providerListFailed = true
@@ -575,15 +580,12 @@ KCM.SimpleKCM {
         } else if (descriptor.kind === "diagnose") {
             setProviderDiagnosticLoading(descriptor.provider, false)
             setProviderDiagnosticError(descriptor.provider, i18n("Loading provider diagnostics timed out. Try again."))
-        } else if (descriptor.kind === "toggle") {
-            markPending(descriptor.provider, false)
-            errorText = i18n("%1 command timed out. Try again.", displayNameForProvider(descriptor.provider))
         } else if (descriptor.kind === "credential") {
             cancelCredentialRequest(descriptor)
             markPending(descriptor.provider, false)
             errorText = i18n("%1 command timed out. Try again.", displayNameForProvider(descriptor.provider))
             runReloadDeferredBySourceWrite()
-        } else if (descriptor.kind === "setApiKey" || descriptor.kind === "setSource") {
+        } else if (descriptor.kind === "toggle" || descriptor.kind === "setApiKey" || descriptor.kind === "setSource") {
             markPending(descriptor.provider, false)
             errorText = i18n("%1 command timed out. Try again.", displayNameForProvider(descriptor.provider))
             if (descriptor.kind === "setSource") {
@@ -672,6 +674,10 @@ KCM.SimpleKCM {
         errorText = ""
         statusText = i18n("%1 setting saved", displayNameForProvider(descriptor.provider))
         savedProviderSources = ProviderSavedSources.withSavedMode(savedProviderSources, descriptor.provider, descriptor.sourceMode)
+        if (sourcesConfirmedAfterFailure !== null) {
+            sourcesConfirmedAfterFailure = ProviderSavedSources.withSavedMode(
+                sourcesConfirmedAfterFailure, descriptor.provider, descriptor.sourceMode)
+        }
         if (selectedProviderID === descriptor.provider) {
             providerSourceDraft = ""
             syncProviderSourceSelection()
@@ -713,11 +719,7 @@ KCM.SimpleKCM {
     }
 
     function shouldRetryProviderListWithoutDescriptors(stdoutText, stderrText) {
-        return descriptorListUnsupportedMessage(stdoutText, stderrText).length > 0
-    }
-
-    function descriptorListUnsupportedMessage(stdoutText, stderrText) {
-        return ProviderConfigProtocol.descriptorUnsupportedMessage(stdoutText, stderrText)
+        return ProviderConfigProtocol.descriptorUnsupportedMessage(stdoutText, stderrText).length > 0
     }
 
     function handleToggleResult(descriptor, stdoutText, stderrText, exitCode) {
@@ -955,10 +957,6 @@ KCM.SimpleKCM {
 
     function hasOwnKey(item, key) {
         return Guards.hasOwnKey(item, key)
-    }
-
-    function isUnsafeObjectKey(key) {
-        return Guards.isUnsafeObjectKey(key)
     }
 
     function providerMapKey(providerID) {
@@ -2030,7 +2028,7 @@ KCM.SimpleKCM {
 
                         Components.PlainControlsLabel {
                             Layout.fillWidth: true
-                            text: page.providerSourcesFailed
+                            text: page.sourceReadFailed(page.selectedProviderID)
                                 ? i18n("Could not read the saved source. Reload to try again.")
                                 : page.selectedProviderSourceModes.indexOf(page.selectedProviderSavedSource) < 0
                                     && !page.providerSourcesLoading

@@ -276,13 +276,13 @@ import time
 
 args = sys.argv[1:]
 name = Path(sys.argv[0]).name
-expected_provider = ["--provider", "example'; quoted provider"] if name == "batched" else ["--provider", "codex"]
+allowed_tails = [["--provider", "example'; quoted provider"]] if name == "batched" else [[], ["--provider", "codex"]]
 if name in ("period", "oldperiod") or (name in ("rejected-period", "recover") and "--period" in args):
     valid = (args[:5] == ["cost", "--format", "json", "--json-only", "--period"]
-             and args[5] in ("month-to-date", "all") and args[6:] in ([], expected_provider))
+             and args[5] in ("month-to-date", "all") and args[6:] in allowed_tails)
 else:
     valid = (args[:5] == ["cost", "--format", "json", "--json-only", "--days"]
-             and args[5] in ("7", "30", "90") and args[6:] in ([], expected_provider))
+             and args[5] in ("7", "30", "90") and args[6:] in allowed_tails)
 if not valid:
     print("unexpected CLI arguments", file=sys.stderr)
     sys.exit(1)

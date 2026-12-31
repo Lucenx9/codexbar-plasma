@@ -49,10 +49,6 @@ Item {
 
     implicitHeight: Kirigami.Units.gridUnit * 2.35
 
-    function withAlpha(color, alpha) {
-        return Qt.rgba(color.r, color.g, color.b, alpha);
-    }
-
     function focusBorderColor(tabColor) {
         return ThemeContrast.readableBorderColor(Kirigami.Theme.focusColor,
             Qt.tint(surfaceColor, tabColor), surfaceColor, Kirigami.Theme.textColor);
@@ -250,9 +246,9 @@ Item {
 
         anchors.fill: parent
         radius: strip.surfaceRadius
-        color: strip.withAlpha(Kirigami.Theme.textColor, 0.035)
+        color: Qt.alpha(Kirigami.Theme.textColor, 0.035)
         border.width: 1
-        border.color: strip.withAlpha(Kirigami.Theme.textColor, 0.06)
+        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.06)
     }
 
     Flickable {
@@ -318,7 +314,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 1
         height: strip.tabHeight - Kirigami.Units.smallSpacing * 2
-        color: strip.withAlpha(Kirigami.Theme.textColor, 0.12)
+        color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
         Accessible.ignored: true
     }
 
@@ -332,7 +328,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 1
         height: strip.tabHeight - Kirigami.Units.smallSpacing * 2
-        color: strip.withAlpha(Kirigami.Theme.textColor, 0.12)
+        color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
         Accessible.ignored: true
     }
 
@@ -364,7 +360,6 @@ Item {
         PlainToolTip {
             plainText: previousTabsButton.text
             visible: previousTabsButton.hovered || previousTabsButton.visualFocus
-            delay: Kirigami.Units.toolTipDelay
         }
     }
 
@@ -387,7 +382,6 @@ Item {
         PlainToolTip {
             plainText: nextTabsButton.text
             visible: nextTabsButton.hovered || nextTabsButton.visualFocus
-            delay: Kirigami.Units.toolTipDelay
         }
     }
 }

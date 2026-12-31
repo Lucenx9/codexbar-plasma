@@ -84,10 +84,15 @@ TestCase {
         return [{ tag: "pointer", keyboard: false }, { tag: "keyboard", keyboard: true }]
     }
 
-    function test_closeButtonDismissesTheScope(data) {
+    function createVisibleNotice() {
         var notice = createTemporaryObject(noticeComponent, this)
         tryVerify(function() { return notice.visible })
         verify(waitForPolish(notice))
+        return notice
+    }
+
+    function test_closeButtonDismissesTheScope(data) {
+        var notice = createVisibleNotice()
 
         var details = findChild(notice, "plainNoteDetailsButton")
         mouseClick(details)
@@ -113,9 +118,7 @@ TestCase {
     }
 
     function test_hiddenPresentationDoesNotDismiss() {
-        var notice = createTemporaryObject(noticeComponent, this)
-        tryVerify(function() { return notice.visible })
-        verify(waitForPolish(notice))
+        var notice = createVisibleNotice()
 
         notice.presentationVisible = false
         notice.visible = false
@@ -128,9 +131,7 @@ TestCase {
     }
 
     function test_explanationStartsCollapsedAndCanBeOpened(data) {
-        var notice = createTemporaryObject(noticeComponent, this)
-        tryVerify(function() { return notice.visible })
-        verify(waitForPolish(notice))
+        var notice = createVisibleNotice()
         var label = findChild(notice, "plainNoteLabel")
         var details = findChild(notice, "plainNoteDetailsButton")
         verify(!label.visible)
@@ -152,9 +153,7 @@ TestCase {
     }
 
     function test_scopeChangeCollapsesExplanationAndRestoresFocus() {
-        var notice = createTemporaryObject(noticeComponent, this)
-        tryVerify(function() { return notice.visible })
-        verify(waitForPolish(notice))
+        var notice = createVisibleNotice()
         var details = findChild(notice, "plainNoteDetailsButton")
         mouseClick(details)
         findChild(notice, "plainNoteCloseButton").forceActiveFocus(Qt.TabFocusReason)

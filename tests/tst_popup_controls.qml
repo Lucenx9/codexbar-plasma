@@ -36,7 +36,6 @@ TestCase {
         property string lastUpdatedText: "Updated 12:00"
         property string providerUpdatedText: "Provider updated 11:55"
         property real secondaryTextOpacity: 0.7
-        property real valueTextOpacity: 0.85
         property real roundedSurfaceRadius: 8
         property real nestedSurfaceRadius: 4
         property real compactMeterTrackHeight: 5
@@ -62,9 +61,6 @@ TestCase {
         function withAlpha(color, alpha) {
             return Qt.rgba(color.r, color.g, color.b, alpha);
         }
-        function switcherMetricRow(item) {
-            return item.testRow || null;
-        }
         function overviewMeterRows(item) {
             return item.testRows || [];
         }
@@ -86,7 +82,6 @@ TestCase {
             return "Last known usage, 8 minutes ago";
         }
         function usagePercentText(row) { return usageLabels.percentText(row, false); }
-        function usageConfidenceText(row) { return usageLabels.confidenceText(row); }
         function statusBadgeText() {
             return "Issue";
         }
@@ -152,7 +147,6 @@ TestCase {
         } catch (error) {
             if (/module "org\.kde\.(kirigami|plasma\.components)" is not installed/.test(String(error))) {
                 skip("Popup controls need the optional KDE QML modules");
-                return null;
             }
             throw error;
         }
@@ -199,8 +193,6 @@ TestCase {
         var control = createControl("RefreshButton", {
             label: "Refresh"
         });
-        if (!control)
-            return;
         actionSpy.target = control;
         actionSpy.signalName = "requested";
         var idleWidth = control.width;
@@ -224,8 +216,6 @@ TestCase {
             modelData: provider,
             width: 540
         });
-        if (!row)
-            return;
         actionSpy.target = row;
         actionSpy.signalName = "selected";
         row.nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason);
@@ -260,8 +250,6 @@ TestCase {
         var row = createControl("OverviewProviderRow", {
             applet: applet, modelData: measured, width: data.width
         });
-        if (!row)
-            return;
         row.LayoutMirroring.enabled = data.mirrored;
         row.LayoutMirroring.childrenInherit = true;
         waitForRendering(row);
@@ -274,12 +262,22 @@ TestCase {
         var reset = findText(row, "Resets in 2h");
         var percent = findText(row, "57% left");
         verify(caption.width >= caption.implicitWidth);
-        verify(reset.width >= reset.implicitWidth);
+        var quotaHeader = caption.parent;
+        if (quotaHeader.width >= quotaHeader.implicitWidth)
+            verify(reset.width >= reset.implicitWidth);
+        if (reset.truncated) {
+            var focus = row.nextItemInFocusChain(true);
+            verify(focus.Accessible.description.includes("Resets in 2h"));
+            focus.forceActiveFocus(Qt.TabFocusReason);
+            var tip = findToolTip(row);
+            tryCompare(tip, "visible", true);
+            verify(tip.plainText.includes("Resets in 2h"));
+            focus.focus = false;
+        }
         // Quotas span the card inset below the identity, without reserving
         // side columns for the provider icon and navigation affordance.
         var title = findText(row, "Codex");
         var identityHeader = title.parent.parent;
-        var quotaHeader = caption.parent;
         compare(quotaHeader.width, identityHeader.width);
         compare(quotaHeader.mapToItem(row, 0, 0).x, identityHeader.mapToItem(row, 0, 0).x);
         verify(quotaHeader.mapToItem(row, 0, 0).y
@@ -309,7 +307,6 @@ TestCase {
                 {label: "Session", hasPercent: true, leftPercent: 57, reset: "in 2h"}
             ]})
         });
-        if (!row) return;
         waitForRendering(row);
         var caption = findText(row, "Session");
         var reset = findText(row, "Resets in 2h");
@@ -345,8 +342,6 @@ TestCase {
         var row = createControl("OverviewProviderRow", {
             applet: applet, modelData: measured, width: 540
         });
-        if (!row)
-            return;
         var focus = row.nextItemInFocusChain(true);
         compare(focus.Accessible.name, "Codex");
         compare(focus.Accessible.description,
@@ -363,13 +358,21 @@ TestCase {
         var row = createControl("OverviewProviderRow", {
             applet: applet, modelData: Object.assign({}, provider, {usageStale: true}), width: 540
         });
-        if (!row)
-            return;
         compare(row.detail, "demo@example.com \u00b7 Last known usage, 8 minutes ago");
         row.modelData = Object.assign({}, provider, {account: "", usageStale: true});
         compare(row.detail, "Last known usage, 8 minutes ago");
         row.modelData = provider;
         compare(row.detail, "demo@example.com");
+    }
+
+    function verifyHoverTip(target, tip) {
+        // Flush the pointer move so Qt cannot compress it with the move onto the target.
+        mouseMove(testCase, testCase.width - 1, testCase.height - 1);
+        wait(300);
+        mouseMove(target, target.width / 2, target.height / 2);
+        tryCompare(tip, "visible", true);
+        mouseMove(testCase, testCase.width - 1, testCase.height - 1);
+        tryCompare(tip, "visible", false);
     }
 
     function findToolTip(item) {
@@ -390,8 +393,6 @@ TestCase {
             modelData: Object.assign({}, provider, {account: longAccount}),
             width: 180
         });
-        if (!row)
-            return;
         var tip = findToolTip(row);
         verify(tip !== null);
         tryVerify(function () { return row.textTruncated; });
@@ -418,8 +419,6 @@ TestCase {
             }),
             width: 600
         });
-        if (!row)
-            return;
         tryVerify(function () { return !row.textTruncated; });
         row.width = 200;
         tryVerify(function () { return row.textTruncated; });
@@ -436,8 +435,6 @@ TestCase {
             }),
             width: 180
         });
-        if (!row)
-            return;
         var tip = findToolTip(row);
         tryVerify(function () { return row.textTruncated; });
         row.nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason);
@@ -450,8 +447,6 @@ TestCase {
         var control = createControl("RefreshButton", {
             label: "Refresh"
         });
-        if (!control)
-            return;
         actionSpy.signalName = "requested";
         actionSpy.target = control;
         var button = control.nextItemInFocusChain(true);
@@ -489,8 +484,6 @@ TestCase {
 
     function test_iconActionLabelsFollowKeyboardFocus(data) {
         var control = createControl(data.type, data.properties);
-        if (!control)
-            return;
         mouseMove(testCase, testCase.width - 1, testCase.height - 1);
         var button = control.nextItemInFocusChain(true);
         var tip = findToolTip(button);
@@ -519,8 +512,6 @@ TestCase {
             applet: applet, modelData: {provider: "claude", title: "Claude"},
             x: 280, width: 260
         });
-        if (!first || !second)
-            return;
         var firstFocus = first.nextItemInFocusChain(true);
         var secondFocus = second.nextItemInFocusChain(true);
         firstFocus.forceActiveFocus(Qt.TabFocusReason);
@@ -541,8 +532,6 @@ TestCase {
         var header = createControl("ProviderHeader", {
             applet: applet, providerData: measured, width: 540
         });
-        if (!header)
-            return;
         var timestamp = findText(header, applet.providerUpdatedText);
         verify(timestamp !== null);
         applet.lastUpdatedText = "Another provider updated 12:05";
@@ -559,8 +548,6 @@ TestCase {
         var header = createControl("ProviderHeader", {
             applet: applet, providerData: provider, width: 540
         });
-        if (!header)
-            return;
         var account = findText(header, provider.account);
         var plan = findText(header, provider.planText);
         account.font.pixelSize = 30;
@@ -600,8 +587,6 @@ TestCase {
             },
             width: 200
         });
-        if (!header)
-            return;
         var texts = [longAccount, longPlan, longTitle, longUpdated];
         var labels = [];
         var tips = [];
@@ -618,15 +603,7 @@ TestCase {
             tips.push(tip);
         }
         for (var h = 0; h < labels.length; h++) {
-            // Park the virtual mouse away first, flushing the move:
-            // back-to-back moves compress into one, which cannot be relied
-            // on to enter the label from an unknown start position.
-            mouseMove(testCase, testCase.width - 1, testCase.height - 1);
-            wait(300);
-            mouseMove(labels[h], labels[h].width / 2, labels[h].height / 2);
-            tryCompare(tips[h], "visible", true);
-            mouseMove(testCase, testCase.width - 1, testCase.height - 1);
-            tryCompare(tips[h], "visible", false);
+            verifyHoverTip(labels[h], tips[h]);
         }
         // Swap in short data for the negative case and widen first:
         // at 200px the fixed chrome (icon, Refresh button) can
@@ -662,8 +639,6 @@ TestCase {
         var header = createControl("ProviderHeader", {
             applet: applet, providerData: metadata
         }, layout);
-        if (!header)
-            return;
         var account = findText(header, metadata.account);
         var plan = findText(header, provider.planText);
         var separator = findText(header, "·");
@@ -721,8 +696,6 @@ TestCase {
             providerData: {provider: "codex", title: "Codex", account: "", planText: "",
                 hasIncident: true, statusSeverity: "minor", status: "Partial outage"}
         });
-        if (!header)
-            return;
         var label = findText(header, "Issue");
         verify(label !== null);
         // Production status text names the severity even without a CLI
@@ -739,8 +712,6 @@ TestCase {
             providerData: {provider: "codex", title: "Codex", account: "", planText: "",
                 hasIncident: true, statusSeverity: "minor"}
         });
-        if (!header)
-            return;
         var label = findText(header, "Issue");
         verify(label !== null && label.visible);
         label.font.pixelSize = 40;
@@ -757,8 +728,6 @@ TestCase {
             width: 540,
             visible: false
         });
-        if (!header)
-            return;
         header.providerData = provider;
         header.visible = true;
         var account = findText(header, provider.account);
@@ -784,18 +753,6 @@ TestCase {
         return null;
     }
 
-    function findByObjectName(item, name) {
-        if (item.objectName === name)
-            return item;
-        var children = item.children || [];
-        for (var i = 0; i < children.length; i++) {
-            var found = findByObjectName(children[i], name);
-            if (found)
-                return found;
-        }
-        return null;
-    }
-
     // A truncated account label must stay readable on hover, and a label
     // that fits must not grow a redundant tooltip.
     function test_accountsRevealTruncatedLabelOnHover() {
@@ -808,23 +765,13 @@ TestCase {
         var panel = createControl("ProviderAccountsPanel", {
             applet: applet, providerData: {provider: "codex"}, width: 220
         });
-        if (!panel)
-            return;
         var button = findAccountButton(panel);
         verify(button !== null);
         tryVerify(function () { return button.textTruncated; });
         var tip = findToolTip(button);
         verify(tip !== null);
         compare(tip.plainText, button.fullLabel);
-        // Park the virtual mouse away first, flushing the move: back-to-back
-        // moves compress into one, which cannot be relied on to enter the
-        // button from an unknown start position.
-        mouseMove(testCase, testCase.width - 1, testCase.height - 1);
-        wait(300);
-        mouseMove(button, button.width / 2, button.height / 2);
-        tryCompare(tip, "visible", true);
-        mouseMove(testCase, testCase.width - 1, testCase.height - 1);
-        tryCompare(tip, "visible", false);
+        verifyHoverTip(button, tip);
         panel.width = 640;
         tryVerify(function () { return !button.textTruncated; });
         mouseMove(button, button.width / 2, button.height / 2);
@@ -837,8 +784,7 @@ TestCase {
         var panel = createControl("ProviderAccountsPanel", {
             applet: applet, providerData: {provider: "codex"}, width: 400
         });
-        if (!panel) return;
-        var reload = findByObjectName(panel, "reloadAccountsButton");
+        var reload = findChild(panel, "reloadAccountsButton");
         reload.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         compare(applet.requestedAccountProvider, "codex");
@@ -862,10 +808,8 @@ TestCase {
         var panel = createControl("ProviderAccountsPanel", {
             applet: applet, providerData: {provider: "codex"}, width: 400
         });
-        if (!panel)
-            return;
-        var indicator = findByObjectName(panel, "accountsBusyIndicator");
-        var reload = findByObjectName(panel, "reloadAccountsButton");
+        var indicator = findChild(panel, "accountsBusyIndicator");
+        var reload = findChild(panel, "reloadAccountsButton");
         verify(indicator !== null && reload !== null);
         tryVerify(function () { return indicator.width > 0 && reload.width > 0; });
         verify(indicator.visible);
@@ -891,10 +835,8 @@ TestCase {
         var panel = createControl("ProviderAccountsPanel", {
             applet: applet, providerData: {provider: "codex"}, width: 220
         });
-        if (!panel)
-            return;
-        var toggle = findByObjectName(panel, "accountsDisclosureButton");
-        var choices = findByObjectName(panel, "accountChoices");
+        var toggle = findChild(panel, "accountsDisclosureButton");
+        var choices = findChild(panel, "accountChoices");
         tryCompare(toggle, "visible", true);
         compare(choices.visible, false);
         var collapsedHeight = panel.implicitHeight;
@@ -924,10 +866,10 @@ TestCase {
         // Collapsing never hides account errors or the reload action.
         applet.accountsError = "Synthetic account discovery error";
         tryCompare(findText(panel, applet.accountsError), "visible", true);
-        verify(findByObjectName(panel, "reloadAccountsButton").visible);
+        verify(findChild(panel, "reloadAccountsButton").visible);
         toggle.clicked();
         compare(choices.visible, true);
-        var useDefault = findByObjectName(panel, "clearAccountOverrideButton");
+        var useDefault = findChild(panel, "clearAccountOverrideButton");
         useDefault.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         compare(applet.selectedAccountKey, "");
@@ -944,10 +886,8 @@ TestCase {
         var panel = createControl("ProviderAccountsPanel", {
             applet: applet, providerData: {provider: "codex"}, width: 220
         });
-        if (!panel)
-            return;
-        var choices = findByObjectName(panel, "accountChoices");
-        var toggle = findByObjectName(panel, "accountsDisclosureButton");
+        var choices = findChild(panel, "accountChoices");
+        var toggle = findChild(panel, "accountsDisclosureButton");
         compare(choices.visible, true);
         compare(toggle.visible, false);
         applet.accountOptions = new Array(3).fill(applet.accountOptions[0]);
@@ -980,11 +920,9 @@ TestCase {
         var panel = createControl("ProviderAccountsPanel", {
             applet: applet, providerData: {provider: "codex"}, width: 400
         });
-        if (!panel)
-            return;
-        var toggle = findByObjectName(panel, "accountsDisclosureButton");
-        var useDefault = findByObjectName(panel, "clearAccountOverrideButton");
-        var reload = findByObjectName(panel, "reloadAccountsButton");
+        var toggle = findChild(panel, "accountsDisclosureButton");
+        var useDefault = findChild(panel, "clearAccountOverrideButton");
+        var reload = findChild(panel, "reloadAccountsButton");
         verify(toggle !== null && useDefault !== null && reload !== null);
         tryCompare(useDefault, "visible", true);
 
@@ -1017,10 +955,8 @@ TestCase {
         var panel = createControl("ProviderAccountsPanel", {
             applet: applet, providerData: {provider: "claude"}, width: 400
         });
-        if (!panel)
-            return;
-        var message = findByObjectName(panel, "accountsAvailabilityMessage");
-        var reload = findByObjectName(panel, "reloadAccountsButton");
+        var message = findChild(panel, "accountsAvailabilityMessage");
+        var reload = findChild(panel, "reloadAccountsButton");
         compare(panel.visible, false);
         applet.accountNotice = "none";
         tryCompare(panel, "visible", true);
@@ -1051,10 +987,8 @@ TestCase {
         var panel = createControl("ProviderAccountsPanel", {
             applet: applet, providerData: {provider: "gemini"}, width: 400
         });
-        if (!panel)
-            return;
-        var message = findByObjectName(panel, "accountsAvailabilityMessage");
-        var reload = findByObjectName(panel, "reloadAccountsButton");
+        var message = findChild(panel, "accountsAvailabilityMessage");
+        var reload = findChild(panel, "reloadAccountsButton");
         verify(message.visible);
         applet.accountNotice = "";
         verify(!message.visible);
@@ -1070,10 +1004,8 @@ TestCase {
         var panel = createControl("ProviderAccountsPanel", {
             applet: applet, providerData: {provider: "codex"}, width: 400
         });
-        if (!panel)
-            return;
         for (var name of ["clearAccountOverrideButton", "reloadAccountsButton"]) {
-            var button = findByObjectName(panel, name);
+            var button = findChild(panel, name);
             var tip = findToolTip(button);
             verify(tip !== null);
             button.forceActiveFocus(Qt.TabFocusReason);
@@ -1091,8 +1023,6 @@ TestCase {
             iconName: "office-chart-bar",
             tabHeight: 32
         });
-        if (!tab)
-            return;
         var initialWidth = tab.implicitWidth;
         tab.selected = true;
         compare(tab.implicitWidth, initialWidth, "Selecting a tab must not shift its neighbours");
@@ -1129,8 +1059,6 @@ TestCase {
             height: 32,
             tabStrip: strip
         });
-        if (!tab)
-            return;
         actionSpy.target = tab;
         actionSpy.signalName = "activated";
 
@@ -1151,11 +1079,9 @@ TestCase {
         mouseRelease(tab, tab.width + 20, tab.height / 2);
         compare(actionSpy.count, 0);
 
-        // Click activates the tab
         mouseClick(tab, tab.width / 2, tab.height / 2);
         compare(actionSpy.count, 1);
 
-        // Keyboard navigation
         var focusItem = tab.nextItemInFocusChain(true);
         testCase.forceActiveFocus(Qt.OtherFocusReason);
         focusItem.forceActiveFocus(Qt.TabFocusReason);
@@ -1165,7 +1091,6 @@ TestCase {
         keyClick(Qt.Key_Return);
         compare(actionSpy.count, 3);
 
-        // Claim selected tab
         tab.selected = true;
         compare(strip.claimed, tab);
     }
@@ -1180,8 +1105,6 @@ TestCase {
             height: 32,
             showLabel: false
         });
-        if (!tab)
-            return;
         var tip = findToolTip(tab);
         verify(tip !== null);
         compare(tip.plainText, "Usage & Spend");

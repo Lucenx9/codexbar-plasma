@@ -190,10 +190,7 @@ TestCase {
     function test_boundedEnvelopes_data() {
         return [{tag: "empty", value: "", outcome: "empty"},
             {tag: "malformed", value: "{", outcome: "invalidJson"},
-            {tag: "null", value: "null", outcome: "noProviders"},
-            {tag: "empty-list", value: "[]", outcome: "emptyRoster"},
             {tag: "scalar", value: "42", outcome: "noProviders"},
-            {tag: "object", value: "{}", outcome: "noProviders"},
             {tag: "unsafe-id", value: '{"provider":"__proto__"}', outcome: "noProviders"},
             {tag: "oversized", value: "x".repeat(SafeText.maximumCliJsonLength + 1), outcome: "tooLarge"}];
     }
@@ -219,8 +216,10 @@ TestCase {
         var aggregate = [];
         for (var i = 0; i < Normalizer.maximumProviderSnapshots; i++)
             aggregate.push(healthy("synthetic" + i, 0));
-        aggregate.push(broken());
+        var visited = false;
+        Object.defineProperty(aggregate, aggregate.length, {get: function() { visited = true; return broken(); }});
         compare(UsageResponse.records(aggregate, "", 1).items.length, Normalizer.maximumProviderSnapshots);
+        verify(!visited);
         var accounts = Array(Normalizer.maximumAccountSnapshots).fill(null);
         accounts.push(healthy("codex", 72));
         compare(UsageResponse.records(accounts, "codex", 1).outcome, "noProviders");

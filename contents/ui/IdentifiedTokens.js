@@ -19,10 +19,6 @@ function count(value) {
         && value >= 0 && value <= maximumCount && Math.floor(value) === value;
 }
 
-function record(value) {
-    return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 function requestPlan(commandPath, days, endUnixMs, remoteHost) {
     if (typeof commandPath !== "string" || commandPath.trim().length === 0
             || !count(days) || days < 1 || days > 365 || !count(endUnixMs)
@@ -54,7 +50,7 @@ function boundedRecords(value) {
 }
 
 function ledgerMetadataValid(ledger, plan) {
-    if (!record(ledger) || !supportedSchema(ledger.schemaVersion) || ledger.provider !== "codex") return false;
+    if (!Guards.isRecord(ledger) || !supportedSchema(ledger.schemaVersion) || ledger.provider !== "codex") return false;
     if (ledger.startUnixMs !== plan.startUnixMs || ledger.endUnixMs !== plan.endUnixMs) return false;
     return typeof ledger.partial === "boolean" && count(ledger.excludedCount)
         && boundedRecords(ledger.records) && boundedRecords(ledger.conflictingIDs);
@@ -92,7 +88,7 @@ function pricingFieldsValid(row) {
 }
 
 function ledgerRowValid(row, plan, schema) {
-    if (!record(row) || !validDigest(row.id) || !count(row.timestampUnixMs)) return false;
+    if (!Guards.isRecord(row) || !validDigest(row.id) || !count(row.timestampUnixMs)) return false;
     if (row.timestampUnixMs < plan.startUnixMs || row.timestampUnixMs > plan.endUnixMs) return false;
     if (!tokenCountsValid(row)) return false;
     return schema !== 2 || pricingFieldsValid(row);
@@ -145,7 +141,7 @@ function snapshot(summary, plan, localAvailable, remoteAvailable, partial) {
 }
 
 function reportSummary(report, plan, index) {
-    if (!record(report) || report.host !== (index === 0 ? "local" : plan.remoteHost)) return null;
+    if (!Guards.isRecord(report) || report.host !== (index === 0 ? "local" : plan.remoteHost)) return null;
     var source = index === 0 ? "local" : "ssh";
     if (report.source !== undefined && report.source !== source) return null;
     var hasLedger = report.ledger !== null && report.ledger !== undefined;
@@ -153,7 +149,7 @@ function reportSummary(report, plan, index) {
         return typeof report.error === "string" ? {outcome: "failed", summary: null} : null;
     }
     if (report.error !== undefined && report.error !== null) return null;
-    if (record(report.ledger) && report.ledger.schemaVersion !== undefined
+    if (Guards.isRecord(report.ledger) && report.ledger.schemaVersion !== undefined
             && !supportedSchema(report.ledger.schemaVersion)) return {outcome: "schemaMismatch"};
     var summary = ledgerSummary(report.ledger, plan);
     return summary ? {outcome: "data", summary: summary} : null;
@@ -190,7 +186,7 @@ function subtotalCountsValid(subtotal) {
 }
 
 function subtotalShapeValid(subtotal) {
-    return record(subtotal) && subtotal.kind === "identified-request-subtotal"
+    return Guards.isRecord(subtotal) && subtotal.kind === "identified-request-subtotal"
         && typeof subtotal.partial === "boolean" && subtotalCountsValid(subtotal);
 }
 
@@ -256,7 +252,7 @@ function subtotalSnapshot(payload, plan, exit, sourceState) {
 
 function envelope(payload, plan, exit) {
     var remote = plan.remoteHost.length > 0;
-    if (!record(payload) || !Array.isArray(payload.reports)
+    if (!Guards.isRecord(payload) || !Array.isArray(payload.reports)
             || payload.reports.length !== (remote ? 2 : 1)
             || typeof payload.allSourcesAvailable !== "boolean" || typeof payload.partial !== "boolean") return null;
     var sources = envelopeSources(payload.reports, plan);
@@ -276,7 +272,7 @@ function decode(stdoutText, exitCode, plan) {
     if (text.trim().length === 0) return {outcome: "empty"};
     var payload;
     try { payload = JSON.parse(text); } catch (error) { return {outcome: "invalidJson"}; }
-    if (plan.remoteHost.length === 0 && record(payload) && payload.schemaVersion !== undefined) {
+    if (plan.remoteHost.length === 0 && Guards.isRecord(payload) && payload.schemaVersion !== undefined) {
         if (!supportedSchema(payload.schemaVersion)) return {outcome: "schemaMismatch"};
         var summary = exit === 0 ? ledgerSummary(payload, plan) : null;
         return summary ? {outcome: "data", snapshot: snapshot(summary, plan, true, false, summary.partial)}

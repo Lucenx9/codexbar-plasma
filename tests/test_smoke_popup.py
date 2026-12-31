@@ -17,6 +17,9 @@ from smoke import catalogs, fixture_cli
 from smoke.fixture_cli import response, usage
 
 
+FIXTURE_TIME = datetime(2026, 9, 1, tzinfo=timezone.utc)
+
+
 class SmokePopupTests(unittest.TestCase):
     def test_blocked_fixture_exits_when_the_preview_closes_its_pipe(self):
         command = [sys.executable, fixture_cli.__file__, "usage", "--provider", "codex",
@@ -165,51 +168,49 @@ class SmokePopupTests(unittest.TestCase):
                 self.assertNotIn("QT_QPA_PLATFORM", env)
 
     def test_partial_failure_preserves_healthy_usage(self):
-        now = datetime(2026, 9, 1, tzinfo=timezone.utc)
-        healthy = usage("codex", "partial-error", now)
-        failed = usage("claude", "partial-error", now)
+        healthy = usage("codex", "partial-error", FIXTURE_TIME)
+        failed = usage("claude", "partial-error", FIXTURE_TIME)
         self.assertEqual(healthy["usage"]["primary"]["usedPercent"], 43)
         self.assertNotIn("error", healthy)
         self.assertIn("error", failed)
         self.assertNotIn("usage", failed)
 
     def test_setup_and_error_fixtures_do_not_invent_provider_data(self):
-        now = datetime(2026, 9, 1, tzinfo=timezone.utc)
         command = ["config", "providers", "--format", "json", "--json-only"]
-        self.assertEqual(response(command, "empty-providers", now), [])
+        self.assertEqual(response(command, "empty-providers", FIXTURE_TIME), [])
         with self.assertRaisesRegex(ValueError, "Synthetic connection failure"):
-            response(command, "usage-error", now)
+            response(command, "usage-error", FIXTURE_TIME)
 
     def test_fixture_refuses_commands_outside_the_preview_contract(self):
-        now = datetime(2026, 9, 1, tzinfo=timezone.utc)
         for args in (["config", "set-api-key"], ["usage", "--provider", "unexpected"], []):
             with self.subTest(args=args), self.assertRaisesRegex(ValueError, "unsupported"):
-                response(args, "normal", now)
+                response(args, "normal", FIXTURE_TIME)
 
     def test_project_fixture_changes_totals_with_the_requested_range(self):
-        now = datetime(2026, 9, 1, tzinfo=timezone.utc)
         command = ["cost", "--format", "json", "--json-only", "--days"]
-        month = response(command + ["30"], "project-costs", now)[0]
-        week = response(command + ["7"], "project-range", now)[0]
+        month = response(command + ["30"], "project-costs", FIXTURE_TIME)[0]
+        range_month = response(command + ["30"], "project-range", FIXTURE_TIME)[0]
+        self.assertEqual(range_month["historyDays"], 30)
+        self.assertEqual(range_month["projects"][0]["totalCost"], 5.5)
+        week = response(command + ["7"], "project-range", FIXTURE_TIME)[0]
         self.assertEqual(month["projects"][0]["totalCost"], 5.5)
         self.assertEqual(week["projects"][0]["totalCost"], 2.75)
         self.assertEqual(week["historyDays"], 7)
         self.assertNotIn("totalCost", month["projects"][2])
         self.assertEqual(month["projects"][3]["totalCost"], 0)
-        self.assertNotIn("projects", response(command + ["30"], "normal", now)[0])
+        self.assertNotIn("projects", response(command + ["30"], "normal", FIXTURE_TIME)[0])
 
     def test_readme_history_covers_the_range_with_consistent_totals(self):
-        now = datetime(2026, 9, 1, tzinfo=timezone.utc)
         command = ["cost", "--format", "json", "--json-only", "--days"]
-        month = response(command + ["30"], "readme-spend", now)
+        month = response(command + ["30"], "readme-spend", FIXTURE_TIME)
         for days in (7, 30, 90):
-            snapshots = response(command + [str(days)], "readme-spend", now)
+            snapshots = response(command + [str(days)], "readme-spend", FIXTURE_TIME)
             self.assertEqual([item["provider"] for item in snapshots], ["codex", "claude"])
             for snapshot, month_snapshot in zip(snapshots, month):
                 with self.subTest(days=days, provider=snapshot["provider"]):
                     daily = snapshot["daily"]
                     self.assertEqual(len({day["date"] for day in daily}), days)
-                    self.assertEqual(daily[-1]["date"], now.date().isoformat())
+                    self.assertEqual(daily[-1]["date"], FIXTURE_TIME.date().isoformat())
                     self.assertGreater(len({day["totalCost"] for day in daily}), 1)
                     self.assertAlmostEqual(snapshot["totals"]["totalCost"],
                                            sum(day["totalCost"] for day in daily))

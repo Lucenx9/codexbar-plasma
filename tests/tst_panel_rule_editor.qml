@@ -29,13 +29,12 @@ TestCase {
             holder.destroy();
     }
 
-    function test_keyboardEditingAndDefaultsStaySynchronized() {
+    function createEditor() {
         try {
             holder = Qt.createQmlObject('import QtQuick; import "../contents/ui/components" as Components; QtObject { property Component editor: Component { Components.PanelRuleEditor { function i18n(text, first, second) { return first === undefined ? text : text.replace("%1", first).replace("%2", second) } } } }', testCase, Qt.resolvedUrl("PanelRuleEditorTest.qml"));
         } catch (error) {
             if (/module "org\.kde\.kirigami" is not installed/.test(String(error))) {
                 skip("Panel rule editor checks need the optional KDE QML modules");
-                return;
             }
             throw error;
         }
@@ -45,6 +44,11 @@ TestCase {
             width: 480
         });
         verify(editor !== null);
+        return editor;
+    }
+
+    function test_keyboardEditingAndDefaultsStaySynchronized() {
+        var editor = createEditor();
         var condition = findChild(editor, "textVisibilityCondition");
         var threshold = findChild(editor, "textVisibilityThreshold");
         verify(condition !== null && threshold !== null);
@@ -83,23 +87,8 @@ TestCase {
     // Clearing or mistyping the threshold must not save the minimum, which
     // turns "Usage at least" into always and "Reset within" into one minute.
     function test_unreadableThresholdTextKeepsTheRule(data) {
-        if (!holder) {
-            try {
-                holder = Qt.createQmlObject('import QtQuick; import "../contents/ui/components" as Components; QtObject { property Component editor: Component { Components.PanelRuleEditor { function i18n(text) { return text } } } }', testCase, Qt.resolvedUrl("PanelRuleEditorTest.qml"));
-            } catch (error) {
-                if (/module "org\.kde\.kirigami" is not installed/.test(String(error))) {
-                    skip("Panel rule editor checks need the optional KDE QML modules");
-                    return;
-                }
-                throw error;
-            }
-        }
         configPage.storedRules = data.rules;
-        var editor = createTemporaryObject(holder.editor, testCase, {
-            configPage: configPage,
-            elementID: "text",
-            width: 480
-        });
+        var editor = createEditor();
         var threshold = findChild(editor, "textVisibilityThreshold");
         tryCompare(threshold, "visible", true);
         if (data.locale)
@@ -116,23 +105,7 @@ TestCase {
     }
 
     function test_interactiveEditsFollowExternalRuleChanges() {
-        if (!holder) {
-            try {
-                holder = Qt.createQmlObject('import QtQuick; import "../contents/ui/components" as Components; QtObject { property Component editor: Component { Components.PanelRuleEditor { function i18n(text) { return text } } } }', testCase, Qt.resolvedUrl("PanelRuleEditorTest.qml"));
-            } catch (error) {
-                if (/module "org\.kde\.kirigami" is not installed/.test(String(error))) {
-                    skip("Panel rule editor checks need the optional KDE QML modules");
-                    return;
-                }
-                throw error;
-            }
-        }
-        var editor = createTemporaryObject(holder.editor, testCase, {
-            configPage: configPage,
-            elementID: "text",
-            width: 480
-        });
-        verify(editor !== null);
+        var editor = createEditor();
         var condition = findChild(editor, "textVisibilityCondition");
         var threshold = findChild(editor, "textVisibilityThreshold");
         verify(condition !== null && threshold !== null);

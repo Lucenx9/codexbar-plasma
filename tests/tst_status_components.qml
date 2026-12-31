@@ -33,12 +33,9 @@ TestCase {
     }
 
     function test_informationalComponentIsNotAnOutage() {
-        compare(StatusComponents.response(record([
-            {name: "Grok Web", indicator: "info", children: []}]), 0),
-            [{name: "Grok Web", indicator: "info", children: []}])
-        compare(StatusComponents.response(record([
-            {name: "Grok Web", indicator: "info", children: []}]), "0"),
-            [{name: "Grok Web", indicator: "info", children: []}])
+        var expected = [{name: "Grok Web", indicator: "info", children: []}]
+        for (var code of [0, "0"])
+            compare(StatusComponents.response(record(expected), code), expected)
     }
 
     function test_acceptsGroupsAndFlattensNames() {

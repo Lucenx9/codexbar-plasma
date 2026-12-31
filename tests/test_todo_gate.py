@@ -104,7 +104,6 @@ class UsageLineTests(unittest.TestCase):
 class GateHandler(http.server.BaseHTTPRequestHandler):
     mode = "ok"
     evil_hits = 0
-    evil_authorization = None
 
     def log_message(self, *args):
         pass
@@ -135,7 +134,6 @@ class GateHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/evil":
             GateHandler.evil_hits += 1
-            GateHandler.evil_authorization = self.headers.get("Authorization")
         self._send_json(200, {"answers": {"todo": {"noul": 0.99}},
                               "usage": {}})
 
@@ -158,7 +156,6 @@ class AskTests(unittest.TestCase):
     def setUp(self):
         GateHandler.mode = "ok"
         GateHandler.evil_hits = 0
-        GateHandler.evil_authorization = None
         endpoint = patch.object(todo_gate, "ENDPOINT", self.url)
         endpoint.start()
         self.addCleanup(endpoint.stop)
@@ -170,10 +167,11 @@ class AskTests(unittest.TestCase):
 
     def test_redirect_is_refused_without_sending_the_key(self):
         GateHandler.mode = "redirect"
-        with self.assertRaises(urllib.error.HTTPError):
+        with self.assertRaises(urllib.error.HTTPError) as rejected:
             ask({"model": "m"}, "key")
+        rejected.exception.close()
+        self.assertEqual(rejected.exception.code, 302)
         self.assertEqual(GateHandler.evil_hits, 0)
-        self.assertIsNone(GateHandler.evil_authorization)
 
     def test_oversized_response_is_rejected(self):
         GateHandler.mode = "big"

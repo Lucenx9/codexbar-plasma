@@ -33,7 +33,6 @@ TestCase {
         var component = Qt.createComponent("../contents/ui/config/ProviderDescriptorField.qml");
         if (component.status === Component.Error && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Descriptor controls need the optional KDE QML modules");
-            return null;
         }
         compare(component.status, Component.Ready, component.errorString());
         // Fusion has no Kirigami platform plugin on some local Qt stacks;
@@ -64,7 +63,6 @@ TestCase {
 
     function test_textAndNumberWrites(data) {
         var item = createField(data.kind);
-        if (!item) return;
         var input = findChild(item, "descriptorTextField");
         compare(input.text, "0");
         var requests = spy(item, "writeRequested");
@@ -77,7 +75,6 @@ TestCase {
 
     function test_secretOnlyRequestsPrompt() {
         var item = createField("secret");
-        if (!item) return;
         var prompt = spy(item, "secretPromptRequested");
         var writes = spy(item, "writeRequested");
         activate(findChild(item, "descriptorSecretButton"));
@@ -89,7 +86,6 @@ TestCase {
 
     function test_secretButtonUsesKeyEntryIcon() {
         var item = createField("secret");
-        if (!item) return;
         // The reveal-toggle glyph means "hide the value"; setting a secret
         // uses the same encryption icon as the AI Insights key button.
         compare(findChild(item, "descriptorSecretButton").icon.name, "document-encrypt");
@@ -101,7 +97,6 @@ TestCase {
 
     function test_enumWriteResultRestoresBinding(data) {
         var item = createField("enum");
-        if (!item) return;
         var box = findChild(item, "descriptorEnumBox");
         var save = findChild(item, "descriptorEnumSaveButton");
         var requests = spy(item, "enumWriteRequested");
@@ -124,7 +119,6 @@ TestCase {
 
     function test_rejectedEnumRequestKeepsChoiceForRetry() {
         var item = createField("enum");
-        if (!item) return;
         var box = findChild(item, "descriptorEnumBox");
         var requests = spy(item, "enumWriteRequested");
         box.currentIndex = 1;
@@ -140,7 +134,6 @@ TestCase {
 
     function test_booleanRequestsNewValueAndKeepsSavedValueBinding() {
         var item = createField("boolean");
-        if (!item) return;
         var box = findChild(item, "descriptorBooleanBox");
         var requests = spy(item, "writeRequested");
         compare(box.checked, false);
@@ -165,7 +158,6 @@ TestCase {
 
     function test_controlsUseFieldTitleAsAccessibleName(data) {
         var item = createField(data.kind);
-        if (!item) return;
         if (data.kind === "boolean") {
             var next = field("boolean", 0);
             next.description = "";
@@ -187,7 +179,6 @@ TestCase {
 
     function test_pendingAndMissingProviderDisableControls(data) {
         var item = createField(data.kind);
-        if (!item) return;
         for (var i = 0; i < data.names.length; i++) {
             var control = findChild(item, data.names[i]);
             verify(control.visible && control.enabled);

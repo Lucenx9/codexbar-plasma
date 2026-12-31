@@ -9,12 +9,8 @@ TestCase {
     height: 300
     visible: true
 
-    function kirigamiPlatformFilter() {
-        return /^(?!.*Failed to find a Kirigami platform plugin).*$/;
-    }
-
     function init() {
-        failOnWarning(kirigamiPlatformFilter());
+        failOnWarning(/^(?!.*Failed to find a Kirigami platform plugin).*$/);
     }
 
     function i18n(text) {
@@ -55,7 +51,6 @@ TestCase {
         var component = Qt.createComponent("../contents/ui/components/PanelSettingsPreview.qml");
         if (component.status === Component.Error && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Panel preview checks need the optional KDE QML modules");
-            return null;
         }
         compare(component.status, Component.Ready, component.errorString());
         var preview = createTemporaryObject(component, testCase, {
@@ -69,9 +64,6 @@ TestCase {
     function test_pendingSettingsRenderWithoutWritesOrInteractivePanelActions() {
         var settings = createTemporaryObject(settingsComponent, testCase);
         var preview = createPreview(settings);
-        if (!preview) {
-            return;
-        }
         var renderer = findChild(preview, "panelPreviewRenderer");
         verify(renderer !== null);
         verify(!renderer.interactive && !renderer.animationsEnabled);
@@ -106,7 +98,6 @@ TestCase {
     function test_ringsPreviewFollowsPendingShapeAndQuotaChanges() {
         var settings = createTemporaryObject(settingsComponent, testCase);
         var preview = createPreview(settings);
-        if (!preview) return;
         var renderer = findChild(preview, "panelPreviewRenderer");
         settings.cfg_panelMeterShape = "rings";
         verify(renderer.ringMeters);
@@ -122,7 +113,6 @@ TestCase {
     function test_spendOnlyPreviewUsesPendingSettingAndHidesUnavailableBudget() {
         var settings = createTemporaryObject(settingsComponent, testCase, {cfg_showSpendInPanel: true});
         var preview = createPreview(settings);
-        if (!preview) return;
         var renderer = findChild(preview, "panelPreviewRenderer");
         var expected = Qt.locale().decimalPoint === ","
             ? "Spend $12,00 / $20,00" : "Spend $12.00 / $20.00";
@@ -137,7 +127,6 @@ TestCase {
             cfg_showPercentInPanel: true, cfg_showAutoQuotaLabel: true
         });
         var preview = createPreview(settings);
-        if (!preview) return;
         var renderer = findChild(preview, "panelPreviewRenderer");
         compare(renderer.fullText, "Session 42% used");
         verify(preview.accessibleSummary().indexOf("Session 42% used") >= 0);
@@ -154,7 +143,6 @@ TestCase {
             cfg_panelVisibilityRules: '{"meters":{"condition":"usageAtLeast","usedPercent":50}}'
         });
         var preview = createPreview(settings);
-        if (!preview) return;
         var renderer = findChild(preview, "panelPreviewRenderer");
         compare(renderer.primaryText, "42% used");
         compare(renderer.meterProviders.length, 1);
@@ -176,7 +164,6 @@ TestCase {
             cfg_panelElementOrder: "identity,text,status,meters"
         });
         var preview = createPreview(settings);
-        if (!preview) return;
         var renderer = findChild(preview, "panelPreviewRenderer");
         verify(renderer.hasProviderMeters && !renderer.inlinePrimaryText);
         verify(renderer.showPrimaryIdentity, "Independent text needs an identity among several meters");
@@ -186,7 +173,6 @@ TestCase {
         settings.cfg_panelVisibilityRules = '{"meters":{"condition":"usageAtLeast","usedPercent":50}}';
         tryCompare(renderer, "showPrimaryIdentity", false);
         compare(renderer.meterProviders.length, 1);
-        verify(!renderer.showPrimaryIdentity);
         settings.cfg_showMultiProviderInPanel = false;
         tryCompare(renderer, "showPrimaryIdentity", true);
         verify(renderer.primaryText.length > 0);
@@ -198,9 +184,6 @@ TestCase {
             cfg_panelVisibilityRules: '{"text":{"condition":"usageAtLeast","usedPercent":80},"meters":{"condition":"usageAtLeast","usedPercent":80}}'
         });
         var preview = createPreview(settings);
-        if (!preview) {
-            return;
-        }
         var renderer = findChild(preview, "panelPreviewRenderer");
         compare(renderer.primaryText, "");
         verify(!renderer.hasProviderMeters);
@@ -210,6 +193,10 @@ TestCase {
         tryCompare(preview, "scenario", "nearLimit");
         tryCompare(renderer, "primaryText", "98% used");
         verify(renderer.hasProviderMeters);
+        settings.cfg_menuBarDisplayMode = "pace";
+        tryCompare(renderer, "primaryText", "45% used, behind pace");
+        settings.cfg_menuBarDisplayMode = "both";
+        tryCompare(renderer, "primaryText", "98% used - 45% used, behind pace");
         settings.cfg_menuBarDisplayMode = "runOut";
         tryCompare(renderer, "primaryText", "20 minutes");
         settings.cfg_menuBarDisplayMode = "resetTime";
@@ -233,26 +220,29 @@ TestCase {
     function test_scenarioSelectorFollowsExternalChangesAfterKeyboardPick() {
         var settings = createTemporaryObject(settingsComponent, testCase);
         var preview = createPreview(settings);
-        if (!preview) return;
 
         var combo = findChild(preview, "panelPreviewScenario");
         verify(combo !== null);
         compare(combo.currentIndex, 0);
+        compare(combo.Accessible.name, "Preview scenario: Normal");
 
         combo.forceActiveFocus();
         keyClick(Qt.Key_Down);
         tryCompare(preview, "scenario", "nearLimit");
         compare(combo.currentIndex, 1);
+        compare(combo.Accessible.name, "Preview scenario: Near limit");
 
         // Picking an option must not disconnect currentIndex from the
         // externally driven preview scenario.
         preview.scenario = "missing";
         tryCompare(combo, "currentIndex", 3);
         compare(combo.currentValue, "missing");
+        compare(combo.Accessible.name, "Preview scenario: No data");
 
         keyClick(Qt.Key_Up);
         tryCompare(preview, "scenario", "incident");
         compare(combo.currentIndex, 2);
+        compare(combo.Accessible.name, "Preview scenario: Service incident");
 
         preview.scenario = "normal";
         tryCompare(combo, "currentIndex", 0);
@@ -263,7 +253,6 @@ TestCase {
             cfg_showPercentInPanel: true, cfg_menuBarDisplayMode: "runOut"
         });
         var preview = createPreview(settings);
-        if (!preview) return;
         var renderer = findChild(preview, "panelPreviewRenderer");
         compare(renderer.primaryText, "");
         preview.scenario = "incident";
@@ -286,7 +275,6 @@ TestCase {
             cfg_panelProviderIDs: "gemini", cfg_showProviderInPanel: true, cfg_showPercentInPanel: true
         });
         var preview = createPreview(settings);
-        if (!preview) return;
         var renderer = findChild(preview, "panelPreviewRenderer");
         verify(!renderer.hasProviderMeters);
         settings.orderedPanelProviderRoster = [{provider: "gemini", displayName: "Gemini"}];
@@ -308,19 +296,15 @@ TestCase {
             cfg_showProviderInPanel: true
         });
         var preview = createPreview(settings);
-        if (!preview) return;
         var renderer = findChild(preview, "panelPreviewRenderer");
         var previewApplet = renderer.applet;
 
-        // Unknown or invalid provider should fall back to view-statistics
         compare(previewApplet.providerIconSource("a..b"), "view-statistics");
         compare(previewApplet.providerIconSource("constructor"), "view-statistics");
         compare(previewApplet.providerIconSource("../../etc/passwd"), "view-statistics");
 
-        // Valid provider should resolve to url
         verify(String(previewApplet.providerIconSource("codex")).indexOf("codex.svg") !== -1);
 
-        // Credits safety when credits is valid, undefined, null, non-numeric, or non-finite
         var selected = preview.previewModel.selectedProvider;
         verify(selected !== null);
 
@@ -339,7 +323,6 @@ TestCase {
             verify(creditsSegment === undefined);
         }
 
-        // Clamped width on narrow container
         preview.width = 0;
         verify(renderer.width >= 0);
     }

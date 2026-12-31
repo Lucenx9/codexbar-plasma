@@ -158,6 +158,7 @@ TestCase {
     }
 
     function test_changedUsagePreservesKeyboardFocusAndUpdatesTheTab() {
+        applet.selectedProviderID = "claude";
         var tab = providerTabRepeater.itemAt(0);
         var focus = tab.nextItemInFocusChain(true);
         focus.forceActiveFocus(Qt.TabFocusReason);

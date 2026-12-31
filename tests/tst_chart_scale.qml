@@ -120,7 +120,6 @@ TestCase {
     function test_degenerateSpansAndLengthsStayFinite() {
         compare(ChartScale.fraction(1, { minimum: 1, maximum: 1 }), 0)
         compare(ChartScale.fraction(0, { minimum: 0, maximum: 0 }), 0)
-        verify(!isNaN(ChartScale.fraction(1, { minimum: 1, maximum: 1 })))
         compare(ChartScale.domain({ length: Infinity }).maximum, 0)
         compare(ChartScale.domain({ length: -1 }).maximum, 0)
         compare(ChartScale.domain({ length: 1.5 }).maximum, 0)

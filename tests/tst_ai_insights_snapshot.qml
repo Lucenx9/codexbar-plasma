@@ -107,7 +107,6 @@ TestCase {
                 forecast: "runsOutBeforeReset", runsOutInHours: 1, expectedUsedPercentNow: 40},
             {window: "secondary", usedPercent: 28, windowHours: 168, forecast: "lastsUntilReset"}
         ])
-        // ASCII only, so the shell argument and Qt's text handling stay trivial.
         verify(/^[\x20-\x7e]*$/.test(text))
     }
 

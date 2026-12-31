@@ -104,7 +104,8 @@ class StatusFetchTests(unittest.TestCase):
             self.assertIs(build.call_args.args[0], status.NoRedirect)
             self.assertEqual(build.return_value.open.call_args.kwargs, {"timeout": 10})
             build.return_value.open.return_value = self.http_response("", b"x" * (status.MAXIMUM_BYTES + 1))
-            self.assertEqual(self.helper_record(), {"status": "error"})
+            with self.assertRaisesRegex(ValueError, "body"):
+                status.fetch(URL)
 
     def test_urllib_accepts_complete_bodies_without_content_length(self):
         with patch.object(status.urllib.request, "build_opener") as build:

@@ -272,9 +272,9 @@ TestCase {
         compare(result.rows[0].resetsAt, "x".repeat(128));
     }
     function test_errorsAndEmptyPlaceholdersRemainDistinct() {
-        compare(ProviderSnapshot.normalize({
-            provider: "codex"
-        }, 1000).placeholder, "noUsage");
+        var empty = ProviderSnapshot.normalize({provider: "codex"}, 1000);
+        compare(empty.placeholder, "noUsage");
+        compare(empty.statusRecord, null);
         compare(ProviderSnapshot.normalize({
             provider: "codex",
             account: "named"
@@ -290,9 +290,6 @@ TestCase {
         verify(failed.commandFailed);
         compare(failed.error, "");
         compare(failed.placeholder, "");
-        compare(ProviderSnapshot.normalize({
-            provider: "codex"
-        }, 1000).statusRecord, null);
         compare(ProviderSnapshot.normalize({
             provider: "codex",
             status: {

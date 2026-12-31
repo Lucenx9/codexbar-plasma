@@ -45,11 +45,11 @@ class SettingsWiringTests(unittest.TestCase):
 
     def test_private_costs_keep_raw_account_selection_separate_from_display_data(self):
         applet = Surface("applet")
-        applet.require("providerData: applet.presentedProviderData", "costs must use the private display projection")
-        applet.require("accountSelectionKey: applet.accountKey(applet.selectedProviderData)",
-                       "a private account placeholder must not become a selection key")
-        applet.require("accountSelectionLabel: applet.accountLabel(applet.selectedProviderData)",
-                       "cost pins must follow the unprojected account label that privacy mode flattens")
+        popup = (applet.root / "contents/ui/components/FullRepresentation.qml").read_text()
+        costs = Surface._match_braces(popup, popup.index("{", popup.index("Components.ProviderCostSection {")))
+        self.assertIn("providerData: applet.presentedProviderData", costs)
+        self.assertIn("accountSelectionKey: applet.accountKey(applet.selectedProviderData)", costs)
+        self.assertIn("accountSelectionLabel: applet.accountLabel(applet.selectedProviderData)", costs)
         self.assertIn("!applet.privacyMode", applet.id_block("providerCostSection"))
         applet.require("applet.privateErrorText(applet.costErrorText)", "cost errors must respect privacy")
 

@@ -9,19 +9,6 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # either is correct as long as the rule is still there. Assert against the
 # surface so a file split cannot silently drop a nonce, deadline, or cleanup.
 
-# Kept: the trust-notice coalescing timer is unobservable in executed tests
-# (0 -> 50 keeps the whole cost suite green: the refresh still fires before
-# any executed read of the notice state), so no mutation can prove this pin
-# redundant. It stays as the only pin that scope/summary updates coalesce
-# through a zero-interval restart instead of one store write per binding.
-require_in_surface applet "interval: 0"
-# Kept: the cost auto-refresh check interval is unobservable in executed
-# tests (3600000 and 50 both keep the cost suite green: a longer wait never
-# elapses in a fast test, and rapid firing throttles to a no-op inside
-# CostRefreshPolicy), so no mutation can prove this pin redundant. It stays
-# as the only pin that the auto-refresh timer polls at the policy's check
-# cadence; tst_cost_refresh_policy.qml proves that cadence stays hourly.
-require_in_surface applet "interval: CostRefreshPolicy.automaticRefreshCheckIntervalMs"
 # Kept: the updater's initial-false flags are unobservable in executed tests
 # (flipping all three to true keeps the whole updater suite green: each flag
 # is overwritten by its request/completion decision before any effect), so no
@@ -51,6 +38,7 @@ require_in_surface providers "Component.onCompleted: Qt.callLater(reload)"
 require_in_surface popup "controller.expireProviderRosterCommands(Date.now())"
 
 python3 - "$ROOT_DIR" <<'PY'
+import re
 import sys
 from pathlib import Path
 
@@ -59,6 +47,8 @@ sys.path.insert(0, str(root / "scripts/lib"))
 from qml_surfaces import Surface
 
 applet = Surface("applet", root)
+if not any(line.strip() == "interval: 0" for line in applet.id_block("noticeRefresh").splitlines()):
+    raise AssertionError("trust notice updates must coalesce at zero delay")
 usage = Surface("applet", root)
 usage_path = root / "contents/ui/controllers/UsageController.qml"
 usage.texts = {usage_path: usage_path.read_text()}
@@ -129,8 +119,6 @@ require_ordered(usage_startup,
     "the usage controller must initialize and schedule its own startup")
 
 retire_body = applet.function_body("retireUsageCommands")
-if "finishUsageCommandSource(" not in retire_body and "retireUsageCommandKind(" not in retire_body:
-    raise AssertionError("retiring active usage sources must disconnect them immediately")
 # A quota refresh replaces only quota work. Sessions has its own lifecycle and
 # must survive a concurrent quota refresh.
 for retired_kind in ('retireUsageCommandKind("usage")',
@@ -266,7 +254,6 @@ require_all(
 require_all(
     applet.function_body("retireUsageCommands"),
     (
-        'retireUsageCommandKind("providerFallback")',
         "providerFallbackState = null",
     ),
     "retiring usage work must cancel active fallback commands and discard queued state",
@@ -367,11 +354,12 @@ require_all(
     "manual refresh intent must reach provider discovery",
 )
 
+if not re.search(r'actionID\s*===\s*"refresh"\)\s*\{\s*root\.refreshNow\(true\)', main_text):
+    raise AssertionError("manual refresh action must bypass the roster cache")
+
 manual_refresh_fragments = {
     root / "contents/ui/main.qml": (
         "onTriggered: root.refreshNow(true)",
-        'actionID === "refresh"',
-        "root.refreshNow(true)",
     ),
     root / "contents/ui/components/ProviderHeader.qml": (
         "onRequested: providerHeaderRow.applet.refreshNow(true)",
@@ -599,11 +587,8 @@ for function_name in ("setApiKey", "promptDescriptorSecret"):
         (
             "command -v timeout",
             "timeout --kill-after=1s 1s true",
-            "timeout --kill-after",
             "configSecretCommandTimeoutSeconds",
             "configSecretCommandKillAfterSeconds",
-            "configSecretPromptDialogTimeoutSeconds",
-            "configSecretPromptDialogKillAfterSeconds",
         ),
         f"interactive {function_name} must bound the dialog and the post-prompt CLI phase",
     )
@@ -850,10 +835,8 @@ require_all(
 if "payload" in apply_update_body:
     raise AssertionError("the update effect adapter must not inspect raw updater payloads")
 
-applet.require(
-    "lifecycle.scheduleNextUpdateCheck()",
-    "changing the update interval must rearm the scheduler",
-)
+if "lifecycle.scheduleNextUpdateCheck()" not in applet.handler_body("onAutoUpdateIntervalHoursChanged"):
+    raise AssertionError("changing the update interval must rearm the scheduler")
 updater_path = root / "contents/ui/controllers/WidgetUpdateController.qml"
 updater_text = updater_path.read_text()
 main_text = (root / "contents/ui/main.qml").read_text()

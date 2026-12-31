@@ -42,9 +42,11 @@ class PopupTabsTest(unittest.TestCase):
         for applet_fragment in (
             'property string providerOrderRaw:',
             'property bool showPopupTabLabels:',
-            'ProviderOrder.orderedItems(',
         ):
             applet.require(applet_fragment, "the popup must apply persisted tab customization")
+
+        self.assertTrue(code_contains(main_text,
+            "onProviderOrderRawChanged: providers = ProviderOrder.orderedItems(providers, providerOrderRaw)"))
 
         for global_tab_id in ("overviewTab", "spendTab", "sessionsTab"):
             if "showLabel: applet.showPopupTabLabels" not in applet.id_block(global_tab_id):
@@ -145,13 +147,14 @@ class PopupTabsTest(unittest.TestCase):
         # must reach screen readers as text.
         if not code_contains(main_text, "Accessible.description: applet.switcherDescription(providerTab.modelData)"):
             raise AssertionError("provider tabs must describe their quota and error state to assistive tools")
+        self.assertIn("function switcherDescription(item)", main_text)
+        description = applet.function_body("switcherDescription")
         for switcher_description_fragment in (
-            "function switcherDescription(item)",
             "var row = switcherMetricRow(item)",
             "parts.push(lastGoodUsageText(item))",
             "parts.push(item.error)",
         ):
-            if not code_contains(main_text, switcher_description_fragment):
+            if not code_contains(description, switcher_description_fragment):
                 raise AssertionError(
                     "the provider tab description must cover quota, stale usage, and errors; "
                     f"missing {switcher_description_fragment!r}"
@@ -187,9 +190,8 @@ class PopupTabsTest(unittest.TestCase):
                     "provider tabs must not restore a persistent accent capsule; "
                     f"found {stale_selected_overlay!r}"
                 )
-        for tab_id in ("providerTab",):
-            tab_body = id_block(main_text, tab_id)
-            focus_id = "providerFocus"
+        provider_tab_body = id_block(provider_tabs_body, "providerTab")
+        for tab_body, focus_id in ((provider_tab_body, "providerFocus"), (global_tab_text, "tabFocus")):
             for focus_fragment in (
                 f"readonly property bool keyboardFocusVisible: {focus_id}.visualFocus",
                 "border.width: keyboardFocusVisible ? 1 : 0",
@@ -199,36 +201,11 @@ class PopupTabsTest(unittest.TestCase):
             ):
                 if not code_contains(tab_body, focus_fragment):
                     raise AssertionError(
-                        f"{tab_id} must transfer pointer focus without drawing a keyboard ring; "
+                        f"{focus_id} must transfer pointer focus without drawing a keyboard ring; "
                         f"missing {focus_fragment!r}"
                     )
-            for stale_pointer_focus_fragment in ("focusAcquiredByPointer",):
-                if stale_pointer_focus_fragment in tab_body:
-                    raise AssertionError(
-                        f"{tab_id} must not retain a pointer-assigned focus overlay after the popup reopens; "
-                        f"found {stale_pointer_focus_fragment!r}"
-                    )
+            self.assertNotIn("focusAcquiredByPointer", tab_body, focus_id)
 
-        for global_tab_focus_fragment in (
-            "readonly property bool keyboardFocusVisible: tabFocus.visualFocus",
-            "border.width: keyboardFocusVisible ? 1 : 0",
-            "id: tabFocus",
-            "activeFocusOnTab: true",
-            "tabFocus.forceActiveFocus(Qt.MouseFocusReason)",
-        ):
-            if not code_contains(global_tab_text, global_tab_focus_fragment):
-                raise AssertionError(
-                    "global tabs must preserve keyboard focus without pointer focus state; "
-                    f"missing {global_tab_focus_fragment!r}"
-                )
-        for stale_global_pointer_focus_fragment in ("focusAcquiredByPointer",):
-            if stale_global_pointer_focus_fragment in global_tab_text:
-                raise AssertionError(
-                    "global tabs must not retain a pointer-assigned focus overlay after the popup reopens; "
-                    f"found {stale_global_pointer_focus_fragment!r}"
-                )
-
-        provider_tab_body = id_block(main_text, "providerTab")
         if "visible: providerTab.meter >= 0" not in provider_tab_body:
             raise AssertionError("providerTab must draw its underline only as a quota meter")
         fill_body = id_block(main_text, "providerTabQuotaGauge")
@@ -289,7 +266,6 @@ class PopupTabsTest(unittest.TestCase):
         for global_view_fragment in (
             'applet.selectGlobalView("spend")',
             'applet.selectGlobalView("sessions")',
-            "Components.SpendView",
             "Components.SessionsView",
         ):
             if not code_contains(main_text, global_view_fragment):

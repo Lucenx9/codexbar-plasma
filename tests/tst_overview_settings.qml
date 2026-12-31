@@ -46,7 +46,6 @@ TestCase {
         var component = Qt.createComponent("../contents/ui/configPopup.qml");
         if (component.status === Component.Error && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Overview settings checks need the optional KDE QML modules");
-            return null;
         }
         compare(component.status, Component.Ready, component.errorString());
         failOnWarning(/.*/);
@@ -99,8 +98,6 @@ TestCase {
 
     function test_compactSectionHeadings(data) {
         var page = createPage({width: data.width});
-        if (!page)
-            return;
         waitForRosterSettled(page);
         var previousOption = checkByText(page, "Show quota warnings on usage meters");
         verify(previousOption !== null);
@@ -137,8 +134,6 @@ TestCase {
 
     function test_manualSelectionKeepsDisabledProvidersAndAllowsMoreThanThree() {
         var page = createPage({cfg_overviewProviderIDs: "claude,gemini,copilot"});
-        if (!page)
-            return;
         var controller = waitForRosterSettled(page);
         controller.providerRosterError = "";
         controller.enabledProviderRoster = [
@@ -179,12 +174,11 @@ TestCase {
         var absent = Array.from({length: 255}, function(_, index) { return "absent-" + index; });
         var saved = ["codex"].concat(absent).join(",");
         var page = createPage({cfg_overviewProviderIDs: saved});
-        if (!page)
-            return;
         var controller = waitForRosterSettled(page);
         controller.enabledProviderRoster = [
             {provider: "codex", displayName: "Codex"},
-            {provider: "claude", displayName: "Claude"}
+            {provider: "claude", displayName: "Claude"},
+            {provider: "__none__", displayName: "Reserved"}
         ];
         var codex = providerCheck(page, "Codex");
         var claude = providerCheck(page, "Claude");
@@ -195,6 +189,7 @@ TestCase {
         codex.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         verify(claude.enabled);
+        verify(!providerCheck(page, "Reserved").enabled);
         claude.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         compare(page.cfg_overviewProviderIDs, ["claude"].concat(absent).join(","));
@@ -207,8 +202,6 @@ TestCase {
             {provider: "codex", row: "secondary"},
             {provider: "claude", row: "extra:opus-weekly"}
         ])});
-        if (!page)
-            return;
         var controller = waitForRosterSettled(page);
         controller.providerRosterError = "";
         controller.enabledProviderRoster = [{provider: "codex", displayName: "Codex CLI"}];
@@ -248,23 +241,26 @@ TestCase {
     // one must write only its own key.
     function test_usageDetailsTogglesWriteConfiguration() {
         var page = createPage();
-        if (!page)
-            return;
         waitForRosterSettled(page);
         var cases = [
             {label: "Show usage as percent used", key: "cfg_usageBarsShowUsed"},
             {label: "Show quota warnings on usage meters", key: "cfg_showQuotaWarningMarkers"},
             {label: "Show reset times as clock time", key: "cfg_resetTimesShowAbsolute"}
         ];
+        function values() {
+            return cases.map(item => page[item.key]);
+        }
+        var before = values();
         for (var i = 0; i < cases.length; i++) {
             var box = checkByText(page, cases[i].label);
             verify(box !== null, cases[i].label);
-            var before = page[cases[i].key];
+            var expected = before.slice();
+            expected[i] = !expected[i];
             box.forceActiveFocus(Qt.TabFocusReason);
             keyClick(Qt.Key_Space);
-            compare(page[cases[i].key], !before);
+            compare(values(), expected, cases[i].key);
             keyClick(Qt.Key_Space);
-            compare(page[cases[i].key], before);
+            compare(values(), before, cases[i].key);
         }
     }
 
@@ -272,8 +268,6 @@ TestCase {
     // render as text, never as structure, in the overview checklist.
     function test_providerDisplayNamesEscapeMarkup() {
         var page = createPage();
-        if (!page)
-            return;
         var controller = waitForRosterSettled(page);
         controller.providerRosterError = "";
         controller.enabledProviderRoster = [
@@ -289,8 +283,6 @@ TestCase {
     // leaves keyboard users without a target.
     function test_orderTooltipsFollowMoveButtons() {
         var page = createPage();
-        if (!page)
-            return;
         var controller = waitForRosterSettled(page);
         controller.providerRosterError = "";
         controller.enabledProviderRoster = [
@@ -317,7 +309,6 @@ TestCase {
     function test_emptyOrderLabelStaysAtTopOfWrappedError(data) {
         mirroredPage = data.rtl;
         var page = createPage({width: 840});
-        if (!page) return;
         var controller = waitForRosterSettled(page);
         controller.enabledProviderRoster = [];
         controller.providerRosterError = "The provider list could not be loaded. ".repeat(12);
@@ -342,7 +333,6 @@ TestCase {
     function test_explicitOverviewModePreservesAutomaticContract(data) {
         mirroredPage = data.rtl;
         var page = createPage({cfg_overviewProviderIDs: "  "});
-        if (!page) return;
         var controller = waitForRosterSettled(page);
         controller.providerRosterError = "";
         controller.enabledProviderRoster = [
@@ -400,7 +390,6 @@ TestCase {
             {provider: "codex", row: "secondary"},
             {provider: "claude", row: "primary"}
         ])});
-        if (!page) return;
         waitForRosterSettled(page);
         var disclosure = findChild(page, "hiddenItemsDisclosure");
         verify(!disclosure.expanded);
@@ -435,7 +424,6 @@ TestCase {
         var page = createPage({height: 130, cfg_popupHiddenDetailSections: JSON.stringify([
             {provider: "codex", section: "v1:" + Qt.md5("Generic details")}
         ])});
-        if (!page) return;
         waitForRosterSettled(page);
         var disclosure = findChild(page, "hiddenItemsDisclosure");
         disclosure.forceActiveFocus(Qt.TabFocusReason);

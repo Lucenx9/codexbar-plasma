@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts/lib"))
 from qml_surfaces import Surface
 
 FUNCTIONS = (
-    "normalizeProvider", "presentProviderSnapshot", "presentUsageWindow", "planText", "capitalize",
+    "presentProviderSnapshot", "presentUsageWindow", "planText", "capitalize",
     "copyObject", "accountLabel", "providerMapKey",
     "providerKey", "providerErrorPayload",
     "accountKey", "accountOptionsForProvider", "accountDisplayLabel", "accountSubtitle",
@@ -23,14 +23,10 @@ FUNCTIONS = (
 QML = '''import QtQuick
 import QtTest
 import "SOURCE_URL/ProviderNormalizer.mjs" as Normalizer
-import "SOURCE_URL/ProviderSnapshot.js" as ProviderSnapshot
 import "SOURCE_URL/ProviderViewModel.js" as ProviderViewModel
 import "SOURCE_URL/AccountResponse.js" as AccountResponse
 import "SOURCE_URL/ProviderIdentity.mjs" as ProviderIdentity
 import "SOURCE_URL/Guards.js" as Guards
-import "SOURCE_URL/SafeText.mjs" as SafeText
-import "SOURCE_URL/CommandLedger.js" as CommandLedger
-import "SOURCE_URL/UsageDetails.js" as UsageDetails
 import "SOURCE_URL/UsageCache.js" as UsageCache
 import "SOURCE_URL/ProviderOrder.js" as ProviderOrder
 TestCase {
@@ -39,7 +35,6 @@ TestCase {
         id: harness
         QtObject {
             id: root
-            property var activeCommandDescriptors: ({})
             property QtObject accountsController: QtObject { property var options: ({}) }
             ACCOUNT_OPTIONS_BINDING
             property QtObject usageController: QtObject { function reset() {} }
@@ -52,7 +47,6 @@ TestCase {
             property string providerOrderRaw: ""
             property double testNowMs: Date.UTC(2026, 8, 12, 12)
             property var providerDisplayNames: ({})
-            property string source: ""
             SOURCE_FUNCTIONS
 
             function i18n(text, value) { return value === undefined ? text : text.arg(value); }

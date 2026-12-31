@@ -42,46 +42,17 @@ ColumnLayout {
         if (!row) {
             return "";
         }
-        var suffix = usageBarsShowUsed ? i18n("used") : i18n("left");
-        var percent = i18n("%1% %2", Math.round(previewApplet.displayPercent(row)), suffix);
-        var pace = Math.round(usageBarsShowUsed ? row.pacePercent : Math.max(0, 100 - row.pacePercent));
-        var paceText = row.paceOnTop ? i18n("%1% %2 at pace", pace, suffix) : i18n("%1% %2, behind pace", pace, suffix);
         switch (previewModel.mode) {
-        case "pace":
-            return paceText;
-        case "both":
-            return i18n("%1 - %2", percent, paceText);
         case "runOut":
-            if (!PanelDisplay.rowHasRunOut(row)) {
-                return "";
-            }
-            var minutes = Math.max(1, Math.round(row.paceEtaSeconds / 60));
-            if (minutes < 60) {
-                return i18np("%1 minute", "%1 minutes", minutes);
-            }
-            var hours = Math.max(1, Math.round(minutes / 60));
-            return hours < 48 ? i18np("%1 hour", "%1 hours", hours)
-                : i18np("%1 day", "%1 days", Math.max(1, Math.round(hours / 24)));
+            return PanelDisplay.rowHasRunOut(row) ? panelTextLabels.usageLabels.paceEtaText(row.paceEtaSeconds) : "";
         case "resetTime":
             if (resetTimesShowAbsolute) {
                 return i18n("Resets %1", timeLabels.weekdayTime(Date.parse(row.resetsAt)));
             }
             var resetMinutes = Math.max(1, Math.round(row.resetMinutes));
-            if (resetMinutes < 60) {
-                return i18n("Resets %1", i18np("%1 min", "%1 min", resetMinutes));
-            }
-            var resetHours = Math.floor(resetMinutes / 60);
-            var restMinutes = resetMinutes % 60;
-            if (resetHours < 24) {
-                return i18n("Resets %1", restMinutes > 0 ? i18n("%1h %2m", resetHours, restMinutes)
-                    : i18np("%1h", "%1h", resetHours));
-            }
-            var resetDays = Math.floor(resetHours / 24);
-            var restHours = resetHours % 24;
-            return i18n("Resets %1", restHours > 0 ? i18n("%1d %2h", resetDays, restHours)
-                : i18np("%1d", "%1d", resetDays));
+            return panelTextLabels.usageLabels.resetTextLabel({resetsAt: clockMs + resetMinutes * 60000}, clockMs, false);
         default:
-            return percent;
+            return panelTextLabels.displayText(row, previewModel.mode, "", "");
         }
     }
 
@@ -107,10 +78,6 @@ ColumnLayout {
             return Kirigami.Theme.highlightColor;
         }
         return Qt.rgba(channels[0], channels[1], channels[2], 1);
-    }
-
-    function withAlpha(color, alpha) {
-        return Qt.rgba(color.r, color.g, color.b, alpha);
     }
 
     TimeLabels {
@@ -157,9 +124,6 @@ ColumnLayout {
         }
         function selectedCompactProvider() {
             return preview.previewModel.selectedProvider;
-        }
-        function panelDisplayRow(provider, mode) {
-            return PanelDisplay.rowForMode(provider ? provider.rows : [], mode, preview.previewModel.lane);
         }
         function panelMeterRows(provider) {
             // Repeater wraps nested arrays as Qt sequences. Use the original fixture rows.
@@ -253,7 +217,7 @@ ColumnLayout {
             return severity.length > 0 ? statusBadgeColor(severity) : accent;
         }
         function withAlpha(color, alpha) {
-            return preview.withAlpha(color, alpha);
+            return Qt.alpha(color, alpha);
         }
     }
 
@@ -275,8 +239,6 @@ ColumnLayout {
             }
 
             PlainComboBox {
-                id: scenarioCombo
-
                 objectName: "panelPreviewScenario"
                 model: [
                     {
@@ -308,7 +270,7 @@ ColumnLayout {
                         return Math.max(0, PanelPreview.scenarios.indexOf(preview.scenario))
                     })
                 }
-                Accessible.name: i18n("Preview scenario")
+                Accessible.name: i18n("%1: %2", i18n("Preview scenario"), displayText)
             }
         }
     }
@@ -319,7 +281,7 @@ ColumnLayout {
         radius: Kirigami.Units.smallSpacing
         color: Kirigami.Theme.backgroundColor
         border.width: 1
-        border.color: preview.withAlpha(Kirigami.Theme.textColor, 0.2)
+        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
         clip: true
         Accessible.role: Accessible.Graphic
         Accessible.name: i18n("Panel preview")

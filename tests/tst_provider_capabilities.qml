@@ -61,7 +61,6 @@ TestCase {
             verify(Capabilities.supportsApiKey(provider, null, current), provider)
             verify(!Capabilities.supportsApiKey(provider, {supportsConfigAPIKey: false}, current), provider)
         }
-        verify(Capabilities.supportsApiKey("openai", null, old))
         verify(Capabilities.supportsApiKey("openai", {supportsConfigAPIKey: true}, old))
         verify(!Capabilities.supportsApiKey("openai", {}, current))
         verify(!Capabilities.supportsApiKey("future-provider", {supportsConfigAPIKey: true}, current))

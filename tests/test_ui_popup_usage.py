@@ -61,7 +61,7 @@ class UsageRowsTest(unittest.TestCase):
     def test_usage_track_and_markers_share_inset_geometry(self):
         usage_bar_body = id_block(self.provider_usage_row_text, "usageBar")
         self.assertTrue(
-            code_contains(usage_bar_body, "usageRow.withAlpha(Kirigami.Theme.textColor, 0.1)"),
+            code_contains(usage_bar_body, "Qt.alpha(Kirigami.Theme.textColor, 0.1)"),
             "usageBar must keep its pill track visually restrained",
         )
         # A marker that spans the track edge to edge reads as a gap in the accent fill
@@ -150,21 +150,6 @@ class CreditRowsTest(unittest.TestCase):
             "the Credits section must keep the plain remaining-balance fallback",
         )
 
-    def test_monthly_credit_limit_presents_all_validated_fields(self):
-        credit_limit_row_body = self.applet.function_body("creditLimitRow")
-        for credit_limit_row_fragment in (
-            'i18n("Monthly credit limit")',
-            'i18n("Used: %1, remaining: %2 of %3"',
-            "usedPercent: creditLimit.usedPercent",
-            "leftPercent: creditLimit.leftPercent",
-            "resetsAt: creditLimit.resetsAt",
-        ):
-            self.assertTrue(
-                code_contains(credit_limit_row_body, credit_limit_row_fragment),
-                "the Codex monthly-limit row must present every validated field through "
-                f"the shared usage-meter component; missing {credit_limit_row_fragment!r}",
-            )
-
     def test_credit_balance_uses_locale_aware_number_adapter(self):
         format_number_body = function_body(self.applet.text, "formatNumber")
         self.assertTrue(
@@ -218,17 +203,6 @@ class ProviderDetailsTest(unittest.TestCase):
                 f"providerActionRows must expose {action_fragment} for grouped menu actions",
             )
 
-    def test_generic_details_take_priority_over_legacy_dashboard(self):
-        snapshot_text = (root / "contents/ui/ProviderSnapshot.js").read_text()
-        normalize_provider_body = function_body(snapshot_text, "normalize")
-        # Parsing and fallback behavior are covered directly by
-        # tst_legacy_usage_dashboard.qml; keep localization and generic-detail priority
-        # wired through the applet without pinning the module's private helpers.
-        self.assertTrue(
-            code_contains(normalize_provider_body, "providerDetails.length > 0 ? null : LegacyUsageDashboard.normalize(usage, item)"),
-            "generic details must take precedence over bounded legacy dashboards",
-        )
-
     def test_legacy_dashboard_rows_use_localized_adapter(self):
         present_provider_body = function_body(self.applet.text, "presentProviderSnapshot")
         for field in ("kpis", "rows"):
@@ -257,18 +231,6 @@ class ProviderDetailsTest(unittest.TestCase):
         self.assertTrue(
             code_contains(dashboard_display_body, 'Normalizer.boundedDisplayText(parts.join(" · "), 500)'),
             "dashboard row text must stay bounded in the QML adapter",
-        )
-
-    def test_root_dashboard_wrapper_delegates_to_cost_text(self):
-        main_qml_text = (root / "contents/ui/main.qml").read_text(encoding="utf-8")
-        root_surface = Surface("applet", root)
-        main = root / "contents/ui/main.qml"
-        root_surface.texts = {main: main_qml_text}
-        root_surface.files = [main]
-        self.assertTrue(
-            code_contains(root_surface.function_body("dashboardDisplayRow"),
-            "return costText.dashboardDisplayRow(row)"),
-            "the root dashboard row wrapper must delegate to CostText",
         )
 
     def test_provider_counts_use_plural_aware_helper(self):

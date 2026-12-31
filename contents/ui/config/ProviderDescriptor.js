@@ -50,14 +50,14 @@ function normalize(raw, fallbackFieldTitle) {
 }
 
 function normalizeField(raw, fallbackFieldTitle) {
-    if (!raw || !raw.id || !raw.kind || !isSupportedFieldKind(raw.kind)) {
+    if (!raw || !raw.id || !isSupportedFieldKind(raw.kind)) {
         return null
     }
     var fieldID = identifier(raw.id)
     if (fieldID.length === 0) {
         return null
     }
-    var kind = String(raw.kind)
+    var kind = raw.kind
     var command = normalizeCommandTokens(raw.writeCommand)
     if (command.length === 0
             || !isAllowedCommand(command, "field")
@@ -77,7 +77,7 @@ function normalizeField(raw, fallbackFieldTitle) {
 
     var options = normalizeOptions(raw.options)
     var normalizedValue = value === undefined || value === null ? "" : value
-    var normalizedValueText = valueText(normalizedValue)
+    var normalizedValueText = String(normalizedValue)
     var fieldTitle = SafeText.cliMessage(raw.title, 120)
     if (fieldTitle.length === 0) {
         fieldTitle = SafeText.boundedDisplayText(
@@ -99,11 +99,11 @@ function normalizeField(raw, fallbackFieldTitle) {
 }
 
 function normalizeAction(raw) {
-    if (!raw || !raw.id || !raw.title) {
+    if (!raw || (raw.kind !== undefined && typeof raw.kind !== "string")) {
         return null
     }
     var actionID = identifier(raw.id)
-    var actionTitle = SafeText.cliMessage(raw.title, 120)
+    var actionTitle = SafeText.cliMessage(raw.title || "", 120)
     if (actionID.length === 0 || actionTitle.length === 0) {
         return null
     }
@@ -113,7 +113,7 @@ function normalizeAction(raw) {
     }
     return {
         id: actionID,
-        kind: raw.kind ? String(raw.kind) : "command",
+        kind: raw.kind || "command",
         title: actionTitle,
         description: SafeText.cliMessage(raw.description, 500),
         command: command
@@ -210,7 +210,7 @@ function boundedCliMessage(value) {
 }
 
 function isSupportedFieldKind(kind) {
-    switch (String(kind)) {
+    switch (kind) {
     case "text":
     case "secret":
     case "enum":
@@ -297,10 +297,6 @@ function isAllowedFieldCommand(commandTokens) {
         "--provider", "claudeplatform", "--stdin", "--json"]
     return commandTokens.length === sessionCommand.length
         && commandTokens.every(function(token, index) { return token === sessionCommand[index] })
-}
-
-function valueText(value) {
-    return value === undefined || value === null ? "" : String(value)
 }
 
 function optionIndex(options, value) {

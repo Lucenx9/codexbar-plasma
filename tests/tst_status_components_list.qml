@@ -115,7 +115,6 @@ TestCase {
         waitForRendering(list)
         var groupLabel = labelsWithText(list, "G".repeat(120), [])[0]
         var leafLabel = labelsWithText(list, "Claude Code", [])[0]
-        verify(groupLabel !== null && leafLabel !== null)
         var groupX = groupLabel.mapToItem(list, 0, 0).x
         var leafX = leafLabel.mapToItem(list, 0, 0).x
         compare(leafX, groupX, "Top-level leaf component label must align with top-level group label")

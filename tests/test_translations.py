@@ -183,17 +183,23 @@ class TranslationTests(unittest.TestCase):
         shutil.copyfile(ROOT / "Makefile", root / "Makefile")
         shutil.copyfile(ROOT / "metadata.json", root / "metadata.json")
         shutil.copytree(ROOT / "po", root / "po")
-        (root / "scripts").mkdir()
-        shutil.copyfile(ROOT / "scripts/compile_translations.py", root / "scripts/compile_translations.py")
+        shutil.copytree(ROOT / "scripts", root / "scripts")
 
     def test_package_bundles_compiled_catalogs_without_po_sources(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             self.package_fixture(root)
             (root / "contents").mkdir()
-            subprocess.run(["make", "-C", str(root), "package", "PACKAGE_FILES=metadata.json contents"],
-                           check=True, capture_output=True, text=True)
+            shutil.copytree(ROOT / "docs", root / "docs")
+            for name in ("LICENSE", "NOTICE.md", "README.md", "CHANGELOG.md"):
+                shutil.copyfile(ROOT / name, root / name)
+            subprocess.run(["make", "-C", str(root), "package"], check=True, capture_output=True, text=True)
             with zipfile.ZipFile(root / "dist/codexbar-plasma.plasmoid") as archive:
+                updater = archive.getinfo("scripts/update-widget.sh")
+                self.assertTrue((updater.external_attr >> 16) & 0o100)
+                self.assertIn("scripts/lib/cli_release.py", archive.namelist())
+                self.assertIn("docs/codexbar-plasma-overview.png", archive.namelist())
+                self.assertNotIn("scripts/package.py", archive.namelist())
                 paths = [name for name in archive.namelist() if name.endswith(".mo")]
                 self.assertEqual(len(paths), 5)
                 self.assertFalse(any(name.endswith(".po") for name in archive.namelist()))

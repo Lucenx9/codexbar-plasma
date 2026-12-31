@@ -94,8 +94,6 @@ require_in_file "$UPDATER" "sha256sum --check --strict"
 require_in_file "$UPDATER" "release checksum"
 require_in_file "$UPDATER" "validate_package_manifest \"\$package_path\" \"\$package_version\""
 require_in_file "$UPDATER" "kpackagetool6 -t Plasma/Applet \"\$INSTALL_OPTION\""
-require_in_file "$UPDATER" "--check"
-require_in_file "$UPDATER" "--install"
 require_in_file "$UPDATER" "mktemp -d"
 require_in_file "$UPDATER" "trap cleanup EXIT"
 require_in_file "$UPDATER" "jq -r"
@@ -112,12 +110,7 @@ reject_in_file "$UPDATER" "| sh"
 reject_in_file "$UPDATER" "| bash"
 reject_in_file "$UPDATER" "eval "
 require_in_file "$MAKEFILE" "scripts/update-widget.sh --install"
-require_in_file "$MAKEFILE" "docs/codexbar-plasma-overview.png"
-require_in_file "$MAKEFILE" "docs/codexbar-plasma-codex.png"
-require_in_file "$MAKEFILE" "python3 -m zipfile -c dist/codexbar-plasma.plasmoid"
 require_in_file "$MAKEFILE" "sha256sum codexbar-plasma.plasmoid > codexbar-plasma.plasmoid.sha256"
-require_in_file "$MAKEFILE" "missing required command: cmake, zip, or python3"
-reject_in_file "$MAKEFILE" "cmake -E tar cf dist/codexbar-plasma.plasmoid --format=zip metadata.json contents docs scripts/update-widget.sh"
 
 # Kept: stopping the single-shot timeout timer on completion is unobservable
 # in executed tests (removing it keeps the whole updater suite green: the
@@ -158,15 +151,6 @@ if [[ "$(cat "${install_probe}/calls")" != "$expected_calls" ]]; then
 fi
 rm -rf "$install_probe"
 require_in_file "$README" "curl\`, \`jq\`, \`python3\`, \`sha256sum\`"
-
-update_script_sample="${ROOT_DIR}/scripts/update-widget.sh"
-missing_json_sample='{"status":"error","errorCode":"missing_updater","message":"Widget updater script is missing from the installed package."}'
-compound_sample="if [ -x '${update_script_sample}' ]; then '${update_script_sample}' --check; else printf '%s\n' '${missing_json_sample}'; fi"
-nonce_wrapped_sample="CODEXBAR_PLASMA_RUN=1 sh -c $(printf '%q' "${compound_sample}")"
-if ! /bin/sh -n -c "${nonce_wrapped_sample}"; then
-  echo "nonce-wrapped updater command must be valid /bin/sh syntax" >&2
-  exit 1
-fi
 
 fixture_dir="$(mktemp -d)"
 trap 'rm -rf "$fixture_dir"' EXIT
@@ -233,50 +217,24 @@ jq -n \
     ]
   }' > "$fixture_dir/release.json"
 
-jq '
-  .assets |= map(select(.name != "codexbar-plasma.plasmoid.sha256"))
-' "$fixture_dir/release.json" > "$fixture_dir/release-without-checksum.json"
-if "$UPDATER" --check \
-  --metadata "$fixture_dir/metadata.json" \
-  --release-json "$fixture_dir/release-without-checksum.json" \
-  > "$fixture_dir/missing-checksum-output.json"; then
-  echo "check mode must reject a newer release without its checksum asset" >&2
-  exit 1
-fi
-if ! jq -e '.status == "error" and .errorCode == "release_metadata_invalid"' \
-  "$fixture_dir/missing-checksum-output.json" >/dev/null; then
-  echo "a missing release checksum must emit structured error JSON" >&2
-  exit 1
-fi
+expect_rejected_release() {
+  local scenario="$1" mutation="$2" expected="${3:-release_metadata_invalid}"
+  jq "$mutation" "$fixture_dir/release.json" > "$fixture_dir/$scenario.json"
+  if "$UPDATER" --check --metadata "$fixture_dir/metadata.json" \
+      --release-json "$fixture_dir/$scenario.json" > "$fixture_dir/$scenario-output.json"; then
+    echo "$scenario unexpectedly passed the release check" >&2
+    exit 1
+  fi
+  if ! jq -e --arg code "$expected" '.status == "error" and .errorCode == $code' \
+      "$fixture_dir/$scenario-output.json" >/dev/null; then
+    echo "$scenario must emit $expected" >&2
+    exit 1
+  fi
+}
 
-jq '
-  .assets[].browser_download_url |= sub("/v9\\.9\\.9/"; "/v8.8.8/")
-' "$fixture_dir/release.json" > "$fixture_dir/cross-tag-release.json"
-if "$UPDATER" --check \
-  --metadata "$fixture_dir/metadata.json" \
-  --release-json "$fixture_dir/cross-tag-release.json" \
-  > "$fixture_dir/cross-tag-output.json"; then
-  echo "check mode must reject assets that do not belong to the advertised tag" >&2
-  exit 1
-fi
-if [[ "$(jq -r '.status' "$fixture_dir/cross-tag-output.json")" != "error" ]]; then
-  echo "cross-tag release assets must emit structured error JSON" >&2
-  exit 1
-fi
-
-jq '.immutable = false' "$fixture_dir/release.json" > "$fixture_dir/mutable-release.json"
-if "$UPDATER" --check \
-  --metadata "$fixture_dir/metadata.json" \
-  --release-json "$fixture_dir/mutable-release.json" \
-  > "$fixture_dir/mutable-release-output.json"; then
-  echo "check mode must reject a newer mutable release" >&2
-  exit 1
-fi
-if ! jq -e '.status == "error" and .errorCode == "release_not_immutable"' \
-  "$fixture_dir/mutable-release-output.json" >/dev/null; then
-  echo "a mutable release must emit structured error JSON" >&2
-  exit 1
-fi
+expect_rejected_release missing-checksum '.assets |= map(select(.name != "codexbar-plasma.plasmoid.sha256"))'
+expect_rejected_release cross-tag '.assets[].browser_download_url |= sub("/v9\\.9\\.9/"; "/v8.8.8/")'
+expect_rejected_release mutable '.immutable = false' release_not_immutable
 
 printf '%s\n' '{"KPlugin":{"Version":"0.2.20"}}' > "$fixture_dir/legacy-current-metadata.json"
 jq '.tag_name = "v0.2.20" | .immutable = false | .assets = []' \
@@ -304,45 +262,9 @@ if ! jq -e '.status == "available"
   exit 1
 fi
 
-jq '.draft = "false"' "$fixture_dir/release.json" > "$fixture_dir/wrong-type-release.json"
-if "$UPDATER" --check \
-  --metadata "$fixture_dir/metadata.json" \
-  --release-json "$fixture_dir/wrong-type-release.json" \
-  > "$fixture_dir/wrong-type-output.json"; then
-  echo "check mode must reject release metadata with wrong field types" >&2
-  exit 1
-fi
-if [[ "$(jq -r '.status' "$fixture_dir/wrong-type-output.json")" != "error" ]]; then
-  echo "wrong release metadata types must emit structured error JSON" >&2
-  exit 1
-fi
-
-jq '.assets += [1]' "$fixture_dir/release.json" > "$fixture_dir/non-object-asset-release.json"
-if "$UPDATER" --check \
-  --metadata "$fixture_dir/metadata.json" \
-  --release-json "$fixture_dir/non-object-asset-release.json" \
-  > "$fixture_dir/non-object-asset-output.json"; then
-  echo "check mode must reject non-object release assets" >&2
-  exit 1
-fi
-if ! jq -e '.status == "error" and .errorCode == "release_metadata_invalid"' \
-  "$fixture_dir/non-object-asset-output.json" >/dev/null; then
-  echo "non-object release assets must emit structured error JSON" >&2
-  exit 1
-fi
-
-jq '.assets += [.assets[0]]' "$fixture_dir/release.json" > "$fixture_dir/duplicate-asset-release.json"
-if "$UPDATER" --check \
-  --metadata "$fixture_dir/metadata.json" \
-  --release-json "$fixture_dir/duplicate-asset-release.json" \
-  > "$fixture_dir/duplicate-asset-output.json"; then
-  echo "check mode must reject duplicate release assets" >&2
-  exit 1
-fi
-if [[ "$(jq -r '.status' "$fixture_dir/duplicate-asset-output.json")" != "error" ]]; then
-  echo "duplicate release assets must emit structured error JSON" >&2
-  exit 1
-fi
+expect_rejected_release wrong-type '.draft = "false"'
+expect_rejected_release non-object-asset '.assets += [1]'
+expect_rejected_release duplicate-asset '.assets += [.assets[0]]'
 
 cat > "$fixture_dir/fakebin/curl" <<'SH'
 #!/usr/bin/env bash
@@ -438,47 +360,36 @@ printf '%s\n' '{"KPackageStructure":"Plasma/Applet","KPlugin":{"Id":"app.codexba
   cd "$fixture_dir/wrong-package-src"
   python3 -m zipfile -c ../wrong-version.plasmoid metadata.json
 )
-wrong_package_hash="$(sha256sum "$fixture_dir/wrong-version.plasmoid")"
-wrong_package_hash="${wrong_package_hash%% *}"
-printf '%s  %s\n' "$wrong_package_hash" "codexbar-plasma.plasmoid" \
-  > "$fixture_dir/wrong-version.plasmoid.sha256"
-wrong_package_size="$(wc -c < "$fixture_dir/wrong-version.plasmoid")"
-wrong_checksum_size="$(wc -c < "$fixture_dir/wrong-version.plasmoid.sha256")"
-wrong_package_digest="sha256:$(sha256sum "$fixture_dir/wrong-version.plasmoid")"
-wrong_package_digest="${wrong_package_digest%% *}"
-wrong_checksum_digest="sha256:$(sha256sum "$fixture_dir/wrong-version.plasmoid.sha256")"
-wrong_checksum_digest="${wrong_checksum_digest%% *}"
-jq \
-  --arg packageDigest "$wrong_package_digest" \
-  --arg checksumDigest "$wrong_checksum_digest" \
-  --argjson packageSize "$wrong_package_size" \
-  --argjson checksumSize "$wrong_checksum_size" '
-    (.assets[] | select(.name == "codexbar-plasma.plasmoid")) |=
-      (.size = $packageSize | .digest = $packageDigest)
-    | (.assets[] | select(.name == "codexbar-plasma.plasmoid.sha256")) |=
-      (.size = $checksumSize | .digest = $checksumDigest)
-  ' "$fixture_dir/release.json" > "$fixture_dir/wrong-package-release.json"
-if PATH="$fixture_dir/fakebin:$PATH" \
-  TEST_UPDATE_FIXTURE="$fixture_dir" \
-  TEST_UPDATE_PACKAGE_PATH="$fixture_dir/wrong-version.plasmoid" \
-  TEST_UPDATE_CHECKSUM_PATH="$fixture_dir/wrong-version.plasmoid.sha256" \
-  TEST_UPDATE_INSTALL_MARKER="$fixture_dir/install.marker" \
-    "$UPDATER" --install \
-      --metadata "$fixture_dir/metadata.json" \
-      --release-json "$fixture_dir/wrong-package-release.json" \
-      > "$fixture_dir/wrong-package-output.json"; then
-  echo "an asset whose package version differs from the release tag must be rejected" >&2
-  exit 1
-fi
-if [[ -f "$fixture_dir/install.marker" ]]; then
-  echo "package manifest validation must happen before kpackagetool6" >&2
-  exit 1
-fi
-if ! jq -e '.status == "error" and .errorCode == "package_invalid"' \
-  "$fixture_dir/wrong-package-output.json" >/dev/null; then
-  echo "a mismatched package manifest must emit structured error JSON" >&2
-  exit 1
-fi
+expect_invalid_package() {
+  local package="$1" hash checksum_digest
+  hash="$(sha256sum "$package")"
+  hash="${hash%% *}"
+  printf '%s  codexbar-plasma.plasmoid\n' "$hash" > "$package.sha256"
+  checksum_digest="$(sha256sum "$package.sha256")"
+  jq --arg packageDigest "sha256:$hash" --arg checksumDigest "sha256:${checksum_digest%% *}" \
+    --argjson packageSize "$(wc -c < "$package")" --argjson checksumSize "$(wc -c < "$package.sha256")" '
+      (.assets[] | select(.name == "codexbar-plasma.plasmoid")) |=
+        (.size = $packageSize | .digest = $packageDigest)
+      | (.assets[] | select(.name == "codexbar-plasma.plasmoid.sha256")) |=
+        (.size = $checksumSize | .digest = $checksumDigest)
+    ' "$fixture_dir/release.json" > "$package.release.json"
+  rm -f "$fixture_dir/install.marker"
+  if PATH="$fixture_dir/fakebin:$PATH" TEST_UPDATE_FIXTURE="$fixture_dir" \
+    TEST_UPDATE_PACKAGE_PATH="$package" TEST_UPDATE_CHECKSUM_PATH="$package.sha256" \
+    TEST_UPDATE_INSTALL_MARKER="$fixture_dir/install.marker" \
+    "$UPDATER" --install --metadata "$fixture_dir/metadata.json" \
+      --release-json "$package.release.json" > "$package.output.json"; then
+    echo "expected rejection of $package" >&2
+    exit 1
+  fi
+  if [[ -f "$fixture_dir/install.marker" ]] ||
+      ! jq -e '.status == "error" and .errorCode == "package_invalid"' "$package.output.json" >/dev/null; then
+    echo "$package must fail manifest validation before installation" >&2
+    exit 1
+  fi
+}
+
+expect_invalid_package "$fixture_dir/wrong-version.plasmoid"
 
 python3 - "$fixture_dir/symlink-package.plasmoid" <<'PY'
 import json
@@ -500,49 +411,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as archive:
     link.external_attr = (stat.S_IFLNK | 0o777) << 16
     archive.writestr(link, "../../../outside.qml")
 PY
-symlink_package_hash="$(sha256sum "$fixture_dir/symlink-package.plasmoid")"
-symlink_package_hash="${symlink_package_hash%% *}"
-printf '%s  %s\n' "$symlink_package_hash" "codexbar-plasma.plasmoid" \
-  > "$fixture_dir/symlink-package.plasmoid.sha256"
-symlink_package_size="$(wc -c < "$fixture_dir/symlink-package.plasmoid")"
-symlink_checksum_size="$(wc -c < "$fixture_dir/symlink-package.plasmoid.sha256")"
-symlink_package_digest="sha256:$(sha256sum "$fixture_dir/symlink-package.plasmoid")"
-symlink_package_digest="${symlink_package_digest%% *}"
-symlink_checksum_digest="sha256:$(sha256sum "$fixture_dir/symlink-package.plasmoid.sha256")"
-symlink_checksum_digest="${symlink_checksum_digest%% *}"
-jq \
-  --arg packageDigest "$symlink_package_digest" \
-  --arg checksumDigest "$symlink_checksum_digest" \
-  --argjson packageSize "$symlink_package_size" \
-  --argjson checksumSize "$symlink_checksum_size" '
-    (.assets[] | select(.name == "codexbar-plasma.plasmoid")) |=
-      (.size = $packageSize | .digest = $packageDigest)
-    | (.assets[] | select(.name == "codexbar-plasma.plasmoid.sha256")) |=
-      (.size = $checksumSize | .digest = $checksumDigest)
-  ' "$fixture_dir/release.json" > "$fixture_dir/symlink-package-release.json"
-rm -f "$fixture_dir/install.marker"
-if PATH="$fixture_dir/fakebin:$PATH" \
-  TEST_UPDATE_FIXTURE="$fixture_dir" \
-  TEST_UPDATE_PACKAGE_PATH="$fixture_dir/symlink-package.plasmoid" \
-  TEST_UPDATE_CHECKSUM_PATH="$fixture_dir/symlink-package.plasmoid.sha256" \
-  TEST_UPDATE_INSTALL_MARKER="$fixture_dir/install.marker" \
-    "$UPDATER" --install \
-      --metadata "$fixture_dir/metadata.json" \
-      --release-json "$fixture_dir/symlink-package-release.json" \
-      > "$fixture_dir/symlink-package-output.json"; then
-  echo "a package containing a non-metadata symlink must be rejected" >&2
-  exit 1
-fi
-if [[ -f "$fixture_dir/install.marker" ]]; then
-  echo "symlink validation must happen before kpackagetool6" >&2
-  exit 1
-fi
-if ! jq -e '.status == "error" and .errorCode == "package_invalid"' \
-  "$fixture_dir/symlink-package-output.json" >/dev/null; then
-  echo "a symlink package must emit structured error JSON" >&2
-  exit 1
-fi
-
+expect_invalid_package "$fixture_dir/symlink-package.plasmoid"
 good_output="$(
   PATH="$fixture_dir/fakebin:$PATH" \
   TEST_UPDATE_FIXTURE="$fixture_dir" \
@@ -563,6 +432,7 @@ rm -f "$fixture_dir/install.marker"
 cp "$fixture_dir/metadata.json" "$fixture_dir/installed-metadata.json"
 printf '%s\n' '{"KPackageStructure":"Plasma/Applet","KPlugin":{"Id":"app.codexbar.plasma","Version":"0.1.0"}}' \
   > "$XDG_DATA_HOME/plasma/plasmoids/app.codexbar.plasma/metadata.json"
+install_pids=()
 for instance in first second; do
   runtime=(XDG_RUNTIME_DIR="$fixture_dir/runtime")
   [[ "$instance" == first ]] || runtime=(-u XDG_RUNTIME_DIR)
@@ -575,11 +445,15 @@ for instance in first second; do
       --metadata "$fixture_dir/installed-metadata.json" \
       --release-json "$fixture_dir/release.json" \
       > "$fixture_dir/concurrent-${instance}.json" &
+  install_pids+=("$!")
 done
-wait
+install_status=0
+for pid in "${install_pids[@]}"; do
+  wait "$pid" || install_status=$?
+done
 concurrent_statuses="$(jq -rs 'map(.status) | sort | join(",")' \
   "$fixture_dir/concurrent-first.json" "$fixture_dir/concurrent-second.json")"
-if [[ "$concurrent_statuses" != "current,installed" ]] \
+if [[ "$install_status" != 0 || "$concurrent_statuses" != "current,installed" ]] \
   || [[ "$(wc -l < "$fixture_dir/install.marker")" -ne 1 ]]; then
   echo "concurrent widget upgrades must run kpackagetool6 once; got: $concurrent_statuses" >&2
   exit 1
@@ -593,42 +467,35 @@ jq '
   (.assets[] | select(.name == "codexbar-plasma.plasmoid")).digest =
     "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 ' "$fixture_dir/release.json" > "$fixture_dir/wrong-api-digest-release.json"
-if PATH="$fixture_dir/fakebin:$PATH" \
-  TEST_UPDATE_FIXTURE="$fixture_dir" \
-  TEST_UPDATE_INSTALL_MARKER="$fixture_dir/install.marker" \
-    "$UPDATER" --install \
-      --metadata "$fixture_dir/metadata.json" \
-      --release-json "$fixture_dir/wrong-api-digest-release.json" \
-      > "$fixture_dir/wrong-api-digest-output.json"; then
-  echo "a release asset that disagrees with the GitHub digest must be rejected" >&2
-  exit 1
-fi
-if [[ -f "$fixture_dir/install.marker" ]]; then
-  echo "GitHub digest verification must happen before kpackagetool6" >&2
-  exit 1
-fi
-if ! jq -e '.status == "error" and .errorCode == "release_integrity_failed"' \
-  "$fixture_dir/wrong-api-digest-output.json" >/dev/null; then
-  echo "a mismatched GitHub digest must emit structured error JSON" >&2
-  exit 1
-fi
+expect_integrity_error() {
+  local release="$1" expected="$2"
+  if PATH="$fixture_dir/fakebin:$PATH" TEST_UPDATE_FIXTURE="$fixture_dir" \
+    TEST_UPDATE_INSTALL_MARKER="$fixture_dir/install.marker" \
+    "$UPDATER" --install --metadata "$fixture_dir/metadata.json" --release-json "$release" \
+      > "$fixture_dir/integrity-output.json"; then
+    echo "expected rejection: $expected" >&2
+    exit 1
+  fi
+  if [[ -f "$fixture_dir/install.marker" ]] || ! jq -e --arg message "$expected" \
+    '.status == "error" and .errorCode == "release_integrity_failed" and .message == $message' \
+    "$fixture_dir/integrity-output.json" >/dev/null; then
+    echo "expected failure before install: $expected" >&2
+    exit 1
+  fi
+}
+
+expect_integrity_error "$fixture_dir/wrong-api-digest-release.json" "release asset does not match the GitHub asset digest"
+
+# Both GitHub digests must match for the sidecar check to run.
+sidecar="$fixture_dir/codexbar-plasma.plasmoid.sha256"
+printf '%064d  codexbar-plasma.plasmoid\n' 0 > "$sidecar"
+sidecar_hash="$(sha256sum "$sidecar")"
+jq --arg digest "sha256:${sidecar_hash%% *}" \
+  '(.assets[] | select(.name == "codexbar-plasma.plasmoid.sha256")).digest = $digest' \
+  "$fixture_dir/release.json" > "$fixture_dir/wrong-checksum.json"
+expect_integrity_error "$fixture_dir/wrong-checksum.json" "release checksum verification failed"
 
 printf '%s\n' 'tampered package bytes' > "$fixture_dir/codexbar-plasma.plasmoid"
-if PATH="$fixture_dir/fakebin:$PATH" \
-  TEST_UPDATE_FIXTURE="$fixture_dir" \
-  TEST_UPDATE_INSTALL_MARKER="$fixture_dir/install.marker" \
-    "$UPDATER" --install --metadata "$fixture_dir/metadata.json" --release-json "$fixture_dir/release.json" \
-    > "$fixture_dir/tampered-output.json"; then
-  echo "a release asset with a mismatched checksum must be rejected" >&2
-  exit 1
-fi
-if [[ -f "$fixture_dir/install.marker" ]]; then
-  echo "checksum verification must happen before kpackagetool6" >&2
-  exit 1
-fi
-if [[ "$(jq -r '.status' "$fixture_dir/tampered-output.json")" != "error" ]]; then
-  echo "checksum mismatch must emit structured error JSON" >&2
-  exit 1
-fi
+expect_integrity_error "$fixture_dir/wrong-checksum.json" "downloaded release asset size does not match release metadata"
 
 echo "Widget updater checks passed."

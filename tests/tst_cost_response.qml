@@ -725,6 +725,10 @@ TestCase {
         compare(failed.argumentsRejected, false);
         compare(parse([{ provider: "codex", historyDays: 30 }]).argumentsRejected, false);
     }
+    function singleModelDay() {
+        return {date: "2026-09-12", totalCost: 4, totalTokens: 123,
+            modelBreakdowns: [{modelName: "Example", cost: 4, totalTokens: 123}]};
+    }
     function test_snapshotKeepsOnlyBoundedNormalizedFields() {
         var cost = parse({
             provider: "codex",
@@ -746,20 +750,7 @@ TestCase {
                 }
             ],
             updatedAt: "2026-09-12T10:00:00Z",
-            daily: [
-                {
-                    date: "2026-09-12",
-                    totalCost: 4,
-                    totalTokens: 123,
-                    modelBreakdowns: [
-                        {
-                            modelName: "Example",
-                            cost: 4,
-                            totalTokens: 123
-                        }
-                    ]
-                }
-            ],
+            daily: [singleModelDay()],
             unknownSecret: "not retained"
         }).costs.codex;
         compare(cost.historyLabel.length, 120);
@@ -840,7 +831,6 @@ TestCase {
         compare(cost.projects.truncated, false);
         verify(JSON.stringify(cost.projects).indexOf("/private/path") < 0);
     }
-    // Snapshot model truncation follows the normalized model summary.
     function test_snapshotPropagatesModelTruncation() {
         var breakdowns = [];
         for (var i = 0; i < 7; i++) {
@@ -850,23 +840,7 @@ TestCase {
                 totalTokens: 10
             });
         }
-        var few = parse({
-            provider: "codex",
-            daily: [
-                {
-                    date: "2026-09-12",
-                    totalCost: 4,
-                    totalTokens: 123,
-                    modelBreakdowns: [
-                        {
-                            modelName: "Example",
-                            cost: 4,
-                            totalTokens: 123
-                        }
-                    ]
-                }
-            ]
-        }).costs.codex;
+        var few = parse({provider: "codex", daily: [singleModelDay()]}).costs.codex;
         compare(few.modelsTruncated, false);
         var many = parse({
             provider: "codex",

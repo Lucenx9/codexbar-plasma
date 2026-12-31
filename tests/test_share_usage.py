@@ -32,7 +32,6 @@ TestCase {
         }
         function providerColor(value) { return "#6699ff"; }
         function usageCountText(value) { return value + " tokens"; }
-        function amountString(value, currency) { return currency + " " + value; }
     }
     Component {
         id: windowComponent
@@ -42,13 +41,17 @@ TestCase {
             function i18np(one, many, n) { return (n === 1 ? one : many).replace("%1", n); }
         }
     }
-    function createWindow(provider) {
-        var snapshot = ShareUsage.snapshot([{provider: provider || "codex", historyDays: 30,
-            totals: {tokens: 100, cost: 2, currency: "USD"},
-            models: [{label: "Synthetic model", tokens: 100, cost: 2, currency: "USD"}]}],
-            30, "2026-09-22T12:00:00Z", false);
+    function createCostWindow(cost, currency, provider = "codex", includeModels = true) {
+        var item = {provider: provider, historyDays: 30, totals: {tokens: 100, cost: cost, currency: currency}};
+        if (includeModels)
+            item.models = [{label: "Synthetic model", tokens: 100, cost: cost, currency: currency}];
+        var snapshot = ShareUsage.snapshot([item], 30, "2026-09-22T12:00:00Z", false);
         var window = createTemporaryObject(windowComponent, testCase, {snapshot: snapshot});
         verify(window !== null);
+        return window;
+    }
+    function createWindow(provider, includeModels = true) {
+        var window = createCostWindow(2, "USD", provider, includeModels);
         window.show();
         wait(100);
         return window;
@@ -125,6 +128,16 @@ TestCase {
         mouseClick(button);
         compare(clipboard.content, window.statisticsText);
         compare(window.feedback, "Copied");
+        window.close();
+    }
+    function test_totalsOnlyExportsMarkModelsUnavailable() {
+        var window = createWindow("codex", false);
+        var card = findChild(window, "shareUsageCard");
+        var models = card.presentation.sections[1];
+        compare(models.rows.length, 0);
+        compare(models.extra, "Unavailable");
+        mouseClick(findChild(window, "shareCopyStatisticsButton"));
+        verify(clipboard.content.includes("Top models by tokens\\nUnavailable\\n"));
         window.close();
     }
     function test_footerLayout_data() {
@@ -231,12 +244,7 @@ TestCase {
         window.close();
     }
     function test_subcentLocalHistoryAmountsStayDistinctFromZero() {
-        var subcentSnapshot = ShareUsage.snapshot([{provider: "codex", historyDays: 30,
-            totals: {tokens: 100, cost: 0.002, currency: "USD"},
-            models: [{label: "Synthetic model", tokens: 100, cost: 0.002, currency: "USD"}]}],
-            30, "2026-09-22T12:00:00Z", false);
-        var window = createTemporaryObject(windowComponent, testCase, {snapshot: subcentSnapshot});
-        verify(window !== null);
+        var window = createCostWindow(0.002, "USD");
         compare(window.costText, "< $0.01");
         compare(window.providerRows[0].detail, "100 tokens · < $0.01");
         verify(window.modelLines[0].indexOf("< $0.01") !== -1);
@@ -247,22 +255,12 @@ TestCase {
         window.close();
 
         mockApplet.costNumberFormat = ({ group: ".", decimal: "," });
-        var euroSnapshot = ShareUsage.snapshot([{provider: "codex", historyDays: 30,
-            totals: {tokens: 100, cost: 0.002, currency: "EUR"},
-            models: [{label: "Synthetic model", tokens: 100, cost: 0.002, currency: "EUR"}]}],
-            30, "2026-09-22T12:00:00Z", false);
-        var euroWindow = createTemporaryObject(windowComponent, testCase, {snapshot: euroSnapshot});
-        verify(euroWindow !== null);
+        var euroWindow = createCostWindow(0.002, "EUR");
         compare(euroWindow.costText, "< EUR 0,01");
         euroWindow.close();
 
         mockApplet.costNumberFormat = ({ group: ",", decimal: "." });
-        var zeroSnapshot = ShareUsage.snapshot([{provider: "codex", historyDays: 30,
-            totals: {tokens: 100, cost: 0, currency: "USD"},
-            models: [{label: "Synthetic model", tokens: 100, cost: 0, currency: "USD"}]}],
-            30, "2026-09-22T12:00:00Z", false);
-        var zeroWindow = createTemporaryObject(windowComponent, testCase, {snapshot: zeroSnapshot});
-        verify(zeroWindow !== null);
+        var zeroWindow = createCostWindow(0, "USD");
         compare(zeroWindow.costText, "$0.00");
         zeroWindow.close();
     }

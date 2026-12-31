@@ -342,10 +342,6 @@ KCM.SimpleKCM {
         }
     }
 
-    function settingsMatch(value, defaultValue) {
-        return String(value) === String(defaultValue)
-    }
-
     function userSettingsAreDefault() {
         var pairs = [
             [cfg_commandPath, cfg_commandPathDefault],
@@ -411,7 +407,7 @@ KCM.SimpleKCM {
             [cfg_aiInsightsIntervalHours, cfg_aiInsightsIntervalHoursDefault]
         ]
         for (var i = 0; i < pairs.length; i++) {
-            if (!settingsMatch(pairs[i][0], pairs[i][1])) {
+            if (!ConfigValueSync.valuesMatch(pairs[i][0], pairs[i][1])) {
                 return false
             }
         }

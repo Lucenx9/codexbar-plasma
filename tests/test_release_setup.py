@@ -176,7 +176,6 @@ print(os.environ.get("CLI_OUTPUT", json.dumps({"status": os.environ.get("CLI_STA
         result = self.run_setup()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(" -i ", self.calls())
-        self.assertIn("widget installed", result.stderr)
         self.assertIn("Installed widget version: 9.9.9", result.stderr)
         stages = ["Checking the latest stable widget release",
                   "Latest stable widget release: v9.9.9",
@@ -278,13 +277,17 @@ print(os.environ.get("CLI_OUTPUT", json.dumps({"status": os.environ.get("CLI_STA
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("managed-cli", self.calls())
 
-    def test_readme_pipeline_keeps_restart_consent(self):
-        self.installed.mkdir(parents=True)
+    def seed_installed_widget(self, version):
+        self.installed.mkdir(parents=True, exist_ok=True)
         metadata = self.installed / "metadata.json"
+        metadata.write_text(json.dumps({"KPackageStructure": "Plasma/Applet",
+            "KPlugin": {"Id": "app.codexbar.plasma", "Version": version}}))
+        return metadata
+
+    def test_readme_pipeline_keeps_restart_consent(self):
         for answer, restart in (("\n", False), ("y\n", True)):
             with self.subTest(answer=answer):
-                metadata.write_text(json.dumps({"KPackageStructure": "Plasma/Applet",
-                    "KPlugin": {"Id": "app.codexbar.plasma", "Version": "1.0.0"}}))
+                self.seed_installed_widget("1.0.0")
                 self.fake("codexbar", "exit 0")
                 (self.root / "calls").write_text("")
                 result = self.run_readme(input_answers=answer)
@@ -359,6 +362,8 @@ exit 22
         result = self.run_bootstrap("--no-input")
         self.assertEqual(result.returncode, 0, result.stderr)
         arguments = (self.root / "downloads").read_text().splitlines()
+        url = "https://raw.githubusercontent.com/Lucenx9/codexbar-plasma/main/scripts/update-widget.sh"
+        arguments = arguments[:arguments.index(url)]
         for flag, value in (("--connect-timeout", "10"), ("--max-time", "30"),
                             ("--max-filesize", "65536"), ("--max-redirs", "5"),
                             ("--proto", "=https"), ("--proto-redir", "=https")):
@@ -386,10 +391,7 @@ exit 22
             self.assertEqual(bootstrap_args[bootstrap_args.index(flag) + 1], value)
 
     def test_upgrade_never_restarts_without_consent(self):
-        self.installed.mkdir(parents=True)
-        (self.installed / "metadata.json").write_text(json.dumps({
-            "KPackageStructure": "Plasma/Applet",
-            "KPlugin": {"Id": "app.codexbar.plasma", "Version": "1.0.0"}}))
+        self.seed_installed_widget("1.0.0")
         result = self.run_setup()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(" -u ", self.calls())
@@ -401,10 +403,7 @@ exit 22
         self.fake("codexbar", "exit 0")
         for answer, restart in (("\n", False), ("y\n", True), ("n\n", False)):
             with self.subTest(answer=answer):
-                self.installed.mkdir(parents=True, exist_ok=True)
-                (self.installed / "metadata.json").write_text(json.dumps({
-                    "KPackageStructure": "Plasma/Applet",
-                    "KPlugin": {"Id": "app.codexbar.plasma", "Version": "1.0.0"}}))
+                self.seed_installed_widget("1.0.0")
                 (self.root / "calls").write_text("")
                 result = self.run_setup(input_answers=answer)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -413,10 +412,7 @@ exit 22
     def test_upgrade_still_offers_to_reload_when_cli_setup_fails(self):
         for options, answer, restart in ((["--no-input"], None, False), ([], "y\n", True)):
             with self.subTest(restart=restart):
-                self.installed.mkdir(parents=True, exist_ok=True)
-                (self.installed / "metadata.json").write_text(json.dumps({
-                    "KPackageStructure": "Plasma/Applet",
-                    "KPlugin": {"Id": "app.codexbar.plasma", "Version": "1.0.0"}}))
+                self.seed_installed_widget("1.0.0")
                 (self.root / "calls").write_text("")
                 result = self.run_setup("--with-cli", *options, input_answers=answer,
                                         CLI_STATUS="unverified")
@@ -554,10 +550,7 @@ INNER
     def test_checkout_update_rechecks_the_installed_package_after_download(self):
         metadata = self.root / "checkout.json"
         metadata.write_text(json.dumps({"KPlugin": {"Version": "0.1.0"}}))
-        self.installed.mkdir(parents=True)
-        (self.installed / "metadata.json").write_text(json.dumps({
-            "KPackageStructure": "Plasma/Applet",
-            "KPlugin": {"Id": "app.codexbar.plasma", "Version": "1.0.0"}}))
+        self.seed_installed_widget("1.0.0")
         curl = self.bin / "curl"
         curl.write_text(curl.read_text() + '''
 if [[ "$url" == *.plasmoid ]]; then
@@ -617,6 +610,8 @@ fi
         self.assertEqual(self.calls(), "")
 
     def test_wrong_existing_applet_identity_never_runs_its_cli_helper(self):
+        with zipfile.ZipFile(self.root / "codexbar-plasma.plasmoid") as package:
+            package.extract("scripts/manage-cli.py", self.installed)
         for metadata in (
             {"KPackageStructure": "Plasma/Applet",
              "KPlugin": {"Id": "another.applet", "Version": "9.9.9"}},
@@ -624,7 +619,6 @@ fi
              "KPlugin": {"Id": "app.codexbar.plasma", "Version": "9.9.9"}},
         ):
             with self.subTest(metadata=metadata):
-                self.installed.mkdir(parents=True, exist_ok=True)
                 (self.installed / "metadata.json").write_text(json.dumps(metadata))
                 result = self.run_setup("--with-cli")
                 self.assertNotEqual(result.returncode, 0)
@@ -640,10 +634,7 @@ fi
         for failure, installed_helper in (("exit 1", False), ("exit 124", False),
                                           ("exit 0", False), ("exit 1", True)):
             with self.subTest(failure=failure, installed_helper=installed_helper):
-                self.installed.mkdir(parents=True, exist_ok=True)
-                metadata = self.installed / "metadata.json"
-                metadata.write_text(json.dumps({"KPackageStructure": "Plasma/Applet",
-                    "KPlugin": {"Id": "app.codexbar.plasma", "Version": "1.0.0"}}))
+                metadata = self.seed_installed_widget("1.0.0")
                 previous = metadata.read_bytes()
                 script = self.installed / "scripts/update-widget.sh"
                 script.parent.mkdir(exist_ok=True)
@@ -731,6 +722,7 @@ exit 1
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("without sudo", result.stderr)
         self.assertEqual(self.calls(), "")
+        self.assertFalse((self.root / "downloads").exists())
 
     def test_setup_without_home_reports_the_data_directory(self):
         cases = ({"unset": ("HOME", "XDG_DATA_HOME")},

@@ -2,25 +2,24 @@
 .import "Guards.js" as Guards
 .import "ProviderOrder.js" as ProviderOrder
 
-// The persisted Overview selection: an empty value keeps the automatic
-// behavior (the first three eligible providers, in display order), while any
-// stored value means the Overview tab shows only the listed providers.
-// noneValue stores an explicit empty selection so "no providers in Overview"
-// survives a settings round trip.
-var noneValue = "__none__";
-
 var automaticProviderCount = 3;
+var noneValue = ProviderOrder.noneValue;
 
+// Named functions keep the shared selection API visible to qmllint.
 function selectionActive(value) {
-    return String(value || "").trim().length > 0;
+    return ProviderOrder.selectionActive(value);
 }
 
 function configuredProviderIDs(value) {
-    var raw = String(value || "").trim();
-    if (raw.length === 0 || raw === noneValue) {
-        return [];
-    }
-    return ProviderOrder.configuredProviderIDs(raw);
+    return ProviderOrder.configuredSelection(value);
+}
+
+function toggledSelection(orderedProviderIDs, selectedProviderIDs, providerID, checked) {
+    return ProviderOrder.toggledSelection(orderedProviderIDs, selectedProviderIDs, providerID, checked);
+}
+
+function selectionText(providerIDs) {
+    return ProviderOrder.selectionText(providerIDs);
 }
 
 // Resolves the stored value against roster IDs already in display order.
@@ -49,26 +48,6 @@ function resolvedProviderIDs(orderedProviderIDs, value) {
 function isSelected(resolvedProviderIDs, providerID) {
     var selected = Array.isArray(resolvedProviderIDs) ? resolvedProviderIDs : [];
     return selected.indexOf(ProviderOrder.normalizedProviderID(providerID)) !== -1;
-}
-
-// Returns the next selection after one toggle. Roster order wins so the
-// stored value follows the saved provider order; selected providers missing
-// from the current roster survive, so disabling a provider elsewhere does not
-// silently drop it from the Overview selection on the next toggle.
-function toggledSelection(orderedProviderIDs, selectedProviderIDs, providerID, checked) {
-    var selected = Array.isArray(selectedProviderIDs) ? selectedProviderIDs : [];
-    var key = ProviderOrder.normalizedProviderID(providerID);
-    if (key.length === 0) {
-        return selected.slice(0);
-    }
-    var next = ProviderOrder.toggledSelection(orderedProviderIDs, selected, key, checked);
-    // The stored selection parser would drop trailing IDs from an oversized result.
-    return next.length <= ProviderOrder.maximumProviderItems ? next : selected.slice(0);
-}
-
-function selectionText(providerIDs) {
-    var selected = Array.isArray(providerIDs) ? providerIDs : [];
-    return selected.length > 0 ? selected.join(",") : noneValue;
 }
 
 // The placeholder line a provider shows instead of quota rows. Codex spends

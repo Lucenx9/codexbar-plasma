@@ -464,33 +464,18 @@ ColumnLayout {
     ColumnLayout {
         id: quotaWindowSection
 
-        // The weekly quota row supplies the boundaries; the local daily history
-        // supplies the amounts. Only a row that reports its window length can
-        // be split, so a restored cache row shows nothing until a live refresh.
-        readonly property var weeklyRow: {
-            var rows = tokenCostSection.providerData && Array.isArray(tokenCostSection.providerData.rows)
-                ? tokenCostSection.providerData.rows : [];
-            for (var i = 0; i < rows.length; i++) {
-                if (rows[i] && rows[i].windowMinutes === 7 * 24 * 60 && typeof rows[i].resetsAt === "string")
-                    return rows[i];
-            }
-            return null;
-        }
-        // Date.parse would roll an impossible reset date into another week.
-        readonly property var weeklyReset: weeklyRow ? SubscriptionDates.date(weeklyRow.resetsAt, false, "reset") : null
-        readonly property var windows: weeklyReset && tokenCostSection.tokenCost
-            ? QuotaWindowCost.windows(tokenCostSection.tokenCost.daily, weeklyReset.timestampMs,
-                weeklyRow.windowMinutes, applet.panelClockMs)
+        readonly property var weeklyReset: SubscriptionDates.weeklyReset(
+            tokenCostSection.providerData?.rows, applet.panelClockMs)
+        readonly property var windows: weeklyReset !== null && tokenCostSection.tokenCost
+            ? QuotaWindowCost.windows(tokenCostSection.tokenCost.daily, weeklyReset,
+                SubscriptionDates.weekMinutes, applet.panelClockMs)
             : []
         readonly property bool anyEstimated: windows.some(function(window) {
             return window.startEstimated || window.endEstimated;
         })
 
-        function instantText(timestampMs) {
-            return timeLabels.monthDayTime(timestampMs);
-        }
         function rangeText(window) {
-            return i18n("%1 - %2", instantText(window.startMs), instantText(window.endMs));
+            return i18n("%1 - %2", timeLabels.monthDayTime(window.startMs), timeLabels.monthDayTime(window.endMs));
         }
         function amountText(window) {
             var currency = tokenCostSection.tokenCost ? tokenCostSection.tokenCost.totals.currency : "USD";
@@ -614,14 +599,10 @@ ColumnLayout {
                 spacing: 0
 
                 RowLayout {
-                    id: costHistoryMetricRow
-
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
 
                     PlainPlasmaLabel {
-                        id: costHistoryDateLabel
-
                         text: modelData.label
                         font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                         opacity: applet.secondaryTextOpacity
@@ -630,8 +611,6 @@ ColumnLayout {
                     }
 
                     Rectangle {
-                        id: costHistoryBarTrack
-
                         Layout.fillWidth: true
                         Layout.preferredHeight: applet.compactMeterTrackHeight
                         radius: height / 2

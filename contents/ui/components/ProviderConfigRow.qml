@@ -43,10 +43,6 @@ Controls.ItemDelegate {
         ThemeContrast.interpolateColor(Kirigami.Theme.highlightColor, selectedForeground,
             configPage.secondaryTextOpacity), Kirigami.Theme.highlightColor)
 
-    function withAlpha(color, alpha) {
-        return Qt.rgba(color.r, color.g, color.b, alpha)
-    }
-
     PlainToolTip {
         parent: providerRow
         visible: (providerRow.hovered || providerRow.visualFocus)
@@ -65,7 +61,7 @@ Controls.ItemDelegate {
         radius: Kirigami.Units.cornerRadius
         color: providerRow.highlighted ? Kirigami.Theme.highlightColor
             : providerRow.hovered || providerRow.visualFocus
-                ? providerRow.withAlpha(Kirigami.Theme.textColor, 0.08) : "transparent"
+                ? Qt.alpha(Kirigami.Theme.textColor, 0.08) : "transparent"
         border.width: providerRow.visualFocus ? 1 : 0
         border.color: Kirigami.Theme.focusColor
     }
@@ -108,7 +104,7 @@ Controls.ItemDelegate {
                     : providerRow.providerData.provider
                 elide: Text.ElideRight
                 color: providerRow.highlighted ? providerRow.selectedSecondaryForeground
-                    : providerRow.withAlpha(Kirigami.Theme.textColor, providerRow.configPage.secondaryTextOpacity)
+                    : Qt.alpha(Kirigami.Theme.textColor, providerRow.configPage.secondaryTextOpacity)
                 font: Kirigami.Theme.smallFont
                 Layout.fillWidth: true
             }

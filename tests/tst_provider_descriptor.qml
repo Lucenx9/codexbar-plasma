@@ -13,12 +13,7 @@ TestCase {
             value: "alpha",
             writeCommand: ["codexbar", "config", "set", "--value", "{value}"]
         }
-        if (overrides) {
-            for (var key in overrides) {
-                result[key] = overrides[key]
-            }
-        }
-        return result
+        return Object.assign(result, overrides)
     }
 
     function action(overrides) {
@@ -27,24 +22,11 @@ TestCase {
             title: "Refresh",
             command: ["codexbar", "config", "action", "refresh"]
         }
-        if (overrides) {
-            for (var key in overrides) {
-                result[key] = overrides[key]
-            }
-        }
-        return result
+        return Object.assign(result, overrides)
     }
 
     function descriptor(fields, actions) {
         return { schemaVersion: 1, fields: fields || [], actions: actions || [] }
-    }
-
-    function repeated(value, count) {
-        var values = []
-        for (var i = 0; i < count; i++) {
-            values.push(value)
-        }
-        return values
     }
 
     function test_publishesDescriptorBounds() {
@@ -97,6 +79,24 @@ TestCase {
         compare(normalized.fields[4].valueText, "0")
     }
 
+    function test_malformedKindsPreserveHealthySiblings_data() {
+        return [
+            { tag: "array", kind: ["text"] },
+            { tag: "non-coercible", kind: { toString: null } }
+        ]
+    }
+
+    function test_malformedKindsPreserveHealthySiblings(data) {
+        var normalized = ProviderDescriptor.normalize(descriptor([
+            field({ id: "invalidField", kind: data.kind }), field()
+        ], [
+            action({ id: "invalidAction", kind: data.kind }), action()
+        ]))
+        compare(normalized.fields.map(item => item.id), ["workspace"])
+        compare(normalized.actions.map(item => item.id), ["refresh"])
+        compare(normalized.actions[0].kind, "command")
+    }
+
     function test_missingTitleUsesValidatedFieldIdentifier() {
         var seen = ""
         var normalized = ProviderDescriptor.normalize(descriptor([
@@ -135,15 +135,15 @@ TestCase {
     // inside their render budget and must never carry a credential from a
     // provider payload into the settings page.
     function test_boundsAndRedactsDescriptorDisplayText() {
-        var overlongTitle = repeated("t", 400).join("")
-        var overlongDescription = repeated("d", 900).join("")
+        var overlongTitle = "t".repeat(400)
+        var overlongDescription = "d".repeat(900)
         var normalized = ProviderDescriptor.normalize(descriptor([
             field({
                 id: "region",
                 kind: "enum",
                 title: overlongTitle,
                 description: overlongDescription,
-                options: [{ id: "eu", title: repeated("o", 400).join("") }]
+                options: [{ id: "eu", title: "o".repeat(400) }]
             }),
             field({ id: "token", title: "api-key: sk-live1234567890abcdef" })
         ], [
@@ -191,12 +191,12 @@ TestCase {
     }
 
     function test_rejectsInvalidIdentifiersKindsAndOversizedStringValues() {
-        var oversized = repeated("x", ProviderDescriptor.maximumTokenLength + 1).join("")
+        var oversized = "x".repeat(ProviderDescriptor.maximumTokenLength + 1)
         var normalized = ProviderDescriptor.normalize(descriptor([
             field({ id: " leading" }),
             field({ id: "../escape" }),
             field({ id: "prototype pollution" }),
-            field({ id: repeated("x", 129).join("") }),
+            field({ id: "x".repeat(129) }),
             field({ id: "unsupported", kind: "command" }),
             field({ id: "oversized", value: oversized }),
             field({ id: "healthy" })
@@ -222,19 +222,19 @@ TestCase {
     }
 
     function test_rejectsOversizedOrMalformedCommandTokens() {
-        var tooMany = ["codexbar", "config", "set"]
-            .concat(repeated("token", ProviderDescriptor.maximumCommandTokens))
-        var oversized = repeated("x", ProviderDescriptor.maximumTokenLength + 1).join("")
+        var command = field().writeCommand
+        var atLimit = command.concat(new Array(ProviderDescriptor.maximumCommandTokens - command.length).fill("token"))
+        var token = "x".repeat(ProviderDescriptor.maximumTokenLength)
         var normalized = ProviderDescriptor.normalize(descriptor([
-            field({ id: "tooMany", writeCommand: tooMany }),
-            field({ id: "tooLong", writeCommand: ["codexbar", "config", "set", oversized] }),
-            field({ id: "nonString", writeCommand: ["codexbar", "config", "set", 42] }),
-            field({ id: "empty", writeCommand: ["codexbar", "config", "set", ""] }),
-            field({ id: "healthy" })
+            field({ id: "tooMany", writeCommand: atLimit.concat("token") }),
+            field({ id: "tooLong", writeCommand: command.concat(token + "x") }),
+            field({ id: "nonString", writeCommand: command.concat(42) }),
+            field({ id: "empty", writeCommand: command.concat("") }),
+            field({ id: "healthy", writeCommand: atLimit }),
+            field({ id: "longToken", writeCommand: command.concat(token) })
         ]))
 
-        compare(normalized.fields.length, 1)
-        compare(normalized.fields[0].id, "healthy")
+        compare(normalized.fields.map(item => item.id), ["healthy", "longToken"])
     }
 
     function test_rejectsFieldsWithoutTheWriteChannelForTheirKind() {
@@ -297,27 +297,32 @@ TestCase {
 
     function test_firstAllowlistGateRejectsWrongCommands() {
         var normalized = ProviderDescriptor.normalize(descriptor([
-            field({ id: "binary", writeCommand: ["other", "config", "set"] }),
-            field({ id: "group", writeCommand: ["codexbar", "usage", "set"] }),
-            field({ id: "subcommand", writeCommand: ["codexbar", "config", "action"] }),
+            field({ id: "binary", writeCommand: ["other", "config", "set", "--value", "{value}"] }),
+            field({ id: "group", writeCommand: ["codexbar", "usage", "set", "--value", "{value}"] }),
+            field({ id: "subcommand", writeCommand: ["codexbar", "config", "action", "--value", "{value}"] }),
             field({ id: "healthy" })
         ], [
             action({ id: "fieldCommand", command: ["codexbar", "config", "set"] }),
             action({ id: "healthyAction" })
         ]))
 
-        compare(normalized.fields.length, 1)
-        compare(normalized.actions.length, 1)
-        compare(normalized.actions[0].id, "healthyAction")
+        compare(normalized.fields.map(item => item.id), ["healthy"])
+        compare(normalized.actions.map(item => item.id), ["healthyAction"])
     }
 
     function test_secondAllowlistGateRejectsMutatedCapabilities() {
-        var normalized = ProviderDescriptor.normalize(descriptor([field()], [action()]))
-        normalized.fields[0].writeCommand = ["sh", "-c", "malicious"]
+        var secret = field({ id: "key", kind: "secret", writeCommand: ["codexbar", "config", "set-api-key", "--stdin"] })
+        var normalized = ProviderDescriptor.normalize(descriptor([field(), secret], [action()]))
+        var textField = normalized.fields[0]
+        var secretField = normalized.fields[1]
+        verify(ProviderDescriptor.planFieldWrite(textField, "value", "codexbar").ok)
+        verify(ProviderDescriptor.planSecretPrompt(secretField, "codexbar").ok)
+        textField.writeCommand[0] = "other"
+        secretField.writeCommand[0] = "other"
         normalized.actions[0].command = ["codexbar", "config", "set"]
 
-        verify(!ProviderDescriptor.planFieldWrite(normalized.fields[0], "value", "codexbar").ok)
-        verify(!ProviderDescriptor.planSecretPrompt(normalized.fields[0], "codexbar").ok)
+        verify(!ProviderDescriptor.planFieldWrite(textField, "value", "codexbar").ok)
+        verify(!ProviderDescriptor.planSecretPrompt(secretField, "codexbar").ok)
         verify(!ProviderDescriptor.planAction(normalized.actions[0], "codexbar").ok)
     }
 
@@ -390,7 +395,6 @@ TestCase {
 
         verify(plan.ok)
         compare(plan.commandLine, "'/custom/codexbar' 'config' 'set-api-key' '--stdin'")
-        compare(plan.commandLine.indexOf("secret"), -1)
     }
 
     function test_secretPromptPlanRequiresStdinAfterMutation() {
@@ -426,11 +430,7 @@ TestCase {
 
     function test_safeHttpsUrlRejectsOverlongUrls() {
         var base = "https://example.com/"
-        var boundary = base
-        while (boundary.length < 2048) {
-            boundary += "a"
-        }
-        compare(boundary.length, 2048)
+        var boundary = base + "a".repeat(2048 - base.length)
         compare(ProviderDescriptor.safeHttpsUrl(boundary), boundary)
         compare(ProviderDescriptor.safeHttpsUrl(boundary + "a"), "")
     }

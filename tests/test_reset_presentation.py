@@ -73,7 +73,6 @@ class ResetPresentationTests(unittest.TestCase):
                               "resetTemplate": catalog.gettext("Resets %1")})
             qml = '''import QtQuick
 import QtTest
-import "SOURCE_URL/ResetPresentation.js" as ResetPresentation
 import "SOURCE_URL/PrivacyPresentation.js" as PrivacyPresentation
 import "SOURCE_URL/ProviderNormalizer.mjs" as Normalizer
 import "SOURCE_URL/components" as Components
@@ -168,7 +167,6 @@ TestCase {
             row = {dataConfidence: confidence, resetsAt: "2026-09-13T13:00:00Z"};
             compare(observedReset, "");
         }
-        privacyMode = false;
         row = {reset: "Legacy reset"};
         compare(observedReset, "Legacy reset");
         row = null;

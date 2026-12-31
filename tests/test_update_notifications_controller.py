@@ -29,7 +29,8 @@ TestCase {
         id: subject
         configuration: configuration
         onReleasePageRequested: function(url) {
-            testCase.opened = testCase.opened.concat([url]);
+            // The two processes can finish in either order.
+            testCase.opened = testCase.opened.concat([url]).sort();
         }
     }
     function test_mixedUpdatesActivateThroughTheProductionTransport() {
@@ -72,16 +73,14 @@ if [ "$1" = --help ]; then
     printf '%s\\n' --action
     exit 0
 fi
-printf '%s\\n' "$@" >> "$UPDATE_NOTIFICATION_TEST_LOG"
+printf '%s\\n' "notification-started" "$@" >> "$UPDATE_NOTIFICATION_TEST_LOG"
 sleep 0.2
 case "$*" in *"Version v3 is available."*) exit 0 ;; esac
 printf '%s\\n' default
 ''')
             executable.chmod(0o700)
             fixture = temporary / "tst_update_notification_transport.qml"
-            # Separate processes may complete in either order.
-            qml = QML.replace("testCase.opened.concat([url])", "testCase.opened.concat([url]).sort()")
-            fixture.write_text(qml.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri()))
+            fixture.write_text(QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri()))
             log = temporary / "arguments"
             result = subprocess.run(
                 [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"),
@@ -96,4 +95,6 @@ printf '%s\\n' default
             self.assertIn("Version v1 is available.", arguments)
             self.assertIn("Usage or status changed. Open CodexBar for details.", arguments)
             self.assertNotIn("Upstream CLI v2", arguments)
+            self.assertNotIn("CodexBar CLI release available", arguments)
+            self.assertEqual(arguments.splitlines().count("notification-started"), 3)
             self.assertEqual(arguments.count("default=Open release page"), 3)

@@ -58,7 +58,7 @@ jobs:
             check-shellcheck check-workflows check-python-lint check-changelog \
             check-python-test_documentation check-python-test_ci_scope check-config-schema check-metadata \
             check-feature-parity check-provider-icons check-update-widget check-cli-descriptor-contract \
-            check-python-test_changelog check-python-test_todo_gate \
+            check-python-test_changelog check-python-test_todo_gate check-python-test_translations \
             check-python-test_ui_settings_pages
           make package
 

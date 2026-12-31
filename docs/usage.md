@@ -586,9 +586,9 @@ under both the new name and the legacy Cursor name.
   until a scan from today arrives. Select a chart day for its models and tokens;
   change **Cost/Tokens** without fetching again. Missing breakdowns and list
   truncation are stated.
-- **Quota weeks** groups daily history by the provider's live weekly reset,
-  covering the current week and up to three earlier ones inside the scanned
-  range. Daily boundaries make totals approximate (`≈`). Missing days, excluded
+- **Quota weeks** uses the first weekly quota whose reset falls in the next
+  seven days. It groups daily history into the current week and up to three
+  earlier weeks inside the scanned range. Daily boundaries make totals approximate (`≈`). Missing days, excluded
   requests, or incomplete scan coverage produce **at least** totals. The widget
   hides **Quota weeks** if a date has duplicate measurements, even when the
   history limit leaves only one of them visible.

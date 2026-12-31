@@ -28,8 +28,6 @@ function warningPercent(value) {
     return boundedPercent(value, defaultWarningPercent, minimumPercent, maximumWarningPercent)
 }
 
-// A critical threshold below the warning threshold would make "major"
-// unreachable, so the invariant is enforced here rather than at each call site.
 function criticalPercent(warning, value) {
     var bounded = boundedPercent(value, defaultCriticalPercent, minimumPercent, maximumPercent)
     var floor = boundedPercent(warning, defaultWarningPercent, minimumPercent, maximumWarningPercent)

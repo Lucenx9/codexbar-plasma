@@ -12,9 +12,6 @@ from ui_regression_support import (
     root,
 )
 
-# The popup UI rules below belong to the plasmoid surface, not to main.qml
-# specifically, so read the surface as one text. Extracting the popup into a
-# component keeps these assertions meaningful instead of silently unhooking them.
 applet = Surface("applet", root)
 main_text = applet.text
 compact_representation_text = compact_representation_qml.read_text(encoding="utf-8")
@@ -22,10 +19,9 @@ compact_representation_text = compact_representation_qml.read_text(encoding="utf
 
 class PanelTest(unittest.TestCase):
     def test_compact_controls_do_not_consume_clicks(self):
-        for mouse_id in ("compactStatusMouse",):
-            mouse_body = applet.id_block(mouse_id)
-            if not re.search(r"(?m)^[ \t]*acceptedButtons:[ \t]*(?:Qt\.NoButton|\(0\))[ \t]*;?[ \t]*(?://[^\n]*)?$", mouse_body):
-                raise AssertionError(f"{mouse_id} must not consume clicks")
+        mouse_body = applet.id_block("compactStatusMouse")
+        if not re.search(r"(?m)^[ \t]*acceptedButtons:[ \t]*(?:Qt\.NoButton|\(0\))[ \t]*;?[ \t]*(?://[^\n]*)?$", mouse_body):
+            raise AssertionError("compactStatusMouse must not consume clicks")
         for vertical_fragment in (
             "readonly property bool verticalPanel: applet.verticalFormFactor",
             "columns: compactRoot.verticalPanel ? 1 : -1",
@@ -236,7 +232,6 @@ class PanelTest(unittest.TestCase):
             "toolTipMainText: Plasmoid.title",
             "toolTipSubText: panelToolTipText()",
             "toolTipTextFormat: Text.PlainText",
-            "function panelProviderToolTipText(",
             "function panelToolTipText()",
             "Plasmoid.formFactor === PlasmaCore.Types.Vertical",
         ):
@@ -272,8 +267,6 @@ class PanelTest(unittest.TestCase):
             "property string hoveredPanelProviderID",
             "function setHoveredPanelProvider(",
             "function clearHoveredPanelProvider(",
-            "function hoveredPanelProvider(",
-            "function panelProviderToolTipText(",
         ):
             if not code_contains(main_text, hover_helper):
                 raise AssertionError(

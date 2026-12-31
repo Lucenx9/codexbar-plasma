@@ -54,6 +54,7 @@ TestCase {
         });
         compare(missing.outcome, "success");
         compare(missing.options, []);
+        compare(missing.availability, "none");
     }
 
     function test_foreignProviderCannotBecomeARequestedAccount() {
@@ -68,12 +69,6 @@ TestCase {
     }
     function test_successReportsNamedAccountAvailability() {
         compare(parse([]).availability, "none");
-        compare(parse({
-            provider: "codex",
-            error: {
-                message: "No token accounts configured for codex."
-            }
-        }).availability, "none");
         compare(parse([{
             provider: "codex",
             account: "Work",

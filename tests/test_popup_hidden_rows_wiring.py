@@ -77,7 +77,6 @@ TestCase {
         verify(applet.popupUsageRowHideable(row), "restoring a row must free the hide action again");
         applet.hidePopupUsageRow("codex", row);
         verify(PopupHiddenRows.isHidden(applet.popupHiddenUsageRows, "codex", "primary"));
-        hostConfiguration.popupHiddenUsageRows = "";
     }
 
     function test_hideRetainsLongEscapedProviderChoices() {

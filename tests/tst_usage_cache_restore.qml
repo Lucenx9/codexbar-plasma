@@ -4,6 +4,7 @@ import "../contents/ui/UsageCache.js" as Cache
 
 TestCase {
     name: "UsageCacheRestore"
+    readonly property double nowMs: Date.parse("2026-09-11T12:00:00Z");
 
     function snapshot(percent, account, updatedAt) {
         var row = { lane: "primary", hasPercent: true, usedPercent: percent,
@@ -20,7 +21,6 @@ TestCase {
     }
 
     function test_delayedRestorePreservesRetainedLiveMeasurement(data) {
-        var nowMs = Date.parse("2026-09-11T12:00:00Z");
         // Disk restoration contains no account identity. Its fingerprint is
         // verified only after an early live success and a failed retry.
         var cached = Cache.reconcile([], [snapshot(20, "", "2026-09-11T11:00:00Z")], nowMs);
@@ -48,7 +48,6 @@ TestCase {
     }
 
     function test_restoreKeepsAcceptedReceiptTimeAndMissingCachedProviders() {
-        var nowMs = Date.parse("2026-09-11T12:00:00Z");
         var cached = Cache.reconcile([], [snapshot(20, "", "2026-09-11T11:00:00Z")], nowMs);
         var missing = snapshot(30, "", "2026-09-11T11:00:00Z");
         missing.provider = "codex";
@@ -72,7 +71,6 @@ TestCase {
     }
 
     function test_restoreDoesNotAcceptUnreconciledFailedQuotas() {
-        var nowMs = Date.parse("2026-09-11T12:00:00Z");
         var cached = Cache.reconcile([], [snapshot(20, "", "2026-09-11T11:00:00Z")], nowMs);
         var incoming = snapshot(80, "", "2026-09-11T11:55:00Z");
         incoming.error = "Synthetic failure";
@@ -83,7 +81,7 @@ TestCase {
     }
 
     function test_restoreKeepsTheOriginalRetentionDeadline() {
-        var measuredAtMs = Date.parse("2026-09-11T12:00:00Z");
+        var measuredAtMs = nowMs;
         var cached = Cache.reconcile([], [snapshot(20, "", "2026-09-11T11:00:00Z")], measuredAtMs);
         var live = Cache.reconcile([], [snapshot(80, "", "")], measuredAtMs);
         var failure = { provider: "claude", account: "", rows: [],

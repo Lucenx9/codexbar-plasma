@@ -2,18 +2,7 @@
 
 PACKAGE_FILES := metadata.json contents docs/codexbar-plasma-overview.png docs/codexbar-plasma-codex.png docs/codexbar-plasma-usage-spend.png docs/codexbar-plasma-sessions.png docs/codexbar-plasma-panel-standard.png docs/codexbar-plasma-panel-minimal.png docs/codexbar-plasma-panel-rings.png docs/codexbar-plasma-tour.gif scripts/update-widget.sh scripts/check-cli-update.py scripts/collect-support-report.py scripts/manage-cli.py scripts/ai-insights.py scripts/status-components.py scripts/provider-auth.py scripts/lib/cli_release.py scripts/lib/managed_cli.py scripts/lib/ai_insights.py scripts/lib/ai_insights_input.py LICENSE NOTICE.md README.md CHANGELOG.md
 
-# Override on distros where Qt6 ships QML modules elsewhere (e.g. Debian/Ubuntu
-# multiarch: make check QML_IMPORT_DIR=/usr/lib/x86_64-linux-gnu/qt6/qml).
-QMLLINT ?= /usr/lib/qt6/bin/qmllint
 QMLTESTRUNNER ?= /usr/lib/qt6/bin/qmltestrunner
-# Empty when dpkg-architecture is absent: the `uname -m`-linux-gnu candidate
-# below already covers that case, while a raw `uname -m` fallback would build
-# a dead `/usr/lib/<arch>/qt6/qml` candidate that never exists.
-DEB_HOST_MULTIARCH := $(shell dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || true)
-QML_IMPORT_DIR ?= $(or $(wildcard /usr/lib/qt6/qml),$(wildcard /usr/lib/$(DEB_HOST_MULTIARCH)/qt6/qml),$(wildcard /usr/lib/$(shell uname -m)-linux-gnu/qt6/qml),$(firstword $(wildcard /usr/lib/*-linux-gnu/qt6/qml)),/usr/lib/qt6/qml)
-# CI explicitly enables import warnings so the portable fallback in
-# test_qml_hardening.sh cannot hide missing Plasma modules.
-QMLLINT_FLAGS ?= --unqualified disable
 
 # Checks are independent targets so one `make check` runs them concurrently.
 # Override on a constrained machine: make check JOBS=2.
@@ -175,16 +164,7 @@ package:
 		exit 1; \
 	fi
 	$(MAKE) compile-translations
-	@if command -v cmake >/dev/null 2>&1; then \
-		cmake -E tar cf dist/codexbar-plasma.plasmoid --format=zip $(PACKAGE_FILES); \
-	elif command -v zip >/dev/null 2>&1; then \
-		zip -qr dist/codexbar-plasma.plasmoid $(PACKAGE_FILES); \
-	elif command -v python3 >/dev/null 2>&1; then \
-		python3 -m zipfile -c dist/codexbar-plasma.plasmoid $(PACKAGE_FILES); \
-	else \
-		echo "missing required command: cmake, zip, or python3" >&2; \
-		exit 127; \
-	fi
+	python3 scripts/package.py dist/codexbar-plasma.plasmoid $(PACKAGE_FILES)
 	@command -v sha256sum >/dev/null 2>&1 || { \
 		echo "missing required command: sha256sum" >&2; \
 		exit 127; \

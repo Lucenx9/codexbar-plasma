@@ -34,7 +34,6 @@ TestCase {
         function selectedCompactProvider() { return null; }
         function providerPresentation(item) { return item; }
         function panelDisplayRow(item, mode) { return null; }
-        function i18n(text) { return text; }
         SOURCE_FUNCTIONS
     }
     function test_emptyRosterText_data() {
@@ -134,7 +133,6 @@ TestCase {
     function test_allowedMetersKeepTheProvider() {
         providers = [meterItem(43)];
         compare(compactProviders().length, 1);
-        providers = [];
     }
     function test_hiddenMetersDropTheProvider() {
         providers = [meterItem(43)];
@@ -142,14 +140,12 @@ TestCase {
             JSON.stringify({meters: {condition: "usageAtLeast", usedPercent: 99}}));
         compare(compactProviders().length, 0);
         panelVisibilityRules = PanelRules.normalizedRules("{}");
-        providers = [];
     }
     function test_disabledMultiProviderShowsNothing() {
         providers = [meterItem(43)];
         hostConfiguration = ({showMultiProviderInPanel: false});
         compare(compactProviders().length, 0);
         hostConfiguration = ({showMultiProviderInPanel: true});
-        providers = [];
     }
 }
 '''
@@ -239,7 +235,8 @@ TestCase {
     }
     function test_automaticIndexDelegatesToTheRankedBest() {
         var items = roster();
-        compare(autoSelectedProviderIndex(items), ProviderAutoSelect.bestIndex(items));
+        items[1].rows = [{hasPercent: true, usedPercent: 70}];
+        compare(autoSelectedProviderIndex(items), 1);
     }
     function test_reconciliationKeepsAStoredProviderAndStartsEmpty() {
         providers = roster();

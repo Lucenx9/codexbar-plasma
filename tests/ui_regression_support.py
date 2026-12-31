@@ -11,14 +11,10 @@ from qml_surfaces import Surface
 __all__ = [
     "Surface",
     "root",
-    "main_qml",
     "general_qml",
-    "popup_qml",
     "providers_qml",
     "diagnostics_qml",
     "config_xml",
-    "theme_contrast_js",
-    "cost_presentation_js",
     "provider_accounts_panel_qml",
     "provider_header_qml",
     "provider_config_row_qml",
@@ -46,14 +42,10 @@ __all__ = [
     "require_block_fragment",
 ]
 
-main_qml = root / "contents/ui/main.qml"
 general_qml = root / "contents/ui/configGeneral.qml"
-popup_qml = root / "contents/ui/configPopup.qml"
 providers_qml = root / "contents/ui/configProviders.qml"
 diagnostics_qml = root / "contents/ui/configDiagnostics.qml"
 config_xml = root / "contents/config/main.xml"
-theme_contrast_js = root / "contents/ui/ThemeContrast.js"
-cost_presentation_js = root / "contents/ui/CostPresentation.mjs"
 provider_accounts_panel_qml = root / "contents/ui/components/ProviderAccountsPanel.qml"
 provider_header_qml = root / "contents/ui/components/ProviderHeader.qml"
 provider_config_row_qml = root / "contents/ui/components/ProviderConfigRow.qml"
@@ -84,8 +76,12 @@ def code_contains(block, fragment):
     identifiers, and the operators all still have to match, so a real edit fails.
     """
     def squeeze(value):
-        value = value.replace("function (", "function(").replace(";", " ")
-        return re.sub(r"\s+", " ", value).replace("( ", "(").replace(" )", ")")
+        # qmlformat only changes layout outside quoted strings.
+        parts = re.split(r"""(//[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)""", value)
+        for index in range(0, len(parts), 2):
+            code = parts[index].replace("function (", "function(").replace(";", " ")
+            parts[index] = re.sub(r"\s+", " ", code).replace("( ", "(").replace(" )", ")")
+        return "".join(parts)
     return squeeze(fragment) in squeeze(block)
 
 
@@ -94,39 +90,26 @@ def function_body(text, name):
     start = text.find(marker)
     if start < 0:
         raise AssertionError(f"missing function {name}")
-    brace = text.find("{", start)
-    depth = 1
-    index = brace + 1
-    while index < len(text) and depth > 0:
-        if text[index] == "{":
+    return Surface._match_braces(text, text.index("{", start))
+
+
+def _enclosing_brace(text, position):
+    depth = 0
+    for index in range(position - 1, -1, -1):
+        if text[index] == "}":
             depth += 1
-        elif text[index] == "}":
+        elif text[index] == "{":
+            if depth == 0:
+                return index
             depth -= 1
-        index += 1
-    if depth != 0:
-        raise AssertionError(f"unterminated function {name}")
-    return text[brace + 1:index - 1]
+    raise AssertionError("missing enclosing object")
 
 
 def id_block(text, object_id):
-    marker = f"id: {object_id}"
-    marker_index = text.find(marker)
-    if marker_index < 0:
+    match = re.search(rf"\bid:\s*{re.escape(object_id)}\b", text)
+    if not match:
         raise AssertionError(f"missing id {object_id}")
-    brace = text.rfind("{", 0, marker_index)
-    if brace < 0:
-        raise AssertionError(f"missing object body for id {object_id}")
-    depth = 1
-    index = brace + 1
-    while index < len(text) and depth > 0:
-        if text[index] == "{":
-            depth += 1
-        elif text[index] == "}":
-            depth -= 1
-        index += 1
-    if depth != 0:
-        raise AssertionError(f"unterminated object body for id {object_id}")
-    return text[brace + 1:index - 1]
+    return Surface._match_braces(text, _enclosing_brace(text, match.start()))
 
 
 def qml_default_literal(entry_type, value):
@@ -166,28 +149,15 @@ def assert_dismissible_message_restores_visibility(surface, object_id, state_pro
 
 
 def enclosing_element(source_lines, index):
-    for cursor in range(index, -1, -1):
-        opener = re.match(r"\s*([A-Z][A-Za-z.]*)\s*\{", source_lines[cursor])
-        if opener:
-            return opener.group(1)
-    return ""
+    text = "\n".join(source_lines[:index])
+    brace = _enclosing_brace(text, len(text))
+    opener = re.search(r"\b([A-Z][\w.]*)\s*$", text[:brace])
+    return opener.group(1) if opener else ""
 
 
 def require_block_fragment(file, block_id, needle):
     content = Path(file).read_text(encoding="utf-8")
-    lines = content.splitlines()
-    in_block = False
-    found = False
-    for line in lines:
-        if block_id in line:
-            in_block = True
-        if in_block and needle in line:
-            found = True
-            break
-        if in_block and line == "        }":
-            break
-    if not found:
+    match = re.search(rf"\b{re.escape(block_id)}(?!\w)", content)
+    if not match or needle not in Surface._match_braces(content, _enclosing_brace(content, match.start())):
         rel = Path(file).relative_to(root)
-        raise AssertionError(
-            f"missing expected UI fragment near {block_id} in {rel}: {needle}"
-        )
+        raise AssertionError(f"missing expected UI fragment in {block_id} in {rel}: {needle}")

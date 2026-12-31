@@ -28,12 +28,12 @@ class PopupGeometryTest(unittest.TestCase):
             "anchors.leftMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing",
             "anchors.rightMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing",
         )
-        for card_text in (self.sessions_view_text,):
-            missing = [fragment for fragment in fragments if not code_contains(card_text, fragment)]
-            self.assertEqual(missing, [], "cards must match overview card geometry")
+        missing = [fragment for fragment in fragments if not code_contains(self.sessions_view_text, fragment)]
+        self.assertEqual(missing, [], "cards must match overview card geometry")
 
     def test_scroll_content_uses_native_width_and_single_gutter(self):
         for scroll_id in ("overviewScroll", "providerScroll"):
+            self.assertRegex(self.applet.text, rf"PlasmaComponents\.ScrollView\s*\{{\s*id:\s*{scroll_id}\b")
             scroll_body = id_block(self.applet.text, scroll_id)
             self.assertTrue(
                 code_contains(scroll_body, "contentWidth: availableWidth"),
@@ -52,11 +52,6 @@ class PopupGeometryTest(unittest.TestCase):
                     scroll_body,
                     f"{scroll_id} must not restore the doubled desktop scrollbar gutter",
                 )
-        self.assertGreaterEqual(
-            self.applet.text.count("PlasmaComponents.ScrollView {"),
-            2,
-            "popup content must use Plasma-native scroll views",
-        )
         self.assertNotIn(
             "Controls.ScrollView {",
             self.applet.text,
@@ -172,8 +167,9 @@ class PopupHeadersTest(unittest.TestCase):
                 header_body,
                 f"{header_id} must end on the same edge as the tab strip and unscrolled content",
             )
+            button = Surface._match_braces(header_body, header_body.index("{", header_body.index("RefreshButton {")))
             self.assertTrue(
-                code_contains(header_body, "Layout.alignment: Qt.AlignTop"),
+                code_contains(button, "Layout.alignment: Qt.AlignTop"),
                 f"{header_id} must align header action buttons to top",
             )
 
@@ -202,7 +198,7 @@ class PopupHeadersTest(unittest.TestCase):
             "visible: refreshControl.busy",
             "running: visible",
             "Accessible.name: refreshControl.label",
-            "delay: Kirigami.Units.toolTipDelay",
+            "PlainToolTip {",
         ):
             self.assertTrue(
                 code_contains(refresh_control_body, fragment),
@@ -259,35 +255,14 @@ class PopupHeadersTest(unittest.TestCase):
             "the section headings below it never outrank it",
         )
 
-    def test_provider_account_label_fills_without_outgrowing_text(self):
-        provider_account_label_body = id_block(self.provider_header_text, "providerAccountLabel")
-        for account_label_fragment in (
-            # Filling with a cap at the label's own text lets the account elide on
-            # narrow popups while never stretching past the email it shows.
-            "Layout.fillWidth: true",
-            "Layout.maximumWidth: Math.ceil(implicitWidth)",
-        ):
-            self.assertTrue(
-                code_contains(provider_account_label_body, account_label_fragment),
-                "providerAccountLabel must fill without outgrowing its text and "
-                f"cap long account text before the refresh edge; "
-                f"missing {account_label_fragment!r}",
-            )
-        self.assertFalse(
-            "providerHeaderRow.width" in provider_account_label_body or "providerMetaRow.width" in provider_account_label_body,
-            "providerAccountLabel must not bind its width to the header layout width",
-        )
-
-    def test_provider_plan_label_caps_to_implicit_width(self):
-        provider_plan_label_body = id_block(self.provider_header_text, "providerPlanLabel")
-        self.assertTrue(
-            code_contains(provider_plan_label_body, "Layout.fillWidth: true"),
-            "providerPlanLabel must fill available space beside account",
-        )
-        self.assertTrue(
-            code_contains(provider_plan_label_body, "Layout.maximumWidth: Math.ceil(implicitWidth)"),
-            "providerPlanLabel must cap at implicitWidth to avoid rounding false truncation",
-        )
+    def test_provider_identity_labels_fill_without_outgrowing_text(self):
+        for label in ("providerAccountLabel", "providerPlanLabel"):
+            body = id_block(self.provider_header_text, label)
+            self.assertTrue(code_contains(body, "Layout.fillWidth: true"), label)
+            self.assertTrue(code_contains(body, "Layout.maximumWidth: Math.ceil(implicitWidth)"), label)
+            if label == "providerAccountLabel":
+                self.assertNotIn("providerHeaderRow.width", body)
+                self.assertNotIn("providerMetaRow.width", body)
 
     def test_provider_identity_and_updated_time_use_separate_lines(self):
         self.assertNotIn(

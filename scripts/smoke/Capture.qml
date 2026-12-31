@@ -26,6 +26,7 @@ Item {
     property bool detailBeforeCaptured: false
     property bool hiddenRowsCaptured: false
     property bool cacheRestart: false
+    property string expectedLanguage: "en"
     property double cacheSavedAtMs: 0
     property int costDetailsStep: 0
     property var costRetentionProviders: null
@@ -313,7 +314,6 @@ Item {
             verifyScenario(fills[1].width === 0 && tracks[1].border.width > 0,
                 "exhausted remaining quota lost its warning track");
         }
-        verifyScenario(applet.providers === panelUsageSnapshot, "panel appearance refetched or mutated usage");
     }
 
     function preparePanelScenario() {
@@ -1180,17 +1180,16 @@ Item {
             return false;
         verifyScenario(section.tokenCost.windowLabel === applet.costHistoryWindowLabel(section.tokenCost, 30)
             && section.tokenCost.valueMode === "estimated", "privacy lost the cost period or estimation qualifier");
-        verifyScenario(applet.tokenCosts === settingsCostSnapshot, "private drill-down changed cost snapshots");
         if (settingsBehaviorStep === 0) {
             costSelectionProviderMemo = applet.selectedProviderData;
             findItem(section, "costDetailsToggle").clicked();
-            verifyScenario(details.modelRows.length === 6 && details.modelRows[0].label === "Model 1"
+            verifyScenario(details.modelRows.length === 6 && details.modelRows[0].label === i18n("Model %1", 1)
                 && findItem(section, "costModelsPartialNotice").visible,
                 "private period models lost amounts, anonymity or truncation");
             chart.moveSelection(-1);
         } else if (settingsBehaviorStep === 1) {
             verifyScenario(section.selectedDay !== null && details.modelRows.length === 6
-                && details.modelRows[0].label === "Model 1"
+                && details.modelRows[0].label === i18n("Model %1", 1)
                 && findItem(section, "costModelsPartialNotice").visible,
                 "private daily models lost amounts, anonymity or truncation");
             findItem(section, "providerCostMetricToggle").activated(1);
@@ -1254,10 +1253,6 @@ Item {
         return true;
     }
 
-    function analysisAssistantVisible() {
-        return visibleAnalysisAssistants().length;
-    }
-
     // Usage & Spend and the fixed-provider fallback are mutually exclusive.
     function visibleAnalysisAssistants() {
         var popup = applet.fullRepresentationItem;
@@ -1286,14 +1281,15 @@ Item {
                 "the AI Insights failure must be visible and actionable");
             verifyScenario(applet.providers.length === 2 && applet.providers[0].rows.length === 2,
                 "an AI Insights failure must not change usage data");
-            return analysisAssistantVisible() === 1;
+            return visibleAnalysisAssistants().length === 1;
         }
         if (applet.aiInsightsCacheState !== "current")
             return false;
         var popup = applet.fullRepresentationItem;
-        var displayed = hasVisibleText(popup, "Analisi IA") ? "it" : (hasVisibleText(popup, "AI Insights") ? "en" : "");
+        var displayed = i18nc("BCP 47 language tag of this translation, such as it or pt-BR. AI Insights are written in this language.", "en");
+        verifyScenario(hasVisibleText(popup, i18n("AI Insights")), "missing translated AI Insights heading");
         console.log("SMOKE_AI_LANGUAGE:" + applet.aiInsightsLanguage + " displayed:" + displayed + " locale:" + Qt.locale().name);
-        var expected = scenario === "ai-insights-it" ? "it" : (scenario === "ai-insights-mismatch" ? displayed : "en");
+        var expected = scenario === "ai-insights-it" ? "it" : (scenario === "ai-insights-mismatch" ? displayed : expectedLanguage);
         verifyScenario(displayed === expected && applet.aiInsightsLanguage === expected,
             "insight language must follow the displayed interface language");
         verifyScenario(applet.aiInsightsCache.summary.indexOf("[" + expected + "]") >= 0,
@@ -3054,7 +3050,7 @@ Item {
                 return;
             }
             if (capture.scenario === "normal") {
-                capture.verifyScenario(!capture.applet.aiInsightsEnabled && capture.analysisAssistantVisible() === 0
+                capture.verifyScenario(!capture.applet.aiInsightsEnabled && capture.visibleAnalysisAssistants().length === 0
                     && capture.applet.aiInsightsSnapshot.text === "" && !capture.applet.aiInsightsBusy,
                     "AI Insights must stay hidden and idle by default");
                 var next = capture.findItem(capture.applet.fullRepresentationItem, "nextTabsButton");

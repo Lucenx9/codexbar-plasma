@@ -5,7 +5,6 @@ import "../contents/ui/CostAmounts.mjs" as CostAmounts
 import "../contents/ui/ProviderNormalizer.mjs" as Normalizer
 
 TestCase {
-    id: testCase
     name: "ProviderCostDetails"
 
     property var currentCost: null

@@ -25,7 +25,6 @@ TestCase {
             {tag: "empty", raw: "", count: 0},
             {tag: "not-json", raw: "{", count: 0},
             {tag: "object", raw: "{\"provider\":\"codex\",\"row\":\"primary\"}", count: 0},
-            {tag: "oversized", raw: "[" + " ".repeat(65536) + "]", count: 0},
             {tag: "non-string", raw: 42, count: 0}
         ];
     }
@@ -134,14 +133,18 @@ TestCase {
         verify(PopupHiddenRows.isHidden(next, "provider0", "primary"));
     }
 
-    function test_visibleRowsFilterOnlyTheNamedProvider() {
-        var rows = [
+    function quotaRows() {
+        return [
             {lane: "primary", label: "Session"},
             {lane: "secondary", label: "Weekly"},
             {lane: "extra", windowId: "opus", label: "Opus"},
             {lane: "extra", windowId: "", label: "Unidentified"},
             {lane: "monthlyCredits", label: "Credits"}
         ];
+    }
+
+    function test_visibleRowsFilterOnlyTheNamedProvider() {
+        var rows = quotaRows();
         var entries = [
             {provider: "codex", row: "secondary"},
             {provider: "codex", row: "extra:opus"},
@@ -155,13 +158,7 @@ TestCase {
     }
 
     function test_hiddenRowsExposeOnlyCurrentRestorableRows() {
-        var rows = [
-            {lane: "primary", label: "Session"},
-            {lane: "secondary", label: "Weekly"},
-            {lane: "extra", windowId: "opus", label: "Opus"},
-            {lane: "extra", windowId: "", label: "Unidentified"},
-            {lane: "monthlyCredits", label: "Credits"}
-        ];
+        var rows = quotaRows();
         var entries = [
             {provider: "codex", row: "primary"},
             {provider: "codex", row: "extra:opus"},

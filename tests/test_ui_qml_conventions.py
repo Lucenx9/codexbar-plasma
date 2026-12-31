@@ -7,13 +7,11 @@ from ui_regression_support import (
     Surface,
     code_contains,
     enclosing_element,
+    id_block,
     plain_tool_tip_qml,
     root,
 )
 
-# The popup UI rules below belong to the plasmoid surface, not to main.qml
-# specifically, so read the surface as one text. Extracting the popup into a
-# component keeps these assertions meaningful instead of silently unhooking them.
 applet = Surface("applet", root)
 providers = Surface("providers", root)
 plain_tool_tip_text = plain_tool_tip_qml.read_text(encoding="utf-8")
@@ -98,35 +96,24 @@ class QmlConventionsTest(unittest.TestCase):
                 )
                 if not directory.endswith(".js")
             }
-            for match in re.finditer(r"delegate:\s*([A-Za-z0-9_.]+)\s*\{", qml_content):
-                element_type = match.group(1)
+            for match in re.finditer(r"\bdelegate:\s*([\w.]+)\s*(\{)?", qml_content):
+                element_type, opening = match.groups()
                 alias, separator, component_name = element_type.partition(".")
-                if separator and alias in local_imports:
-                    component_path = local_imports[alias] / f"{component_name}.qml"
-                    if not component_path.exists():
-                        raise AssertionError(f"missing external component delegate file: {component_path}")
-                    component_content = component_path.read_text(encoding="utf-8")
-                    if "required property var modelData" not in component_content:
-                        raise AssertionError(
-                            f"{component_path.name} must declare "
-                            "'required property var modelData' for Qt 6 QML scoping safety"
-                        )
-                    continue
-                start_index = match.end() - 1
-                brace_depth = 1
-                cursor = start_index + 1
-                while cursor < len(qml_content) and brace_depth > 0:
-                    if qml_content[cursor] == "{":
-                        brace_depth += 1
-                    elif qml_content[cursor] == "}":
-                        brace_depth -= 1
-                    cursor += 1
-                delegate_body = qml_content[start_index + 1:cursor - 1]
-                if not code_contains(delegate_body, "required property var modelData"):
-                    raise AssertionError(
-                        f"{qml_path.name} delegate {element_type} must declare "
-                        "'required property var modelData' for Qt 6 QML scoping safety"
-                    )
+                if not opening:
+                    component = id_block(qml_content, element_type)
+                    body = Surface._match_braces(component, component.index("{"))
+                elif separator and alias in local_imports:
+                    path = local_imports[alias] / f"{component_name}.qml"
+                    component = path.read_text(encoding="utf-8")
+                    body = Surface._match_braces(component, component.index("{"))
+                else:
+                    body = Surface._match_braces(qml_content, match.end() - 1)
+                # A nested delegate's declaration cannot satisfy its parent.
+                declarations = re.finditer(r"\brequired\s+property\s+var\s+modelData\b", body)
+                self.assertTrue(
+                    any(body.count("{", 0, m.start()) == body.count("}", 0, m.start()) for m in declarations),
+                    f"{qml_path.name}: {element_type} must declare its own required property var modelData",
+                )
 
 
 if __name__ == "__main__":

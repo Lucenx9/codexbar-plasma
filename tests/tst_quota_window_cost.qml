@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "../contents/ui/SubscriptionDates.mjs" as SubscriptionDates
 import "../contents/ui/QuotaWindowCost.js" as QuotaWindowCost
 import "../contents/ui/ProviderNormalizer.mjs" as Normalizer
 import "../contents/ui/PrivacyPresentation.js" as Privacy
@@ -45,6 +46,19 @@ TestCase {
         compare(result[1].cost, 2 + 3 + 4 + 5 + 6 + 7 + 8);
         // The week starting 09-03 predates the scanned 09-09 and is dropped,
         // not shown as a complete week with its first six days missing.
+    }
+
+    function test_weeklyWindowsUseFirstCurrentResetInLaneOrder() {
+        var now = local(2026, 9, 22, 12);
+        var first = local(2026, 9, 24);
+        var rows = [
+            {windowMinutes: weekMinutes, resetsAt: "2026-09-31T12:00:00Z"},
+            {windowMinutes: weekMinutes, resetsAt: new Date(now).toISOString()},
+            {windowMinutes: weekMinutes, resetsAt: new Date(local(2026, 9, 30)).toISOString()},
+            {windowMinutes: weekMinutes, resetsAt: new Date(first).toISOString()},
+            {windowMinutes: weekMinutes, resetsAt: new Date(local(2026, 9, 23)).toISOString()}
+        ];
+        compare(SubscriptionDates.weeklyReset(rows, now), first);
     }
 
     function test_midDayResetMarksBothBoundariesEstimated() {
@@ -204,7 +218,7 @@ TestCase {
         var result = QuotaWindowCost.windows(rows, local(2026, 9, 23), weekMinutes, local(2026, 9, 22, 12));
         compare(result[0].cost, null);
         compare(result[0].costPartial, false);
-        verify(isFinite(result[0].tokens));
+        compare(result[0].tokens, 2800);
     }
 
     function test_fixedDurationCrossesDaylightSavingWithoutDrift() {

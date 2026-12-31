@@ -5,6 +5,10 @@ import "../contents/ui/ProviderOrder.js" as ProviderOrder
 TestCase {
     name: "ProviderOrder"
 
+    function providerIDs(items) {
+        return items.map(item => item.provider).join(",");
+    }
+
     function test_configuredProvidersComeFirstAndNewProvidersAppend() {
         var providers = [
             {
@@ -20,9 +24,7 @@ TestCase {
 
         var ordered = ProviderOrder.orderedItems(providers, "claude,codex");
 
-        compare(ordered.map(function (item) {
-            return item.provider;
-        }).join(","), "claude,codex,gemini");
+        compare(providerIDs(ordered), "claude,codex,gemini");
     }
 
     function test_onlyFirstAliasMatchMovesAndRemainderStaysInOrder() {
@@ -100,12 +102,8 @@ TestCase {
 
         var groups = ProviderOrder.settingsGroups(providers, "antigravity,codex");
 
-        compare(groups.enabled.map(function (item) {
-            return item.provider;
-        }).join(","), "antigravity,codex");
-        compare(groups.disabled.map(function (item) {
-            return item.provider;
-        }).join(","), "anthropic,openrouter");
+        compare(providerIDs(groups.enabled), "antigravity,codex");
+        compare(providerIDs(groups.disabled), "anthropic,openrouter");
     }
 
     function test_settingsGroupsRejectMalformedItemsAndResolveAliases() {
@@ -133,12 +131,8 @@ TestCase {
 
         var groups = ProviderOrder.settingsGroups(providers, "groq,codex");
 
-        compare(groups.enabled.map(function (item) {
-            return item.provider;
-        }).join(","), "groqcloud,codex");
-        compare(groups.disabled.map(function (item) {
-            return item.provider;
-        }).join(","), "gemini");
+        compare(providerIDs(groups.enabled), "groqcloud,codex");
+        compare(providerIDs(groups.disabled), "gemini");
     }
 
     function test_settingsGroupsBoundsTheCombinedRoster() {
@@ -197,6 +191,14 @@ TestCase {
             "gemini,claude,codex");
         compare(ProviderOrder.movedOrder(providers, "codex,claude,gemini", 0, 1),
             "gemini,claude,codex");
+    }
+
+    function test_moveCannotIntroduceExtraOrderTokens() {
+        var roster = ["codex", "gemini", "claude,cursor", " __NONE__ "];
+        compare(ProviderOrder.movedOrder(roster, "absent", 1, -1), "absent,gemini,codex");
+        compare(ProviderOrder.movedOrder(roster, "", 2, -1), "codex,gemini");
+        compare(ProviderOrder.movedOrder(roster, "", 0, -1), "codex,gemini");
+        compare(ProviderOrder.orderedItems(roster, ""), roster);
     }
 
     function test_moveBetweenDuplicateRosterEntriesKeepsEveryProvider() {

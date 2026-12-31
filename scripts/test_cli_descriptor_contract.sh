@@ -35,7 +35,8 @@ for name, phrase in (
     ("maximumActions", "{} actions"),
     ("maximumOptions", "{} options"),
     ("maximumCommandTokens", "{} command tokens"),
-    ("maximumTokenLength", "at most {} characters"),
+    ("maximumTokenLength", "tokens of at most {} characters each"),
+    ("maximumSafeUrlLength", "HTTPS URLs of at most {} characters"),
     ("maximumIdentifierLength", "no longer than {} characters"),
 ):
     expected = phrase.format(constant(name))

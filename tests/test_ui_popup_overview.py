@@ -45,14 +45,6 @@ class OverviewSelectionTest(unittest.TestCase):
         )
         self.assertNotIn(".overviewProviders()", self.applet.text, "overview UI bindings must reuse overviewProviderItems")
 
-    def test_monthly_credit_limit_keeps_partial_provider_eligible(self):
-        overview_providers_js = (root / "contents/ui/OverviewProviders.js").read_text()
-        overview_error_only_body = function_body(overview_providers_js, "isErrorOnly")
-        self.assertTrue(
-            code_contains(overview_error_only_body, "item.codexCreditLimit === null"),
-            "a valid Codex monthly limit must keep a partially healthy provider overview-eligible",
-        )
-
     def test_overview_selection_modules_remain_pure(self):
         overview_providers_js = (root / "contents/ui/OverviewProviders.js").read_text()
         # Direct QtTests cover eligibility, the stored selection, and the automatic

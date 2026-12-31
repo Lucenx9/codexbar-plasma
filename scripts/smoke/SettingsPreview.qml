@@ -12,7 +12,6 @@ Rectangle {
     readonly property bool ready: page !== null && (typeof page.providerRosterLoading === "undefined" || !page.providerRosterLoading)
         && (typeof page.loading === "undefined" || !page.loading)
 
-    width: 840
     height: viewportHeight > 0 ? viewportHeight : Math.max(600, Math.min(6000,
         page ? page.flickable.contentHeight + (page.header ? page.header.height : 0) + 40 : 600))
     color: Kirigami.Theme.backgroundColor

@@ -179,6 +179,8 @@ def write_report(output, records):
     for record in records:
         enabled = [name for name, key in zip(("Name", "Usage", "Credits", "Meters"), CONTENTS)
                    if record["case"]["config"][key]]
+        if record["case"]["config"]["showSpendInPanel"]:
+            enabled.append("Spend")
         cards.append('<article data-batch="' + record["batch"] + '"><h2>' + html.escape(record["id"])
                      + '</h2><p>' + (" · ".join(enabled) or "Icon only") + '</p><img src="'
                      + html.escape(record["image"], quote=True) + '" alt="Panel capture"><p>'

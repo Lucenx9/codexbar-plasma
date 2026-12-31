@@ -36,7 +36,6 @@ TestCase {
         } catch (error) {
             if (/module "org\.kde\.(kirigami|plasma\.components)" is not installed/.test(String(error))) {
                 skip("InteractiveChart needs the optional KDE QML modules")
-                return null
             }
             throw error
         }
@@ -67,7 +66,6 @@ TestCase {
         var point = Object.assign({label: "Mon"}, data.point);
         var chart = createChart({applet: {secondaryTextOpacity: 0.7}, width: 300,
             accent: "blue", points: [point], valueSuffix: "compute hours"});
-        if (!chart) return;
         var focus = chart.nextItemInFocusChain(true);
         focus.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Home);
@@ -102,7 +100,6 @@ TestCase {
                 {provider: "c", label: "Gemini", points: points([0, 0, 0, 0])}],
             seriesColors: {a: Qt.rgba(0, 0.6, 0.8, 1), b: Qt.rgba(0.8, 0.4, 0.2, 1), c: Qt.rgba(0.6, 0.2, 0.7, 1)}
         })
-        if (!chart) return
         failOnWarning(/.*/)
         var focusTarget = chart.nextItemInFocusChain(true)
         var plot = focusTarget.parent
@@ -143,7 +140,6 @@ TestCase {
 
     function test_inspectionReusesHistoryAndMarksOnlyMeasuredDays() {
         var chart = createHistoryChart()
-        if (!chart) return
         failOnWarning(/.*/)
         var focus = chart.nextItemInFocusChain(true)
         var history = findChild(chart, "chartHistory")
@@ -182,7 +178,6 @@ TestCase {
 
     function test_historyRepaintsAfterDataColorAndGeometryChanges() {
         var chart = createHistoryChart()
-        if (!chart) return
         failOnWarning(/.*/)
         var history = findChild(chart, "chartHistory")
         var paints = createTemporaryObject(paintSpyComponent, this, {target: history})
@@ -219,7 +214,6 @@ TestCase {
         var chart = createChart({applet: {secondaryTextOpacity: 0.7, canvasColor: function() { return "#000000" }},
             width: data.width, plotHeight: 108, kind: "line", accent: "blue", points: points,
             lineSeries: [{provider: "codex", iconSource: "view-statistics", iconIsMask: true, points: points}]});
-        if (!chart) return;
         failOnWarning(/.*/);
         var focus = chart.nextItemInFocusChain(true);
         var plot = focus.parent;
@@ -256,7 +250,6 @@ TestCase {
         });
         var chart = createChart({applet: {secondaryTextOpacity: 0.7, canvasColor: function() { return "#000000" }},
             width: 300, plotHeight: 108, kind: "line", accent: "blue", points: points, lineSeries: providers});
-        if (!chart) return;
         failOnWarning(/.*/);
         var plot = chart.nextItemInFocusChain(true).parent;
         mouseMove(plot, plot.width / 2, plot.height / 2);
@@ -273,7 +266,6 @@ TestCase {
         var chart = createChart({applet: {secondaryTextOpacity: 0.7, canvasColor: function() { return "#000000" }},
             width: 300, plotHeight: 48, kind: "line", accent: "blue", points: [{label: "2026-11-13", value: 1}],
             axisLabels: ["$4", "$3", "$2", "$1", "$0"], lineSeries: []});
-        if (!chart) return;
         verify(waitForRendering(chart));
         var plot = chart.nextItemInFocusChain(true).parent;
         var bottom = 0;
@@ -291,7 +283,6 @@ TestCase {
         var chart = createChart({applet: {secondaryTextOpacity: 0.7, canvasColor: function() { return "#000000" }},
             width: 300, kind: "line", accent: "blue", points: [{label: "2026-11-13", value: 1}],
             axisLabels: ["$2", "$1", "$0"], lineSeries: []});
-        if (!chart) return;
         chart.LayoutMirroring.enabled = true;
         chart.LayoutMirroring.childrenInherit = true;
         verify(waitForRendering(chart));
@@ -313,7 +304,6 @@ TestCase {
         var chart = createChart({applet: {secondaryTextOpacity: 0.7, canvasColor: function() { return "#000000" }},
             width: 300, kind: data.kind, accent: "blue", axisLabels: ["2", "1", "0"],
             points: [{label: "2026-11-08", value: 1}, {label: "2026-11-14", value: 2}]});
-        if (!chart) return;
         chart.LayoutMirroring.enabled = data.mirrored;
         chart.LayoutMirroring.childrenInherit = true;
         verify(waitForRendering(chart));
@@ -340,7 +330,6 @@ TestCase {
             width: 480, plotHeight: 144, kind: "line", accent: "blue", points: points,
             axisLabels: ["$4", "$3", "$2", "$1", "$0"],
             lineSeries: [{provider: "codex", points: points}]});
-        if (!chart) return;
         verify(waitForRendering(chart));
         var middle = findChild(chart, "chartMiddleDate");
         verify(middle !== null);
@@ -380,8 +369,6 @@ TestCase {
             accent: "blue",
             kind: data.kind
         })
-        if (!chart)
-            return
         failOnWarning(/.*/)
         var focusTarget = chart.nextItemInFocusChain(true)
         var plot = focusTarget.parent
@@ -420,8 +407,6 @@ TestCase {
             accent: "blue",
             kind: data.kind
         })
-        if (!chart)
-            return
         var focusTarget = chart.nextItemInFocusChain(true)
         var plot = focusTarget.parent
         verify(waitForRendering(chart))
@@ -441,8 +426,6 @@ TestCase {
             points: [{label: "First", value: 1}, {label: "Peak", value: 10}],
             accent: "blue"
         })
-        if (!chart)
-            return
         chart.setThemeTextColor("#ff0000")
         var focusTarget = chart.nextItemInFocusChain(true)
         var plot = focusTarget.parent
@@ -469,8 +452,6 @@ TestCase {
             points: [{label: "First", value: 0}],
             accent: "blue"
         })
-        if (!chart)
-            return
         failOnWarning(/.*/)
         var focusTarget = chart.nextItemInFocusChain(true)
         var plot = focusTarget.parent
@@ -508,11 +489,8 @@ TestCase {
             points: [{label: "2026-08-25", value: 1}],
             accent: "blue"
         })
-        if (!chart)
-            return
         var expected = new Date(2026, 7, 25).toLocaleDateString(Qt.locale(), Locale.ShortFormat)
         compare(chart.pointLabel({label: "2026-08-25"}), expected)
-        verify(expected.indexOf("25") >= 0)
         compare(chart.pointLabel({label: "Week 34"}), "Week 34")
         compare(chart.pointLabel({label: "2026-02-30"}), "2026-02-30")
         compare(chart.pointLabel({label: "2026-08-25T10:00:00Z"}), "2026-08-25T10:00:00Z")
@@ -526,8 +504,6 @@ TestCase {
             points: [{label: "First", value: 2, displayValue: "$2"},
                 {label: "Second", value: 9, displayValue: "$9"}]
         })
-        if (!chart)
-            return
         var label = findChild(chart, "chartPointLabel")
         var value = findChild(chart, "chartPointValue")
         compare(label.text, "Daily peak")
@@ -561,9 +537,6 @@ TestCase {
             accent: "blue",
             valueSuffix: "credits"
         })
-        if (!chart)
-            return
-        verify(chart !== null)
         compare(chart.pointDisplayValue(chart.points[0]), "-3 credits")
     }
 
@@ -585,8 +558,6 @@ TestCase {
             ],
             accent: "blue"
         })
-        if (!chart)
-            return
         compare(chart.chartFraction(-3), 0)
         compare(chart.chartFraction(0), 0.25)
         compare(chart.chartFraction(9), 1)
@@ -603,8 +574,6 @@ TestCase {
             points: [{ label: "Before", value: 0 }],
             accent: "blue"
         })
-        if (!chart)
-            return
         failOnWarning(/.*/)
         compare(chart.pointCount, 1)
         chart.selectedIndex = 0
@@ -631,8 +600,6 @@ TestCase {
         waitForRendering(plot)
     }
 
-    // A line chart strokes a line instead of filling bar gradients: usage
-    // detail sections feed kind "line" from the CLI payload.
     function test_denseBarsInspectAndSelectTheVisibleBar() {
         var points = Array.from({length: 365}, function(_, index) {
             return {label: "Day " + (index + 1), value: index === 5 ? 42 : 0}
@@ -641,7 +608,6 @@ TestCase {
             applet: {secondaryTextOpacity: 0.7, canvasColor: function() { return "#000000" }},
             width: 300, points: points, accent: "blue"
         })
-        if (!chart) return
         var plot = chart.nextItemInFocusChain(true).parent
         tryCompare(plot, "width", 300)
         // The one-pixel bar for Day 6 covers x=5. The neighboring days are zero.
@@ -666,8 +632,6 @@ TestCase {
             accent: "blue",
             kind: "line"
         })
-        if (!chart)
-            return
         failOnWarning(/.*/)
         verify(waitForRendering(chart))
         // One render pass is not guaranteed to have painted the canvas when the
@@ -685,8 +649,6 @@ TestCase {
             accessibleTitle: "Daily history",
             accent: "blue"
         })
-        if (!chart)
-            return
         failOnWarning(/.*/)
         var focusTarget = chart.nextItemInFocusChain(true)
         compare(focusTarget.Accessible.role, Accessible.Graphic)
@@ -734,8 +696,6 @@ TestCase {
             points: [{ label: "First", value: 0 }],
             accent: "blue"
         })
-        if (!chart)
-            return
         failOnWarning(/.*/)
         var focusTarget = chart.nextItemInFocusChain(true)
         var plot = focusTarget.parent
@@ -772,8 +732,6 @@ TestCase {
             accent: "blue",
             selectedIndex: 1
         })
-        if (!chart)
-            return
         var focusTarget = chart.nextItemInFocusChain(true)
         var plot = focusTarget.parent
         verify(typeof plot.requestPaint === "function")
@@ -804,8 +762,6 @@ TestCase {
             axisLabels: ["$0.00", "$60.00", "$120.00"],
             accent: "blue"
         })
-        if (!chart)
-            return
         verify(waitForPolish(chart))
         var metrics = Qt.createQmlObject('import QtQuick; FontMetrics {}', chart)
         verify(metrics !== null)

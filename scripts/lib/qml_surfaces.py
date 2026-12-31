@@ -236,10 +236,11 @@ class Surface:
                 )
 
     def _locate(self, marker: str) -> tuple[Path, str, int]:
+        pattern = re.compile(re.escape(marker) + (r"\b" if marker.startswith("id: ") else ""))
         hits = [
-            (path, text, text.find(marker))
+            (path, text, match.start())
             for path, text in self.texts.items()
-            if marker in text
+            if (match := pattern.search(text))
         ]
         if not hits:
             raise AssertionError(f"missing {marker!r} in surface {self.name}")

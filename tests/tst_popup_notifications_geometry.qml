@@ -66,7 +66,6 @@ TestCase {
         var component = Qt.createComponent(source);
         if (component.status === Component.Error && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Settings geometry checks need the optional KDE QML modules");
-            return null;
         }
         compare(component.status, Component.Ready, component.errorString());
         failOnWarning(/.*/);
@@ -90,10 +89,6 @@ TestCase {
         observedPage = null;
         observedGutter = 0;
         mirroredPage = false;
-    }
-
-    function expectedGutter() {
-        return observedGutter;
     }
 
     // The creation-time roster load is asynchronous: commandRunSerial proves it
@@ -120,7 +115,7 @@ TestCase {
     // the measured controls, so that page checks geometry only.
     function verifyViewportStill(names, checkHeight) {
         verify(positions.length >= 3, "Fewer than three rendered frames were observed");
-        var gutter = expectedGutter();
+        var gutter = observedGutter;
         var padIndex = mirroredPage ? 0 : 1;
         for (var frame = 0; frame < positions.length; frame++) {
             var pads = paddings[frame];
@@ -178,8 +173,6 @@ TestCase {
             cfg_quotaWarningPercent: 80,
             cfg_quotaCriticalPercent: 95
         });
-        if (!page)
-            return;
         var names = ["quotaWarningPercentSpin", "quotaCriticalPercentSpin", "quotaColorScale",
             "quotaWarningLegend", "quotaCriticalLegend", "notifyStatusIncidentsCheck"];
         measuredItems = names.map(function (name) {
@@ -192,8 +185,12 @@ TestCase {
         verifyViewportStill(names, true);
     }
 
-    function test_quotaColorsFollowPendingThresholds_data() {
+    function layoutDirections() {
         return [{tag: "ltr", rtl: false}, {tag: "rtl", rtl: true}];
+    }
+
+    function test_quotaColorsFollowPendingThresholds_data() {
+        return layoutDirections();
     }
 
     function test_quotaColorsFollowPendingThresholds(data) {
@@ -204,8 +201,6 @@ TestCase {
             cfg_quotaWarningPercent: 70,
             cfg_quotaCriticalPercent: 90
         });
-        if (!page)
-            return;
         var scale = findChild(page, "quotaColorScale");
         var warning = findChild(page, "quotaWarningLegend");
         var critical = findChild(page, "quotaCriticalLegend");
@@ -269,8 +264,6 @@ TestCase {
             runtimeConfig: {commandPath: "true"},
             cfg_popupHiddenDetailSections: Sections.serialize(entries)
         });
-        if (!page)
-            return;
         waitForRosterSettled(page);
         compare(page.hiddenDetailProviders, ["codex", "claude"]);
         var disclosure = findChild(page, "hiddenItemsDisclosure");
@@ -296,20 +289,11 @@ TestCase {
     }
 
     function test_popupOpeningKeepsViewportStill_data() {
-        return [
-            {
-                tag: "ltr",
-                rtl: false
-            },
-            {
-                tag: "rtl",
-                rtl: true
-            }
-        ];
+        return layoutDirections();
     }
 
     function test_hiddenItemsExpansionKeepsHorizontalAlignment_data() {
-        return [{tag: "ltr", rtl: false}, {tag: "rtl", rtl: true}];
+        return layoutDirections();
     }
 
     function test_hiddenItemsExpansionKeepsHorizontalAlignment(data) {
@@ -317,7 +301,6 @@ TestCase {
         height = 700;
         mirroredPage = data.rtl;
         var page = createPage("../contents/ui/configPopup.qml", {runtimeConfig: {commandPath: "true"}});
-        if (!page) return;
         waitForRosterSettled(page);
         var disclosure = findChild(page, "hiddenItemsDisclosure");
         var pace = findChild(page, "showPopupPaceCheck");
@@ -346,8 +329,6 @@ TestCase {
             cfg_providerOrder: "",
             cfg_overviewProviderIDs: ""
         });
-        if (!page)
-            return;
         // Let the creation-time roster load settle before driving states, so
         // no late CLI reply can rewrite the roster mid-observation.
         waitForRosterSettled(page);
@@ -407,15 +388,13 @@ TestCase {
         width = 600;
         height = 500;
         var page = createPage(data.source, data.properties);
-        if (!page)
-            return;
         if (data.tag === "popup") {
             // Destroying the page while its creation-time CLI request is
             // still running warns; the "true" command settles immediately.
             waitForRosterSettled(page);
         }
         var view = page.contentItem;
-        var gutter = expectedGutter();
+        var gutter = observedGutter;
         tryCompare(view, "rightPadding", gutter);
         compare(view.leftPadding, 0);
         mirroredPage = true;

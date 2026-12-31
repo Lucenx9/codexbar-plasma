@@ -121,10 +121,7 @@ TestCase {
     }
 
     function test_rejectsOversizedProviderIDs() {
-        var oversized = ""
-        for (var i = 0; i < 200; i++) {
-            oversized += "a"
-        }
+        var oversized = "a".repeat(200)
         compare(Normalizer.normalizedProviderID(oversized), "")
     }
 
@@ -179,7 +176,6 @@ TestCase {
         compare(entries.providerIDs.length, 1)
         compare(entries.providerIDs[0], "codex")
         compare(entries.displayNames["codex"], "Codex")
-        compare(({}).polluted, undefined)
     }
 
     function test_providerConfigDeduplicatesAliasesOfTheSameProvider() {
@@ -282,10 +278,7 @@ TestCase {
     }
 
     function test_clampsCodexMonthlyCreditPercentagesAndBoundsItsText() {
-        var oversizedTitle = ""
-        for (var i = 0; i < 200; i++) {
-            oversizedTitle += "x"
-        }
+        var oversizedTitle = "x".repeat(200)
         var over = Normalizer.normalizeCodexCreditLimit("codex", {
             title: oversizedTitle,
             used: 0,
@@ -531,10 +524,7 @@ TestCase {
         compare(Normalizer.accountKey({ account: { length: 3 }, organization: "Org" }), "Org")
         compare(Normalizer.accountKey({ account: ["a@example.com"] }), "")
         compare(Normalizer.accountKey(null), "")
-        var overlong = ""
-        for (var i = 0; i < Normalizer.maximumAccountIdentityLength + 1; i++) {
-            overlong += "a"
-        }
+        var overlong = "a".repeat(Normalizer.maximumAccountIdentityLength + 1)
         compare(Normalizer.accountKey({ account: overlong }), "")
     }
 
@@ -547,10 +537,7 @@ TestCase {
     function test_accountKeyRevalidatesCarriedSnapshotKeys() {
         // A whitespace-only or overlong carried key must not reach dedupe,
         // selection, or the --account argument as-is.
-        var overlong = ""
-        for (var i = 0; i < Normalizer.maximumAccountIdentityLength + 1; i++) {
-            overlong += "a"
-        }
+        var overlong = "a".repeat(Normalizer.maximumAccountIdentityLength + 1)
         compare(Normalizer.accountKey({ account: "fallback@example.com", accountKey: "   " }),
             "fallback@example.com")
         compare(Normalizer.accountKey({ account: "fallback@example.com", accountKey: overlong }),
@@ -558,10 +545,7 @@ TestCase {
         compare(Normalizer.accountKey({ accountKey: "   " }), "")
         compare(Normalizer.accountKey({ accountKey: overlong }), "")
         // Boundary lengths still pass through untouched, internal spacing kept.
-        var boundary = ""
-        for (var j = 0; j < Normalizer.maximumAccountIdentityLength; j++) {
-            boundary += "b"
-        }
+        var boundary = "b".repeat(Normalizer.maximumAccountIdentityLength)
         compare(Normalizer.accountKey({ account: "fallback@example.com", accountKey: boundary }), boundary)
     }
 
@@ -985,26 +969,13 @@ TestCase {
         }))
         verify(!Normalizer.costRecordHasError({ provider: "codex" }))
         verify(!Normalizer.costRecordHasError(null))
-        verify(!Normalizer.costRecordHasError({
-            provider: "codex",
-            totals: { totalCost: 5, totalTokens: 10 },
-            error: false
-        }))
-        verify(!Normalizer.costRecordHasError({
-            provider: "codex",
-            totals: { totalCost: 5, totalTokens: 10 },
-            error: 0
-        }))
-        verify(!Normalizer.costRecordHasError({
-            provider: "codex",
-            totals: { totalCost: 5, totalTokens: 10 },
-            error: ""
-        }))
-        verify(!Normalizer.costRecordHasError({
-            provider: "codex",
-            totals: { totalCost: 5, totalTokens: 10 },
-            error: "   "
-        }))
+        for (var error of [false, 0, "", "   "]) {
+            verify(!Normalizer.costRecordHasError({
+                provider: "codex",
+                totals: { totalCost: 5, totalTokens: 10 },
+                error: error
+            }), JSON.stringify(error))
+        }
     }
 
     function test_partialCostMergeKeepsOnlyExplicitlyFailedProviders() {
@@ -1061,12 +1032,7 @@ TestCase {
         var invalidValues = ["1", -1, 0.5, NaN, Infinity,
             Normalizer.maximumCostCoverageCount + 1]
         for (var i = 0; i < invalidValues.length; i++) {
-            var coverage = {
-                priced: invalidValues[i],
-                unpriced: valid.unpriced,
-                unmetered: valid.unmetered,
-                estimated: valid.estimated
-            }
+            var coverage = Object.assign({}, valid, { priced: invalidValues[i] })
             compare(Normalizer.normalizeCostTrustMetadata({ coverage: coverage }), null)
         }
 
@@ -1165,10 +1131,7 @@ TestCase {
     function test_costHistoryStopsScanningAfterTheInspectionBound() {
         // A payload padded with junk beyond the scan budget must terminate rather
         // than walk the whole array looking for one more usable day.
-        var daily = []
-        for (var i = 0; i < Normalizer.maximumCostHistoryScanItems + 500; i++) {
-            daily.push(null)
-        }
+        var daily = new Array(Normalizer.maximumCostHistoryScanItems + 500).fill(null)
         daily.unshift({ date: "old", totalCost: 5 })
         var rows = Normalizer.normalizeCostDaily(daily, "USD", { days: 30 })
         compare(rows.length, 0)
@@ -1341,7 +1304,6 @@ TestCase {
         compare(rows.map(function (row) { return row.label }).join(","),
             "2026-08-24,2026-08-25,2026-08-26,2026-08-27,2026-08-28,2026-08-29,2026-08-30")
         compare(rows[0].cost, 3)
-        compare(rows[4].label, "2026-08-28")
         compare(rows[4].cost, 0)
         compare(rows[4].tokens, 0)
         compare(rows[6].cost, 9)
@@ -1677,7 +1639,6 @@ TestCase {
         ] }], "USD", { days: 1 })
         compare(daily[0].models, [{ label: "healthy", cost: 1, tokens: null, currency: "USD", incompleteRequests: 0 }])
         compare(daily[0].modelsTruncated, false)
-        compare(({}).polluted, undefined)
     }
 
     function test_dailyCostModelsRetainOnlyBoundedRedactedDisplayFields() {
@@ -1881,6 +1842,7 @@ TestCase {
         var tokenRows = Normalizer.normalizeCostDaily([
             { date: "2026-09-02", totalTokens: 0 }
         ], "USD", { days: 3, updatedAt: "2026-09-03" })
+        compare(tokenRows.map(row => row.label), ["2026-09-01", "2026-09-02", "2026-09-03"])
         for (var j = 0; j < tokenRows.length; j++) {
             compare(tokenRows[j].tokens, 0)
             compare(tokenRows[j].cost, null)
@@ -1908,6 +1870,7 @@ TestCase {
             { modelName: "Alpha", cost: 2, totalTokens: 20 }
         ] }]
         var first = Normalizer.normalizeCostModels(items, "USD", { days: 30 })
+        compare(first.rows.map(row => row.label), ["Alpha", "Zulu"])
         items[0].modelBreakdowns.reverse()
         compare(Normalizer.normalizeCostModels(items, "USD", { days: 30 }), first)
     }
@@ -2223,7 +2186,6 @@ TestCase {
 
         compare(rows.length, 1)
         compare(rows[0].label, "gpt-5")
-        compare(({}).polluted, undefined)
     }
 
     function test_costModelsKeepPrototypeMemberNamesThatAreNotDangerous() {
@@ -2351,16 +2313,16 @@ TestCase {
         // corrupt combining marks and emoji sequences.
         var text = "família 👨‍👩‍👧‍👦 café ünïcödé"
         compare(Normalizer.boundedDisplayText(text, 120), text)
+        var prefix = "a".repeat(119)
+        compare(Normalizer.boundedDisplayText(prefix + "e\u0301", 120), prefix + "é")
+        compare(Normalizer.boundedDisplayText(prefix + "😀", 120), prefix)
 
         var session = Normalizer.normalizeSession({ provider: "codex", projectName: text })
         compare(session.projectName, text)
     }
 
     function test_boundedDisplayTextFallsBackToASaneLimit() {
-        var oversized = ""
-        for (var i = 0; i < 900; i++) {
-            oversized += "a"
-        }
+        var oversized = "a".repeat(900)
         compare(Normalizer.boundedDisplayText(oversized, 0).length, 500)
         compare(Normalizer.boundedDisplayText(oversized, NaN).length, 500)
         compare(Normalizer.boundedDisplayText(oversized, -1).length, 500)

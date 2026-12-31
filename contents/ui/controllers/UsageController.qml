@@ -222,7 +222,6 @@ Item {
             for (var i = 0; i < sourceNames.length; i++) {
                 finishUsageCommandSource(sourceNames[i]);
             }
-            return sourceNames.length;
         }
 
         function scheduleUsageRefresh() {

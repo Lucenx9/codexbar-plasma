@@ -38,7 +38,8 @@ command -v xgettext >/dev/null 2>&1 || {
 
 # Read from the one source list in scripts/lib/qml_surfaces.py so a new or moved
 # QML file cannot silently drop its translatable strings from the catalog.
-mapfile -t QML_SOURCES < <(cd "$ROOT_DIR" && python3 scripts/lib/qml_surfaces.py files all | sed "s|^${ROOT_DIR}/||")
+mapfile -t QML_SOURCES < <(cd "$ROOT_DIR" && python3 scripts/lib/qml_surfaces.py files all)
+QML_SOURCES=("${QML_SOURCES[@]#"$ROOT_DIR"/}")
 if [[ "${#QML_SOURCES[@]}" -eq 0 ]]; then
   echo "scripts/lib/qml_surfaces.py produced no files for surface 'all'" >&2
   exit 1
@@ -46,7 +47,6 @@ fi
 
 generate_catalog() {
   local output="$1"
-  mkdir -p "$(dirname "$output")"
   {
     cat <<'HEADER'
 # CodexBar Plasma translation template.

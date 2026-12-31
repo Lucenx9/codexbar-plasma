@@ -6,6 +6,8 @@ TestCase {
     name: "CostRefreshPolicy"
 
     readonly property double hourMs: 60 * 60 * 1000
+    readonly property double evening: new Date(2026, 11, 4, 23, 55).getTime()
+    readonly property double nextMorning: evening + 10 * 60 * 1000
 
     function test_missingCommandClearsEvenForAForcedRefresh() {
         compare(CostRefreshPolicy.refreshAction(false, true, true, CostRefreshPolicy.scanAttempt(0), hourMs), "clear")
@@ -53,11 +55,8 @@ TestCase {
     }
 
     function test_bucketDayGroupsOneLocalDay() {
-        var now = new Date()
-        var evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 55, 0, 0).getTime()
-        var night = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0, 0).getTime()
-        var morning = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 5, 0, 0).getTime()
-        var nextMorning = evening + 10 * 60 * 1000
+        var night = new Date(2026, 11, 4, 23, 59).getTime()
+        var morning = new Date(2026, 11, 4, 0, 5).getTime()
         compare(CostRefreshPolicy.bucketDayForMs(evening), CostRefreshPolicy.bucketDayForMs(night))
         verify(CostRefreshPolicy.bucketDayForMs(evening).length > 0)
         verify(CostRefreshPolicy.bucketDayForMs(morning).length > 0)
@@ -67,9 +66,6 @@ TestCase {
     }
 
     function test_newBucketDayNeedsTwoValidDays() {
-        var now = new Date()
-        var evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 55, 0, 0).getTime()
-        var nextMorning = evening + 10 * 60 * 1000
         var attempt = CostRefreshPolicy.scanAttempt(evening)
         verify(CostRefreshPolicy.isNewBucketDay(attempt, nextMorning))
         verify(!CostRefreshPolicy.isNewBucketDay(attempt, evening + 2 * 60 * 1000))
@@ -78,9 +74,6 @@ TestCase {
     }
 
     function test_dayChangeRefreshesEvenWithinTheHour() {
-        var now = new Date()
-        var evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 55, 0, 0).getTime()
-        var nextMorning = evening + 10 * 60 * 1000
         compare(CostRefreshPolicy.refreshAction(true, false, false, CostRefreshPolicy.scanAttempt(evening), nextMorning), "start")
     }
 
@@ -94,9 +87,6 @@ TestCase {
     }
 
     function test_dayChangeNeverReplacesAnActiveScan() {
-        var now = new Date()
-        var evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 55, 0, 0).getTime()
-        var nextMorning = evening + 10 * 60 * 1000
         compare(CostRefreshPolicy.refreshAction(true, true, false, CostRefreshPolicy.scanAttempt(evening), nextMorning), "keep")
         compare(CostRefreshPolicy.refreshAction(false, true, true, CostRefreshPolicy.scanAttempt(evening), nextMorning), "clear")
     }

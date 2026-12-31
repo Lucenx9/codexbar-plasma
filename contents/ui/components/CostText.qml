@@ -162,18 +162,7 @@ QtObject {
     }
 
     function costLine(label, cost, tokens, currency, valueMode) {
-        var numericCost = Normalizer.strictFiniteNumber(cost)
-        var numericTokens = Normalizer.strictFiniteNumber(tokens)
-        var hasCost = isFinite(numericCost)
-        var costValue = hasCost ? AnalysisAmounts.amountText(root.numberFormat, numericCost, currency) : "-"
-        if (hasCost) {
-            costValue = qualifiedCostValue(costValue, valueMode)
-        }
-        if (isFinite(numericTokens)) {
-            return i18n("%1: %2", label,
-                [costValue, usageCountText(numericTokens, "tokens")].join(" \u00b7 "))
-        }
-        return i18n("%1: %2", label, costValue)
+        return i18n("%1: %2", label, costValueLine(cost, tokens, currency, valueMode))
     }
 
     function usageCountText(value, unit, roundDown) {

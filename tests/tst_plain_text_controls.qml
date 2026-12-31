@@ -15,9 +15,6 @@ TestCase {
         }
         return text;
     }
-    function i18np(singular, plural, count) {
-        return i18n(count === 1 ? singular : plural, count);
-    }
 
     readonly property string activeMarkup: "Status <img src=\"http://127.0.0.1/probe\"> & <test-org>"
 

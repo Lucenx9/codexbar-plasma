@@ -16,6 +16,56 @@ sys.path.insert(0, str(ROOT / "scripts/lib"))
 from compile_translations import compile_catalogs
 from qml_surfaces import Surface
 
+
+COST_CATALOG_QML = '''import QtQuick
+import QtTest
+import "SOURCE_URL/CostAmounts.mjs" as CostAmounts
+import "SOURCE_URL/components" as Components
+TestCase {
+    id: testCase
+    name: "ProviderCostDetailsCatalogs"
+    Components.ProviderCostDetails {
+        id: providerCostDetails
+        numberFormat: testCase.costNumberFormat
+        function i18n(source) { return testCase.i18n.apply(testCase, arguments); }
+        function i18np(one, many, count) { return testCase.i18np(one, many, count); }
+    }
+    property var messages: ({})
+    property var plurals: ({})
+    property var costNumberFormat: CostAmounts.numberFormat(",", ".")
+    function i18n(source) {
+        var text = messages[source] || source;
+        for (var i = 1; i < arguments.length; i++)
+            text = text.replace("%" + i, String(arguments[i]));
+        return text;
+    }
+    function i18np(one, many, count) {
+        compare(one, "%1 available");
+        compare(many, "%1 available");
+        return plurals[count].replace("%1", String(count));
+    }
+    function test_sections_data() { return CASES; }
+    function test_sections(data) {
+        messages = data.messages;
+        plurals = data.plurals;
+        for (var row of data.rows)
+            compare(providerCostDetails.costSection(row.provider, row.cost), row.expected, row.provider);
+        for (var count of data.counts)
+            compare(providerCostDetails.resetSection("codex", {availableCount: count.input}), count.expected);
+        compare(providerCostDetails.resetSection("claude", {availableCount: 2}), null);
+        compare(providerCostDetails.resetSection("codex", {availableCount: 0}), null);
+        var monthly = providerCostDetails.creditLimitRow({title: "", used: 0, remaining: 1000,
+            limit: 1000, usedPercent: 0, leftPercent: 100, resetsAt: "future-reset"});
+        compare(monthly.label, data.monthlyTitle);
+        compare(monthly.summaryText, data.monthlySummary);
+        compare(monthly.usedPercent, 0);
+        compare(monthly.leftPercent, 100);
+        compare(monthly.resetsAt, "future-reset");
+    }
+}
+'''
+
+
 class ProviderCostPresentationTests(unittest.TestCase):
     def test_cost_and_reset_details_preserve_translated_sections(self):
         with tempfile.TemporaryDirectory(prefix="codexbar-cost-labels-") as temporary:
@@ -76,53 +126,8 @@ class ProviderCostPresentationTests(unittest.TestCase):
                               "rows": rows, "counts": counts,
                               "monthlyTitle": text("Monthly credit limit"),
                               "monthlySummary": text("Used: %1, remaining: %2 of %3", "0", "1,000", "1,000")})
-            qml = '''import QtQuick
-import QtTest
-import "SOURCE_URL/CostAmounts.mjs" as CostAmounts
-import "SOURCE_URL/components" as Components
-TestCase {
-    id: testCase
-    name: "ProviderCostDetailsCatalogs"
-    Components.ProviderCostDetails {
-        id: providerCostDetails
-        numberFormat: testCase.costNumberFormat
-        function i18n(source) { return testCase.i18n.apply(testCase, arguments); }
-        function i18np(one, many, count) { return testCase.i18np(one, many, count); }
-    }
-    property var messages: ({})
-    property var plurals: ({})
-    property var costNumberFormat: CostAmounts.numberFormat(",", ".")
-    function i18n(source) {
-        var text = messages[source] || source;
-        for (var i = 1; i < arguments.length; i++)
-            text = text.replace("%" + i, String(arguments[i]));
-        return text;
-    }
-    function i18np(one, many, count) {
-        return plurals[count].replace("%1", String(count));
-    }
-    function test_sections_data() { return CASES; }
-    function test_sections(data) {
-        messages = data.messages;
-        plurals = data.plurals;
-        for (var row of data.rows)
-            compare(providerCostDetails.costSection(row.provider, row.cost), row.expected, row.provider);
-        for (var count of data.counts)
-            compare(providerCostDetails.resetSection("codex", {availableCount: count.input}), count.expected);
-        compare(providerCostDetails.resetSection("claude", {availableCount: 2}), null);
-        compare(providerCostDetails.resetSection("codex", {availableCount: 0}), null);
-        var monthly = providerCostDetails.creditLimitRow({title: "", used: 0, remaining: 1000,
-            limit: 1000, usedPercent: 0, leftPercent: 100, resetsAt: "future-reset"});
-        compare(monthly.label, data.monthlyTitle);
-        compare(monthly.summaryText, data.monthlySummary);
-        compare(monthly.usedPercent, 0);
-        compare(monthly.leftPercent, 100);
-        compare(monthly.resetsAt, "future-reset");
-    }
-}
-'''
             fixture = directory / "tst_provider_cost_catalogs.qml"
-            fixture.write_text(qml.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
+            fixture.write_text(COST_CATALOG_QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
                                .replace("CASES", json.dumps(cases)))
             result = subprocess.run(
                 [os.environ.get("QMLTESTRUNNER", "/usr/lib/qt6/bin/qmltestrunner"), "-input", str(fixture)],
@@ -340,8 +345,6 @@ import QtTest
 import "SOURCE_URL/CostPresentation.mjs" as CostPresentation
 TestCase {
     name: "MainCostMetric"
-    // QML rejects a property named Plasmoid, so the harness rewrites the
-    // configuration write; see the substitution above.
     property var costConfiguration: ({})
     property int maximumCostHistoryPoints: 365
     SOURCE_FUNCTIONS
@@ -352,7 +355,10 @@ TestCase {
         compare(costConfiguration.costHistoryPeriod, "month-to-date");
         setCostHistoryPeriod("bogus");
         compare(costConfiguration.costHistoryPeriod, "");
+        setCostHistoryDays(30);
+        compare(costConfiguration.costHistoryDays, 30);
         setCostHistoryPeriod("all");
+        compare(costConfiguration.costHistoryPeriod, "all");
         setCostHistoryDays(30);
         compare(costConfiguration.costHistoryDays, 30);
         compare(costConfiguration.costHistoryPeriod, "");

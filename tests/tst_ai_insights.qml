@@ -258,11 +258,11 @@ TestCase {
 
     function test_commandRejectsUnsafeInputs() {
         var script = "file:///opt/pkg/scripts/ai-insights.py"
-        compare(AiInsightsProtocol.command(script, "generate", {provider: "openrouter", model: "openrouter/auto", snapshot: "{}"}), "")
-        compare(AiInsightsProtocol.command(script, "generate", {provider: "openai", model: "$(id)", snapshot: "{}"}), "")
+        var request = "0123456789abcdef0123456789abcdef"
+        compare(AiInsightsProtocol.command(script, "generate", {provider: "openrouter", model: "openrouter/auto", request: request}), "")
+        compare(AiInsightsProtocol.command(script, "generate", {provider: "openai", model: "$(id)", request: request}), "")
         compare(AiInsightsProtocol.command(script, "generate", {provider: "openai", model: "gpt-x", request: "../private"}), "")
-        compare(AiInsightsProtocol.command(script, "generate", {provider: "openai", model: "gpt-x",
-            snapshot: new Array(AiInsightsProtocol.maximumSnapshotLength + 2).join("x")}), "")
+        compare(AiInsightsProtocol.command(script, "generate", {provider: "openai", model: "gpt-x"}), "")
         for (var action of ["shell", "__proto__", "constructor", "toString", ["models"], {action: "models"}, null]) {
             compare(AiInsightsProtocol.command(script, action, {provider: "openai"}), "")
         }
@@ -270,7 +270,7 @@ TestCase {
         var ollama = AiInsightsProtocol.command(script, "models", {provider: "ollama", endpoint: "http://x'; id; '"})
         verify(ollama.indexOf("--endpoint 'http://x'\\''; id; '\\'''") > 0, ollama)
         compare(AiInsightsProtocol.command(script, "generate", {provider: "ollama", model: "llama3",
-            endpoint: new Array(AiInsightsProtocol.maximumEndpointLength + 2).join("x"), snapshot: "{}"}), "")
+            endpoint: "x".repeat(AiInsightsProtocol.maximumEndpointLength + 1), request: request}), "")
     }
 
     function test_preparedInputRequiresSuccessfulBoundedLocalDescriptor() {

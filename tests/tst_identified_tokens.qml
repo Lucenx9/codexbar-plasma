@@ -81,7 +81,6 @@ TestCase {
     }
     function test_localAggregateNeverExportsIdentities() {
         var value = ledger();
-        var before = JSON.stringify(value);
         var result = decode(value);
         compare(result.outcome, "data");
         compare(result.snapshot.totalTokens, 320);
@@ -92,11 +91,9 @@ TestCase {
         compare(result.snapshot.startUnixMs, plan().startUnixMs);
         verify(!/records|reports|host|costUSD|"id"/.test(JSON.stringify(result)));
         verify(JSON.stringify(result).indexOf("a".repeat(64)) === -1);
-        compare(JSON.stringify(value), before);
     }
     function test_schema2LocalTokensDoNotInventPrices() {
         var value = ledger2();
-        var before = JSON.stringify(value);
         var result = decode(value);
         compare(result.outcome, "data");
         compare(result.snapshot.totalTokens, 320);
@@ -104,7 +101,6 @@ TestCase {
         compare(result.snapshot.apiEstimateUSD, null);
         compare(result.snapshot.unpricedRequestCount, null);
         verify(!/records|model|pricingMode|includedInPlan/.test(JSON.stringify(result)));
-        compare(JSON.stringify(value), before);
     }
     function test_schema2UsesOnlyTheCliEstimate_data() {
         return [{tag: "priced", amount: 0.0125, unpriced: 0},
@@ -149,11 +145,20 @@ TestCase {
         compare(result.snapshot.conflictCount, 50000);
         compare(result.snapshot.totalTokens, 0);
         verify(result.snapshot.requestsPartial);
+        value.conflictingIDs.push("f".repeat(64));
+        compare(decode(value).outcome, "unsupported");
+    }
+    function test_recordCountLimitBeforeSerialization() {
+        // Full records exceed the JSON size limit before reaching this count.
+        var value = ledger(new Array(50000));
+        verify(Identified.ledgerMetadataValid(value, plan()));
+        value.records.push(row("a", 100));
+        verify(!Identified.ledgerMetadataValid(value, plan()));
     }
     function test_invalidLedgers_data() {
         return ["provider", "start", "end", "timestamp", "cache", "reasoning", "negative",
             "fractional", "coerced", "unsafe", "overflow", "sumOverflow", "duplicate", "duplicateConflict", "digest",
-            "records", "conflicts", "excluded", "partial", "manyRecords", "manyConflicts"].map(function(tag) { return {tag: tag}; });
+            "records", "conflicts", "excluded", "partial"].map(function(tag) { return {tag: tag}; });
     }
     function test_invalidLedgers(data) {
         var value = ledger();
@@ -177,8 +182,6 @@ TestCase {
         case "conflicts": value.conflictingIDs = {}; break;
         case "excluded": value.excludedCount = "0"; break;
         case "partial": value.partial = 0; break;
-        case "manyRecords": value.records = new Array(50001).fill(null); break;
-        case "manyConflicts": value.conflictingIDs = new Array(50001).fill("a".repeat(64)); break;
         }
         compare(decode(value).outcome, "unsupported");
     }

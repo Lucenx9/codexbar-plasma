@@ -81,7 +81,7 @@ require_text "check gate" "$CHECK_GATE" "needs: [scope, lint, check-runtime]"
 require_text "check gate" "$CHECK_GATE" "python3 scripts/ci_scope.py --gate check"
 require_text "smoke gate" "$SMOKE_GATE" "if: always()"
 require_text "smoke gate" "$SMOKE_GATE" "needs: [scope, smoke-runtime]"
-require_text "smoke gate" "$SMOKE_GATE" "python3 scripts/ci_scope.py --gate"
+require_text "smoke gate" "$SMOKE_GATE" "python3 scripts/ci_scope.py --gate smoke"
 require_text "release job" "$RELEASE_JOB" "if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
 require_text "release job" "$RELEASE_JOB" "needs: [check, smoke]"
 require_text "release job" "$RELEASE_JOB" "contents: write"
@@ -109,7 +109,7 @@ fi
 # A mutable tag lets a compromised action release run in CI with repository
 # credentials. Check the property, not two specific SHAs: a pinned bump must
 # pass, and a new unpinned `uses:` in any workflow must fail.
-unpinned_actions="$(grep -hE '^[[:space:]-]*uses:' "${ROOT_DIR}"/.github/workflows/*.yml \
+unpinned_actions="$(grep -rhE '^[[:space:]-]*uses:' --include='*.yml' --include='*.yaml' "${ROOT_DIR}/.github/workflows" \
   | grep -vE 'uses:[[:space:]]*(\./|docker://)' \
   | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' || true)"
 if [[ -n "$unpinned_actions" ]]; then
@@ -126,30 +126,10 @@ for qml_file in "$PROVIDERS_QML" "$POPUP_QML" "$DIAGNOSTICS_QML"; do
 done
 require_in_surface applet "SafeText.cliMessage"
 require_in_surface providers "SafeText.cliMessage"
-# Plain wrapper escaping is executed by tests/tst_plain_text_controls.qml
-# with hostile markup (including the styled CheckBox mnemonic label read
-# through a binding mirror, and the PlainText format of the label wrappers),
-# so the literal bindings are not pinned here. CopyableValue tooltip text and
-# anchoring are executed by tests/tst_visual_layout.qml
-# (test_copyableValueTooltipsEscapeAndAnchorToButton) with a hostile
-# accessible name.
-# The explicit tooltip anchor stays pinned here: the tooltips are declared
-# inside the copy button, so deleting the parent line changes no observable
-# behavior and no executed test can tell it apart. Reparenting to another
-# item does go red in the layout test above.
+# A tooltip declared inside copyButton would still inherit its parent without the explicit anchor.
 require_in_surface applet "parent: copyButton"
-# The accounts delegate stays the safe button: tests/tst_visual_layout.qml
-# (accountDelegatesStaySafeKeyboardButtons plus the long-account-button rows)
-# instantiates the real panel, so swapping the delegate type fails creation
-# and goes red there instead of passing vacuously.
 require_in_surface popup "Kirigami.MnemonicData.label: SafeText.plainTextAsMnemonicRichText(modelData.displayName)"
 require_in_surface panel "Kirigami.MnemonicData.label: SafeText.plainTextAsMnemonicRichText(modelData.displayName)"
-# The compact status tooltip is executed by tests/tst_visual_layout.qml
-# (test_compactStatusTooltipEscapesIncidentText): removing its PlainToolTip
-# leaves zero tooltips and goes red there.
-# The spend heatmap readout is executed by tests/test_cost_sections.py
-# (test_spendViewPresentsCostsAndControls): removing its PlainToolTip
-# leaves zero tooltips and goes red there.
 
 reject_raw_text_control() {
   local pattern="$1"
@@ -221,7 +201,6 @@ require_definition_where_used applet hasOwnKey
 require_definition_where_used applet isUnsafeObjectKey
 require_definition_where_used applet copyObject
 require_definition_where_used applet shellQuote
-require_definition_where_used providers hasOwnKey
 
 # The guards themselves live once. `require_definition_where_used` above keeps
 # every calling file bound to a declaration; these assert the declaration is a
@@ -244,10 +223,6 @@ require_in_file "${ROOT_DIR}/contents/ui/ProviderSnapshot.js" 'var providerID = 
 # Guards.js is not part of the providers surface, so assert the delegation here;
 # the filtering rule itself is covered by tests/tst_guards.qml.
 require_definition_where_used providers hasOwnKey "Guards.hasOwnKey(item, key)"
-# The pure planners and their adversarial command rules are covered by
-# tst_provider_descriptor.qml. The config page's planner wiring is executed by
-# tests/test_secret_prompt_lifecycle.py, which rejects unplannable writes,
-# actions and prompts instead of running them.
 # A descriptor secret must never reach a command line at all. /proc/<pid>/cmdline
 # is world-readable, so routing the value through `sh -c script _ "$secret"`
 # leaks it exactly like an expanded `{value}` placeholder would. Only

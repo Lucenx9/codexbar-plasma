@@ -2,31 +2,28 @@
 .import "Guards.js" as Guards
 .import "ProviderOrder.js" as ProviderOrder
 
-// The persisted panel selection: an empty value keeps the automatic behavior
-// (every enabled provider, in display order), while any stored value means the
-// panel shows only the listed providers. noneValue stores an explicit empty
-// selection so "no providers in the panel" survives a settings round trip.
-var noneValue = "__none__";
-
 var automaticMeterLimit = 4;
+var noneValue = ProviderOrder.noneValue;
 
+// Named functions keep the shared selection API visible to qmllint.
 function selectionActive(value) {
-    return String(value || "").trim().length > 0;
+    return ProviderOrder.selectionActive(value);
+}
+
+function configuredProviderIDs(value) {
+    return ProviderOrder.configuredSelection(value);
+}
+
+function toggledSelection(orderedProviderIDs, selectedProviderIDs, providerID, checked) {
+    return ProviderOrder.toggledSelection(orderedProviderIDs, selectedProviderIDs, providerID, checked);
+}
+
+function selectionText(providerIDs) {
+    return ProviderOrder.selectionText(providerIDs);
 }
 
 function meterCandidateLimit(value) {
     return selectionActive(value) ? ProviderOrder.maximumProviderItems : automaticMeterLimit;
-}
-
-function configuredProviderIDs(value) {
-    if (!selectionActive(value)) {
-        return [];
-    }
-    var raw = String(value).trim();
-    if (raw === noneValue) {
-        return [];
-    }
-    return ProviderOrder.configuredProviderIDs(raw);
 }
 
 function usesExtendedSelection(value) {
@@ -56,16 +53,4 @@ function filteredItems(items, value) {
         }
     }
     return result;
-}
-
-function toggledSelection(orderedProviderIDs, selectedProviderIDs, providerID, checked) {
-    var selected = Array.isArray(selectedProviderIDs) ? selectedProviderIDs : [];
-    var next = ProviderOrder.toggledSelection(orderedProviderIDs, selected, providerID, checked);
-    // Reject an oversized write before the parser can drop trailing saved IDs.
-    return next.length <= ProviderOrder.maximumProviderItems ? next : selected.slice(0);
-}
-
-function selectionText(providerIDs) {
-    var selected = Array.isArray(providerIDs) ? providerIDs : [];
-    return selected.length > 0 ? selected.join(",") : noneValue;
 }

@@ -56,7 +56,6 @@ TestCase {
         var component = Qt.createComponent("../contents/ui/configPanel.qml");
         if (component.status === Component.Error && /module "org\.kde\.[^"]+" is not installed/.test(component.errorString())) {
             skip("Panel geometry checks need the optional KDE QML modules");
-            return null;
         }
         compare(component.status, Component.Ready, component.errorString());
         failOnWarning(/.*/);
@@ -126,8 +125,6 @@ TestCase {
         var page = createPage({
             "font.pixelSize": data.fontSize
         });
-        if (!page)
-            return;
         var names = ["panelSettingsPreview", "panelStandardStyle", "panelAdditionalButton", "panelAdvancedButton"];
         measuredItems = names.map(function (name) {
             var item = findChild(page, name);
@@ -168,8 +165,6 @@ TestCase {
             cfg_panelQuotaLane: "secondary",
             cfg_showPercentInPanel: true
         });
-        if (!page)
-            return;
         var additional = findChild(page, "panelAdditionalButton");
         additional.forceActiveFocus();
         keyClick(Qt.Key_Space);
@@ -208,8 +203,6 @@ TestCase {
         width = 600;
         height = 500;
         var page = createPage();
-        if (!page)
-            return;
         verify(waitForRendering(page));
         var view = page.scrollView;
         var left = view.leftPadding;
@@ -228,7 +221,6 @@ TestCase {
 
     function test_spendBudgetCanBeEnabledFromKeyboard() {
         var page = createPage({additionalExpanded: true, advancedExpanded: true});
-        if (!page) return;
         var check = findChild(page, "panelSpendCheck");
         verify(check !== null && check.visible);
         compare(page.cfg_showSpendInPanel, false);
@@ -245,7 +237,6 @@ TestCase {
 
     function test_autoQuotaLabelCanBeToggledAndRetainsHiddenPendingValue() {
         var page = createPage({additionalExpanded: true, cfg_showPercentInPanel: true});
-        if (!page) return;
         var check = findChild(page, "panelAutoQuotaLabelCheck");
         verify(check !== null);
         compare(page.cfg_showAutoQuotaLabel, false);

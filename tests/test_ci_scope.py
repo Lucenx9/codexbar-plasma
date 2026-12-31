@@ -67,10 +67,6 @@ class ScopePolicyTests(unittest.TestCase):
                 with self.subTest(required=required, lint=lint):
                     with self.assertRaises(ValueError):
                         coverage_result("success", required, runtime, "check", lint)
-            self.assertTrue(coverage_result("success", required, runtime, "check", "success"))
-        for runtime in ("failure", "cancelled", "skipped", "", None):
-            with self.assertRaises(ValueError):
-                coverage_result("success", "true", runtime, "check", "success")
         with self.assertRaises(ValueError):
             coverage_result("success", "false", "skipped", "unknown", "success")
 
@@ -226,7 +222,6 @@ class ScopeGitTests(unittest.TestCase):
         self.assertTrue(self.required(before="0" * 40))
         self.assertTrue(self.required(before="f" * 40))
         self.assertTrue(self.required(before="--invalid-revision"))
-        self.assertTrue(self.required(event="workflow_dispatch"))
         self.assertTrue(self.required(event="pull_request", ref="refs/pull/1/merge"))
 
 

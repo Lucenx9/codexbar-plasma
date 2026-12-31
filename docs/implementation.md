@@ -523,7 +523,10 @@ clock also runs without providers, since local cost history and AI Insights use 
 
 `PanelProviders.js` filters only panel meters, text and tooltip roster. Empty
 stored text means automatic/all enabled, `__none__` means none, and absent IDs
-stay saved. Automatic mode offers up to four eligible meters. Manual mode
+stay saved. IDs containing commas or equal to `__none__` cannot round-trip
+through the saved selections or provider order. Keep them out of manual
+choices without hiding otherwise valid automatic roster entries.
+Automatic mode offers up to four eligible meters. Manual mode
 offers eligible meters in roster order and preserves saved IDs at the parser's
 capacity. An empty manual roster suppresses panel text. Automatic mode retains
 its loading/no-data fallback.

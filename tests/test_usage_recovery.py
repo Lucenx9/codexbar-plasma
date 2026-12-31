@@ -295,7 +295,8 @@ TestCase {
         verify(!subject.errorArt.visible);
         verify(!subject.loadingRow.visible);
         verify(subject.errorScroll.visible);
-        subject.applet.loading = false;
+        subject.applet.errorText = "";
+        verify(subject.loadingRow.visible);
         subject.applet.providers = [{provider: "codex"}];
         verify(!subject.loadingRow.visible);
     }
@@ -353,16 +354,23 @@ TestCase {
 '''
 
 
+def main_functions(source, names):
+    functions = []
+    for name in names:
+        signature = re.search(r"function " + name + r"\([^)]*\)\s*\{", source)
+        body = Surface._match_braces(source, signature.end() - 1)
+        functions.append(signature.group(0) + body + "}")
+    return "\n".join(functions)
+
+
 class UsageRecoveryTests(unittest.TestCase):
     def test_popup_actions_and_owner_guards(self):
         surface = Surface("applet", ROOT)
-        source = (ROOT / "contents/ui/main.qml").read_text()
-        functions = []
-        for name in ("retryUsage", "performAction", "prepareCli", "usageErrorKind", "usageErrorText", "usageRecoveryHint", "privateErrorText"):
-            signature = re.search(r"function " + name + r"\([^)]*\)", source).group(0)
-            functions.append(signature + " {" + surface.function_body(name) + "}")
+        functions = main_functions(surface.texts[ROOT / "contents/ui/main.qml"], (
+            "retryUsage", "performAction", "prepareCli", "usageErrorKind", "usageErrorText",
+            "usageRecoveryHint", "privateErrorText"))
         # Only the native configuration action and refresh effect are observed.
-        functions = "\n".join(functions).replace("Plasmoid.internalAction", "nativeHost.internalAction")
+        functions = functions.replace("Plasmoid.internalAction", "nativeHost.internalAction")
         qml = QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
         qml = qml.replace("SOURCE_FUNCTIONS", functions)
         qml = qml.replace("SOURCE_ACTIONS", "\n".join(
@@ -381,19 +389,15 @@ class UsageRecoveryTests(unittest.TestCase):
         qml = qml.replace("LOADING_ROW", surface.id_block("providerUsageLoadingRow").replace(
             "PlainPlasmaLabel {", "Components.PlainPlasmaLabel {"))
         # The production condition itself, so the test cannot drift from it.
-        representation = (ROOT / "contents/ui/components/FullRepresentation.qml").read_text()
-        condition = re.search(
-            r"readonly property bool commandPathMissing:.*?(?=\n\n)", representation, re.S)
-        assert condition, "commandPathMissing must stay a single readonly property"
-        qml = qml.replace("SOURCE_MISSING_PROPERTY", condition.group(0))
-        error_condition = re.search(
-            r"readonly property bool globalErrorActive:.*?(?=\n\n)", representation, re.S)
-        assert error_condition
-        qml = qml.replace("SOURCE_ERROR_PROPERTY", error_condition.group(0))
-        raw_error = re.search(
-            r"readonly property string providerErrorRaw:.*?(?=\n\n)", representation, re.S)
-        assert raw_error
-        qml = qml.replace("SOURCE_PROVIDER_ERROR_PROPERTY", raw_error.group(0))
+        representation = surface.texts[ROOT / "contents/ui/components/FullRepresentation.qml"]
+        for kind, name, placeholder in (
+            ("bool", "commandPathMissing", "SOURCE_MISSING_PROPERTY"),
+            ("bool", "globalErrorActive", "SOURCE_ERROR_PROPERTY"),
+            ("string", "providerErrorRaw", "SOURCE_PROVIDER_ERROR_PROPERTY"),
+        ):
+            binding = re.search(rf"readonly property {kind} {name}:.*?(?=\n\n)", representation, re.S)
+            self.assertIsNotNone(binding, f"missing readonly property {name}")
+            qml = qml.replace(placeholder, binding.group(0))
         qml = qml.replace(
             "parent: applet.presentedProviderData ? providerErrorSlot\n"
             "            : applet.overviewSelected ? overviewErrorSlot : emptyErrorSlot",
@@ -412,25 +416,19 @@ class UsageRecoveryTests(unittest.TestCase):
 
     def test_popup_menu_offers_accounts_and_docs(self):
         surface = Surface("applet", ROOT)
-        main = ROOT / "contents/ui/main.qml"
-        source = main.read_text()
+        source = surface.texts[ROOT / "contents/ui/main.qml"]
         # Closing the popup dismisses account discovery explanations.
         self.assertRegex(source, r"onExpandedChanged: function\(expanded\) \{\s*if \(!expanded\) \{\s*"
                                  r"accountsController\.dismissNotices\(\)\s*collapseStatusComponents\(\)")
         self.assertIn("onSelectedProviderIDChanged: collapseStatusComponents()", source)
-        surface.texts = {main: source}
-        functions = []
-        for name in ("actionRows", "providerAccountAction", "providerDocsUrl",
-                     "providerLoginUrl", "providerStatusUrl", "safeStatusUrl",
-                     "providerKey", "providerMapKey", "accountLoadingForProvider",
-                     "accountAvailabilityForProvider", "performAction",
-                     "toggleStatusComponents", "finishStatusComponents",
-                     "collapseStatusComponents", "statusComponentsExpanded",
-                     "toggleStatusComponentGroup"):
-            signature = re.search(r"function " + name + r"\([^)]*\)", source).group(0)
-            functions.append(signature + " {" + surface.function_body(name) + "}")
+        functions = main_functions(source, (
+            "actionRows", "providerAccountAction", "providerDocsUrl", "providerLoginUrl",
+            "providerStatusUrl", "safeStatusUrl", "providerKey", "providerMapKey",
+            "accountLoadingForProvider", "accountAvailabilityForProvider", "performAction",
+            "toggleStatusComponents", "finishStatusComponents", "collapseStatusComponents",
+            "statusComponentsExpanded", "toggleStatusComponentGroup"))
         qml = MENU_QML.replace("SOURCE_URL", (ROOT / "contents/ui").as_uri())
-        qml = qml.replace("SOURCE_FUNCTIONS", "\n        ".join(functions))
+        qml = qml.replace("SOURCE_FUNCTIONS", functions)
         # The status action opens through the host guard; route the external
         # open through a harness recorder the same way the update tests do.
         qml = qml.replace("Qt.openUrlExternally(", "recordOpenedUrl(")
@@ -560,10 +558,11 @@ TestCase {
         compare(root.statusComponentGroups, ["APIs"]);
         root.performAction("status-page");
         compare(root.openedUrls, [root.providerStatusUrl(data.provider)]);
+        var cancelledBefore = statusComponentsProcess.cancelled;
         root.performAction(row);
         compare(root.statusComponents.provider, "");
         compare(root.statusComponentGroups, []);
-        verify(statusComponentsProcess.cancelled > 0);
+        compare(statusComponentsProcess.cancelled, cancelledBefore + 1);
         root.finishStatusComponents(request.context, []);
         compare(root.statusComponents.provider, "");
     }

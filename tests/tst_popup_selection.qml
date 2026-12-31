@@ -66,10 +66,10 @@ TestCase {
         compare(PopupSelection.compactPanelProvider(true, {provider: "codex"}, "codex", 0), null);
         compare(PopupSelection.compactPanelProvider(false, null, [], Number.NaN), null);
         // An out-of-range automatic index falls back to the first panel item.
-        var panel = [{provider: "codex"}];
+        var panel = [{provider: "codex"}, {provider: "claude"}];
         compare(PopupSelection.compactPanelProvider(true, null, panel, 7), panel[0]);
         compare(PopupSelection.compactPanelProvider(true, null, panel, -1), panel[0]);
-        compare(PopupSelection.compactPanelProvider(true, null, panel, "0"), panel[0]);
+        compare(PopupSelection.compactPanelProvider(true, null, panel, "1"), panel[1]);
     }
 
     function test_autoSelectionRepairsAnUnavailableGlobalView() {

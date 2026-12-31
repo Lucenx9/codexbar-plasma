@@ -47,9 +47,6 @@ QtObject {
     }
 
     function percentText(row) {
-        if (!row || !row.hasPercent) {
-            return ""
-        }
         return usageLabels.percentText(row, root.usageBarsShowUsed)
     }
 
@@ -59,9 +56,6 @@ QtObject {
         }
         var shownPace = root.usageBarsShowUsed ? row.pacePercent
             : Normalizer.clamp(100 - row.pacePercent, 0, 100)
-        if (shownPace < 0) {
-            return ""
-        }
         var suffix = root.usageBarsShowUsed ? i18n("used") : i18n("left")
         return row.paceOnTop
             ? i18n("%1% %2 at pace", Math.round(shownPace), suffix)

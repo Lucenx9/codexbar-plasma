@@ -229,7 +229,6 @@ TestCase {
         keyStatus = ""
     }
 
-    // A listing stopped by the shell bound reports a timeout, not a format error.
     function test_failedHelperCannotConfirmSuccess_data() {
         return [
             {tag: "models", action: "models", stdout: listed},

@@ -8,7 +8,6 @@ import "../contents/ui/PrivacyPresentation.js" as Privacy
 import "../contents/ui/components" as Components
 
 TestCase {
-    id: testCase
     name: "PanelText"
 
     property var currentItem: null

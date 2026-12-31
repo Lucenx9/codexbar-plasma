@@ -324,7 +324,6 @@ ColumnLayout {
                 function onClosed() { providerFilter.keyboardMenuNavigation = false }
             }
             Layout.columnSpan: historyControlsRow.columns === 4 ? 1 : historyControlsRow.columns
-            visible: view.applet.costUsageEnabled !== false
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.minimumHeight: metricToggle.implicitHeight
@@ -453,7 +452,6 @@ ColumnLayout {
         Components.PlainComboBox {
             id: rangeCombo
             Layout.alignment: Qt.AlignRight
-            visible: view.applet.costUsageEnabled !== false
 
             Layout.minimumHeight: metricToggle.implicitHeight
             textRole: "text"
@@ -976,7 +974,6 @@ ColumnLayout {
                 ColumnLayout {
                     // One week column carries a single day per row, which repeats
                     // the chart above instead of showing a weekday pattern.
-                    visible: view.heatmapDays.length > 7
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     Layout.minimumWidth: 0
@@ -993,7 +990,6 @@ ColumnLayout {
                         // Without weekday names the rows are an unlabelled stripe
                         // pattern; the labels are what make it a weekday read.
                         Column {
-                            id: heatmapWeekdayLabels
 
                             visible: view.heatmapRowWeekdays.length === 7
                             spacing: heatmapGrid.rowSpacing
@@ -1238,7 +1234,6 @@ ColumnLayout {
                                         }
 
                                         MouseArea {
-                                            id: heatmapMouse
 
                                             anchors.fill: parent
                                             hoverEnabled: true

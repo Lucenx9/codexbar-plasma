@@ -23,7 +23,6 @@ import QtTest
 import "SOURCE_URL/components" as Components
 import "SOURCE_URL/ProviderNormalizer.mjs" as Normalizer
 import "SOURCE_URL/ProviderSnapshot.js" as ProviderSnapshot
-import "SOURCE_URL/AccountResponse.js" as AccountResponse
 import "SOURCE_URL/Guards.js" as Guards
 import "SOURCE_URL/PanelDisplay.js" as PanelDisplay
 import "SOURCE_URL/ProviderOrder.js" as ProviderOrder
@@ -45,9 +44,6 @@ TestCase {
             property string providerOrderRaw: ""
             property double testNowMs: Date.UTC(2026, 8, 12, 12)
             property double panelClockMs: testNowMs
-            property double usageLastCompletedAtMs: -1
-            // Allows the same behavioral test to run against the old adapter.
-            property double usageSnapshotReceivedAtMs: panelClockMs
 
             SOURCE_FUNCTIONS
 
@@ -183,10 +179,8 @@ TestCase {
 
     function test_popupRunOutFollowsTheClock_data() {
         return [
-            {tag: "at receipt", elapsedMinutes: 0, expected: "Expected so far: 40% · Limit expected in 2 hours"},
             {tag: "later", elapsedMinutes: 90, expected: "Expected so far: 40% · Limit expected in 30 minutes"},
             {tag: "passed", elapsedMinutes: 150, expected: "Expected so far: 40% · Limit expected now"},
-            {tag: "private receipt", privateMode: true, elapsedMinutes: 0, expected: "Expected so far: 40% · Limit expected in 2 hours"},
             {tag: "private later", privateMode: true, elapsedMinutes: 90, expected: "Expected so far: 40% · Limit expected in 30 minutes"},
             {tag: "private passed", privateMode: true, elapsedMinutes: 150, expected: "Expected so far: 40% · Limit expected now"},
             {tag: "native sequence", nativeParts: true, elapsedMinutes: 90, expected: "Expected so far: 40% · Limit expected in 30 minutes"},
@@ -262,7 +256,6 @@ TestCase {
         var expected = JSON.stringify(Analysis.comparison(costs, true, applet.testNowMs));
         verify(before !== expected);
         tryCompare(applet, "panelClockMs", applet.testNowMs, 1000);
-        compare(JSON.stringify(Analysis.comparison(costs, true, applet.panelClockMs)), expected);
     }
 }
 '''

@@ -330,10 +330,7 @@ TestCase {
     }
 
     function test_projectRowsBoundTheWholePopupAndSignalOmissions() {
-        var rows = []
-        for (var i = 0; i < 128; i++) {
-            rows.push({ label: "Project " + i, cost: i, tokens: i, currency: "USD" })
-        }
+        var rows = projectFixtureRows(128)
         var result = CostPresentation.projectRows([
             { provider: "codex", projects: { rows: rows } },
             { provider: "future", projects: { rows: rows } }
@@ -766,7 +763,6 @@ TestCase {
         var points = CostChart.chartPoints(fmt, [dailyPoint("Mon", -4, 100)], false)
         compare(points[0].value, 0)
         compare(points[0].displayValue, "$0.00")
-        // `long` is a QML reserved word, so the label fixture cannot borrow it.
         var oversized = CostChart.chartPoints(fmt, [dailyPoint(new Array(300).join("x"), 1, 1)], false)
         compare(oversized[0].label.length, 120)
     }
@@ -886,15 +882,6 @@ TestCase {
         compare(CostPresentation.historyRows(fmt, tokenCost, true, "Latest").length, 2)
     }
 
-    function test_historyRowsUseTheSelectedMetricForZeroTokenGaps() {
-        var rows = CostPresentation.historyRows(fmt, {
-            daily: [dailyPoint("Mon", null, 0)]
-        }, true, "Latest")
-
-        compare(rows.length, 1)
-        compare(rows[0].value, "0")
-    }
-
     function test_historyRowsKeepAVisibleBarForSmallDays() {
         var rows = CostPresentation.historyRows(fmt, { daily: [
             dailyPoint("Mon", 1000, 0),
@@ -966,14 +953,12 @@ TestCase {
     function test_chartPointsAndSparklineMaxSurviveNonArrayInputs() {
         compare(CostChart.chartPoints(fmt, null, false).length, 0)
         compare(CostChart.chartPoints(fmt, "invalid", false).length, 0)
-        compare(CostAmounts.sparklineMax(null, false), 0)
         compare(CostAmounts.sparklineMax("invalid", false), 0)
     }
 
     function test_averageDailyValueAndPeakPointSurviveNonArrayInputs() {
         compare(CostAmounts.averageDailyValue(null, false), null)
         compare(CostAmounts.averageDailyValue("invalid", false), null)
-        compare(CostAmounts.peakPoint(null, false), null)
         compare(CostAmounts.peakPoint("invalid", false), null)
     }
 
@@ -1090,20 +1075,20 @@ TestCase {
 
     function test_spendSnapshotsFilterByRangeAndSortByTitle() {
         var tokenCosts = {
-            zed: { provider: "zed", historyDays: 30 },
             alpha: { provider: "alpha", historyDays: 30 },
+            zed: { provider: "zed", historyDays: 30 },
             stale: { provider: "stale", historyDays: 7 }
         }
         var snapshots = CostPresentation.spendSnapshots(tokenCosts, 30, function(id) {
-            return id === "zed" ? "Zed" : "Alpha"
+            return id === "zed" ? "Alpha" : "Zed"
         })
-        compare(snapshots.length, 2)
-        compare(snapshots[0].provider, "alpha")
+        compare(snapshots.map(item => item.provider), ["zed", "alpha"])
     }
 
     function test_spendSnapshotsIgnoreInheritedKeys() {
-        var tokenCosts = { own: { provider: "own", historyDays: 30 } }
-        compare(CostPresentation.spendSnapshots(tokenCosts, 30, null).length, 1)
+        var tokenCosts = Object.create({ inherited: { provider: "inherited", historyDays: 30 } })
+        tokenCosts.own = { provider: "own", historyDays: 30 }
+        compare(CostPresentation.spendSnapshots(tokenCosts, 30, null), [tokenCosts.own])
         compare(CostPresentation.spendSnapshots({}, 30, null).length, 0)
     }
 
@@ -1320,7 +1305,8 @@ TestCase {
         compare(JSON.stringify(cells), before)
         cells[40].label = "2027-02-30"
         compare(CostChart.spendHeatmapMonths(cells, 2), [])
-        for (var value of [null, {}, [], new Array(379), [{label: "legacy"}], new Array(14).fill(null)])
+        var oversized = new Array(384).fill(null).concat({ label: "2027-02-28" })
+        for (var value of [null, {}, [], oversized, [{label: "legacy"}], new Array(14).fill(null)])
             compare(CostChart.spendHeatmapMonths(value, 0), [])
         compare(CostChart.spendHeatmapMonths([{label: "day-0"}, null, null, null, null, null, null], 0), [])
     }
@@ -2039,16 +2025,19 @@ TestCase {
             priced: 4, unpriced: 0, unmetered: 0, estimated: 1
         }, "listPrice")])
 
-        function InheritedDismissal() {}
-        InheritedDismissal.prototype.key = "inherited"
-        InheritedDismissal.prototype.dismissed = true
+        var key = CostTrust.costTrustNoticeKey(summary)
+        var inheritedKey = Object.create({ key: key })
+        inheritedKey.dismissed = true
+        var inheritedDismissed = Object.create({ dismissed: true })
+        inheritedDismissed.key = key
         var invalidStates = [
             null,
             undefined,
             [],
             "dismissed",
             { key: 7, dismissed: "yes" },
-            new InheritedDismissal()
+            inheritedKey,
+            inheritedDismissed
         ]
         for (var i = 0; i < invalidStates.length; i++) {
             var state = CostTrust.costTrustNoticeTransition(

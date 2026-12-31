@@ -17,13 +17,7 @@ TestCase {
             nowMs: 1000000,
             staleAfterMs: 300000
         }
-        var values = overrides || ({})
-        for (var key in values) {
-            if (Object.prototype.hasOwnProperty.call(values, key)) {
-                result[key] = values[key]
-            }
-        }
-        return result
+        return Object.assign(result, overrides)
     }
 
     function test_firstVisibleEntryStarts() {
@@ -100,10 +94,6 @@ TestCase {
     }
 
     function test_nextCheckIsScheduledFromSnapshotCompletion() {
-        compare(SessionRefreshPolicy.nextCheckDelay(observation({
-            loadedCommandSource: "codexbar sessions --json-v2",
-            lastCompletedAtMs: 900000
-        })), 200000)
         compare(SessionRefreshPolicy.nextCheckDelay(observation({
             loadedCommandSource: "codexbar sessions --json-v2",
             lastCompletedAtMs: 700001

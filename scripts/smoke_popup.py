@@ -15,7 +15,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-from smoke.popup_runner import LOCALES, main
+from smoke.popup_runner import LOCALES, attach_capture, main
 from smoke.catalogs import stage_catalogs
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,7 +85,7 @@ def apply_palette(work, theme):
         config.write("\n" + colors.getvalue())
 
 
-def stage_applet(work, scenario, image_path, theme=None):
+def stage_applet(work, scenario, image_path, options=None):
     """Stage an isolated applet and synthetic capture fixture without changing sources."""
     package = work / "data/plasma/plasmoids" / APPLET_ID
     package.mkdir(parents=True)
@@ -157,23 +157,7 @@ def stage_applet(work, scenario, image_path, theme=None):
     shutil.copyfile(ROOT / "scripts/smoke" / capture_source, ui / "SmokeCapture.qml")
     shutil.copyfile(ROOT / "scripts/smoke/SettingsPreview.qml", ui / "SettingsPreview.qml")
     main_path = ui / "main.qml"
-    main = main_path.read_text().rstrip()
-    if scenario.startswith("panel-vertical"):
-        # plasmawindowed has no panel containment. Supply its form-factor input
-        # while exercising the unchanged compact renderer and applet adapters.
-        expression = "Plasmoid.formFactor === PlasmaCore.Types.Vertical"
-        if expression not in main:
-            raise RuntimeError("Missing vertical panel adapter")
-        main = main.replace(expression, "true")
-    if not main.endswith("}"):
-        raise RuntimeError("Cannot attach capture to the applet root")
-    # The capture alone follows private lifecycle state for synthetic clock probes;
-    # the production controller and its read-only API stay unchanged.
-    main_path.write_text(main[:-1] + "\n    SmokeCapture {\n        applet: root\n"
-                        + "        usageLifecycle: usageController.children[0]\n"
-                        + "        cacheRestart: false\n"
-                        + "        scenario: " + json.dumps(scenario) + "\n"
-                        + "        imagePath: " + json.dumps(str(image_path)) + "\n    }\n}\n")
+    attach_capture(main_path, scenario, image_path, options.language if options else None)
     # Stable default typography; long-text exercises the same doubled text size
     # used in the existing visual review, and narrow settings pages use 130%
     # text, without changing the desktop settings.
@@ -187,8 +171,8 @@ def stage_applet(work, scenario, image_path, theme=None):
     # README and share-usage captures always use Breeze Dark; others follow --theme.
     if scenario.startswith("readme-") or scenario == "share-usage":
         apply_palette(work, "dark")
-    elif theme:
-        apply_palette(work, theme)
+    elif options and options.theme:
+        apply_palette(work, options.theme)
 
 
 def stop_preview(process):
@@ -237,7 +221,7 @@ def capture_scenario(scenario, output, args):
         work = Path(temporary)
         env = preview_environment(work, scenario, args.renderer, args.language)
         image_path = output / (scenario + ".png")
-        stage_applet(work, scenario, image_path, args.theme)
+        stage_applet(work, scenario, image_path, args)
         command = [shutil.which("dbus-run-session"), "--", shutil.which("plasmawindowed"), APPLET_ID]
         run_preview(command, env, work, output / (scenario + ".log"), scenario, args.timeout)
         if scenario == "usage-cache-restart":

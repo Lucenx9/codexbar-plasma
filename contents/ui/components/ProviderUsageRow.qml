@@ -58,10 +58,6 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: Kirigami.Units.smallSpacing
 
-    function withAlpha(color, alpha) {
-        return Qt.rgba(color.r, color.g, color.b, alpha)
-    }
-
     HoverHandler {
         id: usageRowHover
     }
@@ -99,7 +95,6 @@ ColumnLayout {
         rowSpacing: Kirigami.Units.smallSpacing
 
         RowLayout {
-            id: usageTitleRow
 
             Layout.fillWidth: true
             Layout.minimumWidth: 0
@@ -134,7 +129,7 @@ ColumnLayout {
                 Layout.preferredHeight: Math.round(usageInlineResetLabel.implicitHeight * 0.75)
                 baselineOffset: Math.round(usageInlineResetLabel.baselineOffset
                     - (usageInlineResetLabel.implicitHeight - height) / 2)
-                color: usageRow.withAlpha(Kirigami.Theme.textColor, 0.2)
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
                 Accessible.ignored: true
             }
 
@@ -222,7 +217,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: usageRow.meterTrackHeight
         radius: height / 2
-        color: usageRow.withAlpha(Kirigami.Theme.textColor, 0.1)
+        color: Qt.alpha(Kirigami.Theme.textColor, 0.1)
         Accessible.role: Accessible.ProgressBar
         Accessible.name: usageRow.rowData.label
         Accessible.description: [usageRow.percentText, usageRow.warningDescription]
@@ -263,12 +258,11 @@ ColumnLayout {
                 visible: usageRow.showPace && percent > 0 && percent < 100
                 percent: usageRow.markerPercent
                 markerColor: usageRow.rowData.paceOnTop
-                    ? usageRow.withAlpha(Kirigami.Theme.positiveTextColor, 0.9)
-                    : usageRow.withAlpha(Kirigami.Theme.negativeTextColor, 0.9)
+                    ? Qt.alpha(Kirigami.Theme.positiveTextColor, 0.9)
+                    : Qt.alpha(Kirigami.Theme.negativeTextColor, 0.9)
             }
 
             Repeater {
-                id: quotaWarningMarkerRepeater
 
                 model: usageRow.warningMarkers
 

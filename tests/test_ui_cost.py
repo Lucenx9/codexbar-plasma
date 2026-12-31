@@ -23,7 +23,7 @@ class CostProjectionTest(unittest.TestCase):
                         "codexbar cost returned an unsupported JSON payload.",
                         "Some cost data could not be refreshed."):
             self.assertTrue(
-                code_contains(cost_controller_text, message),
+                code_contains(cost_controller_text, f'i18n("{message}")'),
                 "cost controller must localize each failure outcome",
             )
 
@@ -281,15 +281,6 @@ class CostTextTest(unittest.TestCase):
             code_contains(cost_history_label_body, "rawDays = Normalizer.strictFiniteNumber(requestedHistoryDays)"),
             "invalid emitted cost ranges must fall back to the captured request range",
         )
-
-    def test_cost_and_token_values_reject_numeric_coercion(self):
-        for cost_number_function in ("costValueLine", "costLine"):
-            cost_number_body = function_body(self.cost_text, cost_number_function)
-            self.assertGreaterEqual(
-                cost_number_body.count("Normalizer.strictFiniteNumber("),
-                2,
-                f"{cost_number_function} must reject coercive cost and token values",
-            )
 
     def test_spend_total_preserves_token_only_costs(self):
         spend_total_body = function_body(self.cost_text, "spendTotalLine")

@@ -34,7 +34,7 @@ a failure. Output stays grouped per target.
 | Pure parsing, planning or normalization | Owning `tests/tst_*.qml`; `make check-qml-logic` | Public results, input immutability and adversarial bounds |
 | Process/controller lifecycle | Owning `tests/test_*.py`; `make check-python-<module>` | Production controller, executable-engine behavior, cancellation and stale replies |
 | Notification/CLI termination | `test_cli_process_bounds.py`, owning controller checks | Actual child termination, separately from UI retirement |
-| Provider identity or setup | `tst_provider_metadata.qml`, capability/protocol tests, `check-feature-parity`, `check-provider-icons` | Independent expected identities, gates and QML delegation |
+| Provider identity or setup | `tst_provider_identity.qml`, `tst_provider_metadata.qml`, capability/protocol tests, `check-feature-parity`, `check-provider-icons` | Independent expected identities, gates and QML delegation |
 | Cost normalization | `tst_cost_response.qml`, worker/context tests, `make benchmark-cost` | Public financial semantics, thread delivery and separate performance limits |
 | Settings or layout | Owning component/settings QtTests and geometry checks | Real controls, focus, sizing, locales and layout directions |
 | Localization | `make check-i18n-catalog`; [Translations](translations.md) | Catalog arguments and executed presentation adapters |

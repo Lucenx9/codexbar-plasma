@@ -43,7 +43,8 @@ TestCase {
     }
 
     function test_invalidAndEmptyInputs() {
-        for (var cells of [null, {}, "days", [], [null, false, {}, {label: 5}], new Array(379)]) {
+        var oversized = new Array(378).fill(null).concat({label: "day-2"});
+        for (var cells of [null, {}, "days", [], [null, false, {}, {label: 5}], oversized]) {
             compare(Navigation.nextDay(cells, "", "first", false), "");
             compare(Navigation.nextDay(cells, "", "last", false), "");
             compare(Navigation.indexForDay(cells, "day-2"), -1);

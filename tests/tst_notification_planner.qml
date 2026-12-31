@@ -51,11 +51,7 @@ TestCase {
     }
 
     function intentKinds(result) {
-        var kinds = []
-        for (var i = 0; i < result.intents.length; i++) {
-            kinds.push(result.intents[i].kind)
-        }
-        return kinds.join(",")
+        return result.intents.map(intent => intent.kind).join(",")
     }
 
     function test_firstReadingRespectsEachNotificationToggle_data() {
@@ -224,9 +220,13 @@ TestCase {
         compare(escalated.intents[0].severity, "major")
     }
 
-    function test_erroredFirstObservationLeavesTheScopeUnprimed() {
+    function test_erroredFirstObservationLeavesTheScopeUnprimed_data() {
+        return [{tag: "observe", mode: "observe"}, {tag: "prime", mode: "prime"}]
+    }
+
+    function test_erroredFirstObservationLeavesTheScopeUnprimed(data) {
         var errored = transition(
-            "observe",
+            data.mode,
             [observation("minor", "incident-1", [], "codex/account-a", false, true)])
         compare(errored.intents.length, 0)
 
@@ -280,21 +280,6 @@ TestCase {
         var escalated = transition("observe", [observation("major", "incident-1",
             [usageRow("major", 96, true)])], fresh.nextMemo)
         compare(intentKinds(escalated), "quota")
-    }
-
-    function test_erroredFirstPrimePassLeavesTheScopeUnprimed() {
-        var primed = transition(
-            "prime",
-            [observation("minor", "incident-1", [], "codex/account-a", false, true)])
-        compare(primed.intents.length, 0)
-
-        // The first healthy pass after the outage establishes the baseline
-        // silently instead of announcing a level that was never observed.
-        var recovered = transition(
-            "observe",
-            [observation("minor", "incident-1", [usageRow("minor", 85, false)])],
-            primed.nextMemo)
-        compare(recovered.intents.length, 0)
     }
 
     function test_statusBaselinePrimesSilentlyThenNewIncidentNotifies() {

@@ -17,6 +17,28 @@ LOCALES = {"it": "it_IT.UTF-8", "fr": "fr_FR.UTF-8", "de": "de_DE.UTF-8", "es": 
            "pt_BR": "pt_BR.UTF-8"}
 
 
+def attach_capture(main_path, scenario, image_path, language):
+    main = main_path.read_text().rstrip()
+    if scenario.startswith("panel-vertical"):
+        # plasmawindowed has no panel containment. Supply its form-factor input
+        # while exercising the unchanged compact renderer and applet adapters.
+        expression = "Plasmoid.formFactor === PlasmaCore.Types.Vertical"
+        if expression not in main:
+            raise RuntimeError("Missing vertical panel adapter")
+        main = main.replace(expression, "true")
+    if not main.endswith("}"):
+        raise RuntimeError("Cannot attach capture to the applet root")
+    # The capture alone follows private lifecycle state for synthetic clock probes;
+    # the production controller and its read-only API stay unchanged.
+    main_path.write_text(main[:-1] + "\n    SmokeCapture {\n        applet: root\n"
+                        + "        usageLifecycle: usageController.children[0]\n"
+                        + "        cacheRestart: false\n"
+                        + (f'        expectedLanguage: {json.dumps(language.replace("_", "-"))}\n'
+                           if language and scenario.startswith("ai-insights") else "")
+                        + "        scenario: " + json.dumps(scenario) + "\n"
+                        + "        imagePath: " + json.dumps(str(image_path)) + "\n    }\n}\n")
+
+
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", choices=("all",) + SCENARIOS, default="all")

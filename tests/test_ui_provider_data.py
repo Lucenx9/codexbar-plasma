@@ -14,9 +14,6 @@ from ui_regression_support import (
     root,
 )
 
-# The popup UI rules below belong to the plasmoid surface, not to main.qml
-# specifically, so read the surface as one text. Extracting the popup into a
-# component keeps these assertions meaningful instead of silently unhooking them.
 applet = Surface("applet", root)
 main_text = applet.text
 popup_surface = Surface("popup", root)
@@ -50,10 +47,6 @@ class ProviderDataTest(unittest.TestCase):
                         f"{label}: {function_name} has grown a local provider table again"
                     )
 
-        # The display names used to be two copies compared entry by entry. They now
-        # live once in components/ProviderNames.qml, whose literal i18n() strings
-        # gettext still scans; what is worth asserting is that neither surface has
-        # grown a private copy again: both must read the shared component.
         for source_text, label in ((main_text, "main.qml"), (providers_text, "configProviders.qml")):
             title_body = function_body(source_text, "providerTitle")
             if not code_contains(title_body, "providerNames.titleForKey("):

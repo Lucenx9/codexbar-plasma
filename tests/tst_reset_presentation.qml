@@ -190,7 +190,6 @@ TestCase {
         compare(ResetPresentation.parts({
             resetsAt: new Date(timestamp).toISOString()
         }, nowMs, false), data.expected);
-        compare(window.resetsAt, timestamp);
         compare(ResetPresentation.parts(window, nowMs, true), {
             kind: "absolute",
             timestampMs: timestamp

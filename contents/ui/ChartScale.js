@@ -57,14 +57,13 @@ function fraction(value, domain) {
     if (!isFinite(numericValue)) {
         return 0
     }
-    domain = { minimum: minimumValue, maximum: maximumValue }
-    var magnitude = Math.max(-domain.minimum, domain.maximum)
+    var magnitude = Math.max(-minimumValue, maximumValue)
     if (magnitude === 0) {
         return 0
     }
     // Divide first so the span of finite signed extremes cannot overflow.
-    var minimum = domain.minimum / magnitude
-    var maximum = domain.maximum / magnitude
+    var minimum = minimumValue / magnitude
+    var maximum = maximumValue / magnitude
     if (!(maximum > minimum)) {
         return 0
     }

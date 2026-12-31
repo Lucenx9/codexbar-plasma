@@ -38,8 +38,6 @@ TestCase {
         compare(QuotaThresholds.warningPercent(60.7), 60)
     }
 
-    // A critical threshold below the warning threshold would make "major"
-    // unreachable, so the invariant is enforced by raising critical.
     function test_criticalNeverFallsBelowWarning() {
         compare(QuotaThresholds.criticalPercent(90, 50), 90)
         compare(QuotaThresholds.criticalPercent(90, 90), 90)

@@ -227,10 +227,6 @@ KCM.SimpleKCM {
             overviewRosterProviderIDs, resolvedOverviewProviderIDs, providerID, checked))
     }
 
-    function resetOverviewProvidersToAutomatic() {
-        cfg_overviewProviderIDs = ""
-    }
-
     function providerIconSource(providerID) {
         var fileName = ProviderIdentity.providerIconFileName(providerID)
         return fileName.length > 0
@@ -511,7 +507,7 @@ KCM.SimpleKCM {
                     text: i18n("Automatic: first %1 providers", OverviewProviders.automaticProviderCount)
                     checked: !OverviewProviders.selectionActive(page.cfg_overviewProviderIDs)
                     onClicked: {
-                        page.resetOverviewProvidersToAutomatic()
+                        page.cfg_overviewProviderIDs = ""
                         page.bindOverviewModeRadios()
                     }
                 }
@@ -559,6 +555,7 @@ KCM.SimpleKCM {
                         Accessible.name: modelData.displayName
                         checked: selected
                         enabled: overviewCustomRadio.checked
+                            && ProviderOrder.storableProviderID(modelData.provider).length > 0
                             && (selected || page.resolvedOverviewProviderIDs.length < ProviderOrder.maximumProviderItems)
                         Layout.leftMargin: overviewCustomRadio.indicator.width + overviewCustomRadio.spacing
                         onClicked: {

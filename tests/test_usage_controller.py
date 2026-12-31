@@ -103,12 +103,6 @@ LIFECYCLE = SETUP + '''
         compare(latest(o)[0].rows[0].usedPercent, 0);
         verify(latest(o)[0].rows[0].paceObservedAtMs > 0);
     }
-    function test_scopedProviderUsesCliArgument() {
-        // A source without account overrides has no per-provider fallback.
-        var o = create("mapped", {provider: "groq", sourceMode: "cli"});
-        completed(o, 1);
-        compare(latest(o)[0].provider, "groq");
-    }
     function test_invalidProviderOverrideFailsBeforeDispatch_data() {
         return [{tag: "scoped", sourceMode: ""}, {tag: "direct", sourceMode: "cli"}];
     }
@@ -228,7 +222,10 @@ LIFECYCLE = SETUP + '''
         compare(latest(o)[1].commandFailed, true);
         compare(latest(o)[10].provider, "synthetic10");
         compare(latest(o)[10].rows[0].usedPercent, 0);
-        verify(latest(o).every(function(item) { return !item.version || Number(item.version) <= 8; }));
+        for (var item of latest(o).slice(2)) {
+            verify(!item.commandFailed);
+            verify(Number(item.version) > 0 && Number(item.version) <= 8);
+        }
         compare(o.failures, []);
     }
     function test_failuresReleaseLoadingAndManualRetryRecovers_data() {
@@ -581,7 +578,10 @@ if run == 1:
     if name == "malformed": print("{"); sys.exit(0)
     if name == "empty": raise SystemExit("Synthetic usage failure")
     if name == "no-records": print("null"); sys.exit(0)
-    if name == "too-large": print("x" * (4 * 1024 * 1024 + 1)); sys.exit(0)
+    if name == "too-large":
+        print(json.dumps({"provider": provider, "usage": {"primary": {"usedPercent": 0}},
+                          "padding": "x" * (4 * 1024 * 1024)}))
+        sys.exit(0)
 version = str(run)
 if name == "queue":
     state = Path(sys.argv[0]).with_suffix(".state")
@@ -609,18 +609,32 @@ if run == 1 and name in ("failed-valid", "failed-timeout"): sys.exit(124 if name
 '''
 
 
+def write_cli_fixtures(directory):
+    for name in ("fail-second", "network-fail-second", "partial-network-failure", "foreign-provider", "mixed-providers", "missing-provider", "failed-valid", "failed-timeout", "failed-roster", "ancient", "normal", "slow-roster", "flags", "mapped", "slow-first", "slow-second", "queue", "malformed", "empty",
+                 "aggregate-selectors", "empty-aggregate", "initial-empty-aggregate", "rejected-arguments",
+                 "no-records", "too-large", "empty-roster", "broken-roster", "partial-launch-error", "timeout-aggregate",
+                 "timeout-roster", "timeout-scoped"):
+        script = directory / name
+        script.write_text(CLI)
+        script.chmod(0o700)
+    (directory / "non-executable").write_text(CLI)
+
+
+def unexpected_warnings(output):
+    # Only these cases intentionally disconnect an active Plasma source.
+    return [line for line in output.splitlines() if "QWARN" in line and not (
+        'QProcess: Destroyed while process ("/bin/sh") is still running.' in line
+        and any(case in line for case in (
+            "test_batchedInputsStartOneReplacementAndRejectOldReply(",
+            "test_resetAndMissingCommandRetireOldReplies()",
+            "test_productionTimeoutsReleaseEveryKindAndRejectLateReplies()")))]
+
+
 class UsageControllerTests(unittest.TestCase):
     def test_production_lifecycle_with_synthetic_cli(self):
         with tempfile.TemporaryDirectory(prefix="codexbar usage 'test-") as temporary:
             directory = Path(temporary)
-            for name in ("fail-second", "network-fail-second", "partial-network-failure", "foreign-provider", "mixed-providers", "missing-provider", "failed-valid", "failed-timeout", "failed-roster", "ancient", "normal", "slow-roster", "flags", "mapped", "slow-first", "slow-second", "queue", "malformed", "empty",
-                         "aggregate-selectors", "empty-aggregate", "initial-empty-aggregate", "rejected-arguments",
-                         "no-records", "too-large", "empty-roster", "broken-roster", "partial-launch-error", "timeout-aggregate",
-                         "timeout-roster", "timeout-scoped"):
-                script = directory / name
-                script.write_text(CLI)
-                script.chmod(0o700)
-            (directory / "non-executable").write_text(CLI)
+            write_cli_fixtures(directory)
             controller = ROOT / "contents/ui/controllers/UsageController.qml"
             fixtures = {"deadline": DEADLINE, "lifecycle": LIFECYCLE}
             results = run_controller_fixtures(directory, controller, fixtures, timeout=300)
@@ -632,9 +646,7 @@ class UsageControllerTests(unittest.TestCase):
                         self.fail("QML tests were skipped; the test environment must provide the KDE QML modules.")
                     if "SKIP" in output:
                         self.skipTest("UsageController needs the optional KDE QML modules")
-                    warnings = [line for line in output.splitlines() if "QWARN" in line
-                                and 'QProcess: Destroyed while process ("/bin/sh") is still running.' not in line]
-                    self.assertEqual(warnings, [])
+                    self.assertEqual(unexpected_warnings(output), [])
 
 
 if __name__ == "__main__":

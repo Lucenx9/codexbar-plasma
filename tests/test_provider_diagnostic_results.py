@@ -31,6 +31,7 @@ TestCase {
     property string errorText: ""
     property string statusText: ""
     property var savedProviderSources: ({})
+    property var sourcesConfirmedAfterFailure: null
     property string providerSourceDraft: ""
     function syncProviderSourceSelection() {}
     property string selectedProviderID: "codex"
