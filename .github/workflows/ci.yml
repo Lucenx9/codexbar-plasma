@@ -113,7 +113,8 @@ jobs:
         run: sha256sum --check --strict /usr/local/share/ci-inputs.sha256
 
       - name: make check
-        run: make check
+        # Several controller checks spend most of their time waiting on real deadlines.
+        run: make check JOBS=8
 
       - name: Cost response performance budget
         run: make benchmark-cost
@@ -144,8 +145,18 @@ jobs:
       - name: Verify image matches its checked-in recipe
         run: sha256sum --check --strict /usr/local/share/ci-inputs.sha256
 
-      - name: Exercise the popup on a virtual display
-        run: xvfb-run -a -s '-screen 0 1280x1024x24' make smoke SMOKE_ARGS='--output dist/smoke/ci'
+      - name: Capture popup and panel on separate virtual displays
+        shell: bash
+        run: |
+          xvfb-run -n 99 -s '-screen 0 1280x1024x24' make smoke SMOKE_ARGS='--output dist/smoke/ci' &
+          popup=$!
+          xvfb-run -n 100 -s '-screen 0 1280x1024x24' python3 scripts/panel_matrix.py --output dist/smoke/panel-matrix &
+          panel=$!
+          # Finish both captures so a failure in either still leaves both sets of diagnostics.
+          status=0
+          wait "$popup" || status=1
+          wait "$panel" || status=1
+          exit "$status"
 
       - name: Upload popup screenshots and logs
         if: always()
@@ -155,9 +166,6 @@ jobs:
           path: dist/smoke/ci
           if-no-files-found: warn
           retention-days: 7
-
-      - name: Capture panel content combinations with OpenGL
-        run: xvfb-run -a -s '-screen 0 1280x1024x24' python3 scripts/panel_matrix.py --output dist/smoke/panel-matrix
 
       - name: Upload panel matrix gallery and measurements
         if: always()

@@ -60,7 +60,13 @@ if '--stdin' in sys.argv:
     root.joinpath('input').write_bytes(value)
 lines = json.loads(root.joinpath('events').read_text())
 for line in lines:
-    if isinstance(line, (int, float)):
+    if line == "wait-for-dialog":
+        deadline = time.monotonic() + 5
+        while not root.joinpath("dialog.ready").exists():
+            if time.monotonic() >= deadline:
+                sys.exit(1)
+            time.sleep(.01)
+    elif isinstance(line, (int, float)):
         time.sleep(line)
     else:
         # Deliberately split writes across JSON boundaries.
@@ -78,6 +84,7 @@ root = Path(os.environ['AUTH_FIXTURE'])
 root.joinpath('dialog.pid').write_text(str(os.getpid()))
 root.joinpath('dialog.argv').write_text(json.dumps(sys.argv[1:]))
 root.joinpath('dialog.text').write_text(sys.stdin.read())
+root.joinpath('dialog.ready').touch()
 mode = os.environ.get('AUTH_MODE')
 if mode in ('cancel', 'dismiss', 'dialog-failure'):
     sys.exit({'cancel': 1, 'dismiss': 0, 'dialog-failure': 2}[mode])
@@ -171,7 +178,7 @@ class ProviderAuthTests(unittest.TestCase):
             time.sleep(.01)
 
     def test_authorized_stream_shows_only_projected_event_in_private_dialog(self):
-        self.assertEqual(self.run_helper([PENDING, .2, {"status": "authorized"}])['status'], 'ok')
+        self.assertEqual(self.run_helper([PENDING, "wait-for-dialog", {"status": "authorized"}])['status'], 'ok')
         text = self.root.joinpath('dialog.text').read_text()
         self.assertIn('ABCD-1234', text)
         self.assertIn('https://github.com/login/device', text)

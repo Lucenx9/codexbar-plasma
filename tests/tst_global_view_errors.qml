@@ -1236,13 +1236,14 @@ TestCase {
         mouseMove(option, option.width / 2, option.height / 2);
         tryCompare(option, "hovered", true);
         verify(tip.delay > 0, "Pointer reveal keeps the native delay");
-        tryCompare(tip, "visible", true);
+        // A visible tooltip can still be entering and generating hover events.
+        tryCompare(tip, "opened", true);
         filter.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Up);
         verify(option.hovered, "The pointer remains on the previous option");
         tryCompare(tip, "visible", false, 1000);
         keyClick(Qt.Key_Down);
-        tryCompare(tip, "visible", true);
+        tryCompare(tip, "opened", true);
         compare(tip.delay, 0);
         mouseMove(option, option.width / 2 + 2, option.height / 2);
         tryVerify(function() { return tip.delay > 0; });
@@ -1253,7 +1254,7 @@ TestCase {
         filter.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Up);
         keyClick(Qt.Key_Down);
-        tryCompare(tip, "visible", true);
+        tryCompare(tip, "opened", true);
         compare(tip.delay, 0, "Keyboard inspection resumes without a pointer delay");
         filter.popup.close();
     }

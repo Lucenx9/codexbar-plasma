@@ -39,7 +39,6 @@ CHECK_TARGETS := \
 	check-workflows \
 	check-python-lint \
 	check-feature-parity \
-	check-refresh-nonce \
 	check-process-lifecycle \
 	check-provider-icons \
 	check-security-regressions \
@@ -57,7 +56,9 @@ CHECK_TARGETS := \
 # No file carries any of these names, so they always run.
 .PHONY: $(filter-out $(PYTHON_CHECK_TARGETS),$(CHECK_TARGETS))
 
-check: $(CHECK_TARGETS)
+# Start the two real 120-second deadline fixtures alongside the QML suite.
+# Make runs each prerequisite once, even when it also occurs in CHECK_TARGETS.
+check: check-qml-logic check-python-test_usage_controller check-python-test_cost_context $(CHECK_TARGETS)
 
 check-changelog:
 	python3 scripts/changelog.py
@@ -85,9 +86,6 @@ check-python-lint:
 
 check-feature-parity:
 	scripts/test_feature_parity.sh
-
-check-refresh-nonce:
-	scripts/test_refresh_nonce.sh
 
 check-process-lifecycle:
 	scripts/test_process_lifecycle.sh

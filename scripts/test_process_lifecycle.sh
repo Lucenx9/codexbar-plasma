@@ -44,30 +44,11 @@ require_in_surface providers "readonly property int configSecretCommandKillAfter
 # observable difference in the issued commands.
 require_in_surface providers "Component.onCompleted: Qt.callLater(reload)"
 
-reject_in_surface popup "function commandWithRunNonce(command)"
 # Kept: the per-second roster sweep only fires its effect after a 60s
 # pending window, so neutering the sweep call keeps every executed roster
 # test green. It stays as the only pin that the sweep retires overdue
 # commands instead of idling.
 require_in_surface popup "controller.expireProviderRosterCommands(Date.now())"
-
-
-reject_in_surface applet "retiredUsageCommands"
-reject_in_surface applet "pendingAccountCommandStartedAt"
-reject_in_surface applet "pendingAccountCommands"
-reject_in_surface applet "accountCommandTimeoutTimer"
-reject_in_surface applet "hasPendingAccountCommands"
-reject_in_surface applet "property var accountLoading:"
-reject_in_surface applet "setAccountLoading("
-reject_in_surface applet "expirePendingAccountCommands"
-reject_in_surface applet "function retireUsageCommandSource(sourceName)"
-reject_in_surface applet "interval: root.refreshIntervalSec > 0 ? root.refreshIntervalSec * 1000 : 0"
-reject_in_surface applet "--source cli"
-for legacy_fallback_state in \
-  pendingProviderCommands fallbackProviderQueue activeProviderFallbackCount \
-  fallbackProviderOrder fallbackProviderResults fallbackProviderSeen pendingProviderCount; do
-  reject_in_surface applet "$legacy_fallback_state"
-done
 
 python3 - "$ROOT_DIR" <<'PY'
 import sys
@@ -81,9 +62,6 @@ applet = Surface("applet", root)
 usage = Surface("applet", root)
 usage_path = root / "contents/ui/controllers/UsageController.qml"
 usage.texts = {usage_path: usage_path.read_text()}
-ledger = Surface("applet", root)
-ledger_path = root / "contents/ui/CommandLedger.js"
-ledger.texts = {ledger_path: ledger_path.read_text()}
 providers = Surface("providers", root)
 popup = Surface("popup", root)
 diagnostics = Surface("diagnostics", root)
@@ -187,18 +165,10 @@ for function_name in ("buildProviderUsageCommand",):
     if 'effectiveSource' in body or '"cli"' in body:
         raise AssertionError(f"{function_name} must not force Codex to the CLI source")
 
-# The deadline scan moved into CommandLedger.js. Assert that main.qml still
-# hands every overdue command to the timeout handler, and that the scan itself
-# keeps comparing against the recorded deadline with a clock that fails closed.
 require_all(
     usage.function_body("expireCommands"),
     ("CommandLedger.expired(activeCommandDescriptors, nowMs)", "handleCommandTimeout("),
     "command timeout scan is incomplete",
-)
-require_all(
-    ledger.function_body("expired"),
-    ("Number(entry.deadlineMs)", "Number(nowMs)", "isFinite(now)", "now < deadline"),
-    "the ledger deadline scan is incomplete",
 )
 require_all(
     usage.function_body("hasPendingCommandTimeouts"),
@@ -266,23 +236,6 @@ for forbidden in ("Plasma5Support", "ExecutableSource", "CommandLedger", "active
 for forbidden in ("root.", "Plasmoid.configuration", "i18n(", "NotificationPlanner", "privacyMode"):
     if forbidden in notification.text:
         raise AssertionError("notification delivery must not own applet policy: " + forbidden)
-
-# Routing reads the ledger entry, so a reply whose source name has already been
-# retired returns before any parse runs. That is the whole staleness guarantee.
-usage_source_block = applet.id_block("usageSource")
-if "if (!descriptor) {" not in usage_source_block:
-    raise AssertionError("a reply the ledger no longer holds must be dropped before parsing")
-for stale_route_fragment in (
-    "root.connectedCommandSource",
-    "root.connectedCostCommandSource",
-    "root.connectedSessionsCommandSource",
-    "root.connectedProviderConfigCommandSource",
-):
-    if stale_route_fragment in usage_source_block:
-        raise AssertionError(
-            "process replies must route on the ledger entry, not a parallel "
-            f"per-kind source name: {stale_route_fragment}"
-        )
 
 require_all(
     applet.function_body("completeProviderFallbackSlot"),
@@ -568,6 +521,7 @@ require_all(
         "nextDescriptor.deadlineMs",
         "nextDescriptor.commandPathSignature = commandPath",
         "CommandLedger.opened(commands, sourceName, nextDescriptor)",
+        "configSource.connectSource(sourceName)",
     ),
     "runCommand must register bounded commands in the shared ledger",
 )

@@ -18,10 +18,11 @@ make check-security-regressions
 make check
 ```
 
-`make check` runs independent targets concurrently because most Python modules
-start their own `qmltestrunner`. Output stays grouped per target. Use
-`make check JOBS=2` on constrained machines. Other targets continue after a
-failure, so the final exit/result matters.
+`make check` starts the QML suite and the usage and cost controller tests
+first so their real command deadlines overlap other work. It defaults to one
+job per available processor. CI uses eight jobs. Use `make check JOBS=2` on
+constrained machines or `make -k check` to finish independent targets after
+a failure. Output stays grouped per target.
 
 ### Select behavioral coverage
 
@@ -51,9 +52,9 @@ tables. Colors require three finite channels in `0..1`; theme delegation belongs
 to `test_theme_boundaries.sh`. Controller fixtures use isolated synthetic CLI
 executables and real Qt event loops, never credentials or provider history.
 Do not shorten production deadlines just to make timeout coverage faster:
-usage takes about 145 seconds, account/session scans about 80–90 seconds and
-widget-update coverage about a minute. Read each test's outer timeout when
-investigating loaded-runner failures.
+usage and cost exercise 120-second deadlines, and accounts, sessions and
+widget updates exercise 60-second deadlines. Read each test's outer timeout
+when investigating loaded-runner failures.
 
 ### Shared source assertions
 
@@ -149,7 +150,12 @@ missing results, cancellations and unexpected skips fail. No workflow path
 filter may leave required checks absent. See
 [GitHub's guidance](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
 
-Popup smoke `results.json` records per-scenario seconds, including failures;
+The smoke job runs popup and panel captures concurrently on separate Xvfb
+displays. It waits for both and fails if either command fails. Both artifact
+uploads still run on failure. Copilot setup checks its host Qt installation
+with the portable command ledger suite. Full Plasma coverage runs in CI.
+
+Popup smoke `results.json` records per-scenario seconds, including failures.
 CI retains screenshots/logs for seven days. Use these to locate costly coverage
 before changing it. Keep parallel checks and separate runtime jobs; compare
 startup, test and total wall times at equal coverage before adding runners.

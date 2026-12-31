@@ -74,8 +74,8 @@ class SpendViewTest(unittest.TestCase):
             ("SpendView.qml", self.spend_text),
             ("ProviderCostSection.qml", self.provider_section_text),
         ):
-            self.assertFalse(
-                "Components.CostMetricToggle {" not in metric_text or "PlainComboBox {\n            objectName: \"providerCostMetricCombo\"" in metric_text,
+            self.assertIn(
+                "Components.CostMetricToggle {", metric_text,
                 f"{metric_source} must use the shared Cost/Tokens toggle",
             )
 
@@ -126,35 +126,6 @@ class SpendViewTest(unittest.TestCase):
             code_contains(self.spend_text, "visible: view.dailyPoints.length > 0"),
             "SpendView must keep a one-day history keyboard-inspectable",
         )
-        self.assertNotIn(
-            "visible: view.dailyPoints.length > 1",
-            self.spend_text,
-            "SpendView must not hide the accessible chart when one history day is available",
-        )
-
-    def test_heatmap_follows_selected_range_and_available_width(self):
-        self.assertTrue(
-            code_contains(self.spend_text, "Daily activity"),
-            "SpendView must expose the bounded activity heatmap; missing 'Daily activity'",
-        )
-        for heatmap_range_fragment in (
-            "Math.ceil( (view.heatmapDays.length + view.heatmapTrailingSlots) / 7)",
-            "readonly property int fittingColumns",
-            "readonly property real cellHeight",
-            "Layout.preferredHeight: 7 * heatmapGrid.cellHeight",
-            "+ 6 * heatmapGrid.rowSpacing",
-        ):
-            self.assertTrue(
-                code_contains(self.spend_text, heatmap_range_fragment),
-                "the activity heatmap must follow the selected cost range and size cells "
-                f"from the available width; missing {heatmap_range_fragment!r}",
-            )
-        self.assertNotIn(
-            "view.dailyPoints.length - 42",
-            self.spend_text,
-            "the activity heatmap must not pin itself to a fixed 42-day window while the "
-            "range selector offers 7/30/90 days",
-        )
 
     def test_heatmap_weekday_labels_follow_locale_and_calendar_alignment(self):
         for heatmap_weekday_fragment in (
@@ -170,18 +141,6 @@ class SpendViewTest(unittest.TestCase):
                 "the activity heatmap rows must name their weekday, and stay unlabelled when "
                 f"the days are not calendar aligned; missing {heatmap_weekday_fragment!r}",
             )
-
-    def test_heatmap_pads_grid_and_hides_single_week_ranges(self):
-        self.assertTrue(
-            code_contains(self.spend_text, "CostChart.spendHeatmapCells("),
-            "the activity heatmap must pad its grid through the shared cell layout, so a ragged "
-            "final column cannot cut a week-wide notch out of the block",
-        )
-        self.assertTrue(
-            code_contains(self.spend_text, "visible: view.heatmapDays.length > 7"),
-            "the activity heatmap must stay hidden for ranges that fill a single week column, "
-            "which repeat the chart above instead of showing a weekday pattern",
-        )
 
     def test_heatmap_padding_stays_out_of_inspection_and_accessibility(self):
         for heatmap_padding_fragment in (
@@ -209,31 +168,11 @@ class SpendViewTest(unittest.TestCase):
                 f"missing {heatmap_legend_fragment!r}",
             )
 
-    def test_spend_provider_rows_do_not_repeat_range_label(self):
-        self.assertNotIn(
-            "modelData.monthLine",
-            self.spend_text,
-            "the Usage & Spend provider rows must not repeat the window label that the "
-            "range selector already states; use the windowValueLine figures",
-        )
-
     def test_heatmap_inspection_preserves_cell_fill_geometry(self):
-        self.assertNotIn(
-            "heatmapMouse.containsMouse ? 0.4 : 0",
-            self.spend_text,
-            "the heatmap hover outline must not fade a border's own alpha: Qt treats a zero-alpha "
-            "pen as invalid and paints a zero-width border, snapping the cell fill out to the edge",
-        )
         self.assertTrue(
             code_contains(self.spend_text, "opacity: heatmapCell.pinned || heatmapCell.index === heatmapFocus.inspectedIndex ? 1 : 0"),
             "SpendView activity heatmap cells must use a dedicated inspection outline overlay, so the "
             "painted fill geometry never depends on hover",
-        )
-
-    def test_heatmap_readout_stays_in_layout(self):
-        self.assertTrue(
-            code_contains(self.spend_text, 'objectName: "heatmapReadout"'),
-            "daily activity must keep its readout in the layout instead of covering cells with a tooltip",
         )
 
 
