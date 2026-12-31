@@ -10,11 +10,16 @@ function normalizedProviderID(value) {
 }
 
 function configuredProviderIDs(value) {
-    var tokens = String(value || "").slice(0, maximumProviderOrderLength).split(",");
+    if (!value) {
+        return [];
+    }
+    var tokens = String(value).slice(0, maximumProviderOrderLength).split(",");
+    var seen = Object.create(null);
     var result = [];
     for (var i = 0; i < tokens.length && result.length < maximumProviderItems; i++) {
         var providerID = normalizedProviderID(tokens[i]);
-        if (providerID.length > 0 && result.indexOf(providerID) === -1) {
+        if (providerID.length > 0 && !seen[providerID]) {
+            seen[providerID] = true;
             result.push(providerID);
         }
     }
@@ -28,19 +33,34 @@ function itemProviderID(item) {
     return item && typeof item === "object" ? normalizedProviderID(item.provider) : "";
 }
 
+function firstProviderIndexes(source) {
+    // Only the first match moves. Later aliases and duplicates stay in roster order.
+    var firstIndex = Object.create(null);
+    for (var i = 0; i < source.length; i++) {
+        var providerID = itemProviderID(source[i]);
+        if (providerID.length > 0 && firstIndex[providerID] === undefined) {
+            firstIndex[providerID] = i;
+        }
+    }
+
+    return firstIndex;
+}
+
 function orderedItems(items, configuredValue) {
     var source = Array.isArray(items) ? items.slice(0, maximumProviderItems) : [];
     var configured = configuredProviderIDs(configuredValue);
+    if (configured.length === 0) {
+        return source;
+    }
+
+    var firstIndex = firstProviderIndexes(source);
     var result = [];
     var usedIndexes = [];
-
-    for (var i = 0; i < configured.length; i++) {
-        for (var j = 0; j < source.length; j++) {
-            if (!usedIndexes[j] && itemProviderID(source[j]) === configured[i]) {
-                usedIndexes[j] = true;
-                result.push(source[j]);
-                break;
-            }
+    for (var j = 0; j < configured.length; j++) {
+        var index = firstIndex[configured[j]];
+        if (index !== undefined) {
+            usedIndexes[index] = true;
+            result.push(source[index]);
         }
     }
 

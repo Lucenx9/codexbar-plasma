@@ -590,4 +590,73 @@ TestCase {
         var unicode = Cache.reconcile([], [snapshot("future-界", 72)], nowMs);
         compare(Cache.decode(Cache.encode(unicode, context, nowMs), context, nowMs)[0].provider, "future-界");
     }
+
+    function test_stopsAtFirstOverflowEvenWhenLaterQuotaWouldFit() {
+        var items = [];
+        for (var i = 0; i < Cache.maximumEntries; i++) {
+            var item = snapshot("future-provider-" + i, 42);
+            item.lastGoodAtMs = nowMs;
+            for (var j = 1; j < 27; j++) {
+                item.rows.push(Object.assign({}, item.primaryRow, {
+                    lane: j === 1 ? "secondary" : j === 2 ? "tertiary" : "extra",
+                    windowId: String(j).padStart(64, "x")
+                }));
+            }
+            items.push(item);
+        }
+        // Seventeen snapshots fit. The eighteenth ends the prefix, so even
+        // reading a smaller nineteenth snapshot would be wasted work.
+        var smaller = fresh()[0];
+        var visitedTail = false;
+        Object.defineProperty(items, "18", { get: function() {
+            visitedTail = true;
+            return smaller;
+        }});
+        var encoded = Cache.encode(items, context, nowMs);
+        verify(!visitedTail);
+        compare(encoded.length, 62248);
+        compare(Cache.decode(encoded, context, nowMs).map(item => item.provider),
+            items.slice(0, 17).map(item => item.provider));
+    }
+
+    function test_exactUtf8BudgetIncludesDelimitersAndEscapedText() {
+        var items = fresh();
+        items[0].provider = 'a"\\é界\ud83d\ude80';
+        items[0].dataConfidence = "exact";
+        var saved = items.map(item => ({
+            provider: item.provider, measuredAt: item.lastGoodAtMs,
+            windows: { primary: { usedPercent: item.primaryRow.usedPercent, resetsAt: "2026-09-09T14:00:00.000Z" } }
+        }));
+        saved[0].dataConfidence = "exact";
+        var cache = { version: 1, context: context, snapshots: saved };
+        // é, 界 and the surrogate pair need 1, 2 and 2 additional UTF-8 bytes.
+        items[1].provider += "x".repeat(Cache.maximumBytes - JSON.stringify(cache).length - 5);
+        saved[1].provider = items[1].provider;
+        var skipped = fresh();
+        skipped[0].provider = "expired";
+        skipped[0].lastGoodAtMs = 0;
+        skipped[1].rows[0].usedPercent = 101;
+        var input = [skipped[0], items[0], skipped[1], fresh()[0], items[1]];
+        var accounts = { codex: "private" };
+        verify(Cache.encode(input, context, nowMs, accounts) === JSON.stringify(cache));
+        items[1].provider += "x";
+        saved.pop();
+        compare(Cache.encode(input, context, nowMs, accounts), JSON.stringify(cache));
+    }
+
+    function test_unpairedSurrogatesRespectEngineJsonEscaping() {
+        var items = fresh();
+        var prefix = Cache.encode([items[0]], context, nowMs);
+        for (var unit of ["\ud800", "\udc00"]) {
+            items[1].provider = "future-" + unit;
+            // Some engines escape lone surrogates. Only raw ones invalidate UTF-8.
+            var escaped = JSON.stringify(unit).indexOf(unit) < 0;
+            var encoded = Cache.encode(items, context, nowMs);
+            if (escaped)
+                compare(JSON.parse(encoded).snapshots[1].provider, items[1].provider);
+            else
+                compare(encoded, prefix);
+            compare(Cache.decode(prefix.replace("{", '{"ignored":"' + unit + '",'), context, nowMs), []);
+        }
+    }
 }

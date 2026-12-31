@@ -66,7 +66,7 @@ function response(stdoutValue, stderrValue, providerID, receivedAtMs, exitCode, 
     // Codex exposes visible accounts through --all-accounts, not --account.
     // Match before provider deduplication can discard the selected record.
     if (providerID === "codex" && typeof selectedAccount === "string" && selectedAccount.length > 0) {
-        var accounts = AccountResponse.records(parsed.payload, providerID, receivedAtMs);
+        var accounts = AccountResponse.selectedCodexAccounts(parsed.payload, receivedAtMs, selectedAccount);
         if (accounts.outcome !== "success") return accounts;
         var selected = accounts.options.filter(function(item) {
             return Normalizer.accountKey(item) === selectedAccount;

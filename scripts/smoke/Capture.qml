@@ -1362,7 +1362,7 @@ Item {
             var options = applet.accountOptionsForProvider("codex");
             verifyScenario(options.length === 2 && options[1].subscriptionDates.length === 2,
                 "account discovery dropped subscription dates");
-            applet.replaceProviderSnapshot("codex", options[1]);
+            applet.replaceProviderSnapshot("codex", applet.presentProviderSnapshot(options[1]));
             verifyScenario(applet.providers[0].account === "second-demo@example.com"
                 && applet.providers[0].subscriptionDates.length === 2,
                 "cached account selection lost subscription dates");

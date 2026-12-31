@@ -137,7 +137,10 @@ If a failed retry left no measurement, use its receipt time so an old account
 option cannot undo a confirmed empty result.
 
 Account discovery retains a successful list on failure; a confirmed empty list
-clears only that provider. Availability distinguishes named accounts, no accounts,
+clears only that provider. The picker reads normalized identities directly.
+Present only the matching snapshot on selection, before checking preview
+eligibility, so missing error text gets its fallback and the clock and cost
+bindings do not rebuild all options. Availability distinguishes named accounts, no accounts,
 and the CLI's unsupported-token-account error. Closing the popup dismisses armed
 notices, including late results; a new discovery arms them again. Persistent
 unsupported availability disables the menu entry and keeps the panel's reload
