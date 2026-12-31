@@ -222,6 +222,7 @@ KCM.SimpleKCM {
         objectName: "systemCliVersionsController"
         commandPath: "codexbar"
         localOnly: true
+        skipPackageLookup: true
     }
     // Editing the command path resets only the selected probe, so the PATH
     // row waits for a fresh result instead of comparing against nothing.

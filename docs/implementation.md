@@ -299,6 +299,11 @@ when automatic checks are interrupted. Failures still wait one hour before
 retrying, regardless of the previous command's timestamp. Automatic release checks
 ignore a retry deadline more than one hour ahead after a wall-clock rollback.
 
+Automatic CLI release checks, General's first-install probe and Diagnostics'
+PATH comparison skip external package lookups. They still check managed
+ownership and launcher selection. General's manual release check, Diagnostics'
+selected CLI and support reports retain full package detection.
+
 Diagnostics compares transient identifiers derived from validated resolved paths
 before display redaction and truncation. The support report shares the comparison
 result without including the paths or their identifiers.

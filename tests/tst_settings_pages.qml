@@ -139,6 +139,8 @@ TestCase {
         managed.activeSource = "synthetic";
         managed.accept("synthetic", {"exit code": 0, stdout: JSON.stringify({status: "absent"})});
         var updater = findChild(page, "installedCliProbe");
+        verify(updater.skipPackageLookup);
+        verify(!findChild(page, "cliReleaseController").skipPackageLookup);
         updater.activeSource = "manual";
         updater.accept("manual", {"exit code": 0, stdout: JSON.stringify({status: "local",
             version: "0.60.4", path: "/usr/bin/codexbar", manager: "external"})});
@@ -408,6 +410,8 @@ TestCase {
         var systemVersions = findChild(page, "systemCliVersionsController");
         verify(systemVersions !== null);
         verify(systemVersions.localOnly);
+        verify(systemVersions.skipPackageLookup);
+        verify(!versions.skipPackageLookup);
         acceptVersion(systemVersions, "system", "0.60.4", data.system);
 
         var label = findChild(page, "systemCliVersionLabel");

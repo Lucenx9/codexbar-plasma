@@ -253,6 +253,7 @@ KCM.SimpleKCM {
         objectName: "installedCliProbe"
         commandPath: page.cfg_commandPath || "codexbar"
         localOnly: true
+        skipPackageLookup: true
         Component.onCompleted: Qt.callLater(checkNow)
     }
 

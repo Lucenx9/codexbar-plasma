@@ -1,6 +1,7 @@
 """Offline release checks, provenance and bounded executable probes."""
 import http.client
 import importlib.util
+import json
 import os
 from pathlib import Path
 import re
@@ -185,6 +186,34 @@ class CliUpdateTests(unittest.TestCase):
             self.assertEqual(cli.installation_manager("/usr/bin/codexbar"), "pacman")
             command.assert_called_once_with(["/usr/bin/pacman", "-Qqo", "/usr/bin/codexbar"])
 
+    def test_local_helper_skips_only_requested_package_queries(self):
+        helper = Path(__file__).resolve().parents[1] / "scripts/check-cli-update.py"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, output in (("codexbar", "CodexBar 0.60.4"), ("pacman", "codexbar-cli")):
+                tool = root / name
+                tool.write_text(f'#!/bin/sh\necho "{name} $1" >> "$XDG_DATA_HOME/calls"\necho "{output}"\n')
+                tool.chmod(0o700)
+            args = [sys.executable, str(helper), "--command", "codexbar", "--local-only"]
+            env = {**os.environ, "PATH": directory, "XDG_DATA_HOME": directory}
+            normal = json.loads(subprocess.check_output(args, env=env))
+            self.assertEqual(normal["manager"], "pacman")
+            self.assertEqual(normal["status"], "local")
+            skipped = json.loads(subprocess.check_output([*args, "--skip-package-lookup"], env=env))
+            self.assertEqual(skipped, {**normal, "manager": "external"})
+            self.assertEqual((root / "calls").read_text().splitlines(),
+                             ["pacman -Qqo", "codexbar --version", "codexbar --version"])
+
+    def test_automatic_check_still_validates_the_banner_before_fetching(self):
+        with patch.object(cli.shutil, "which", return_value="/usr/bin/codexbar"), \
+                patch.object(cli, "bounded_command", side_effect=[(0, "wrapper"), (0, "CodexBar 0.60.4")]) as run, \
+                patch.object(cli, "latest_release", return_value=release()) as remote:
+            self.assertEqual(cli.check("codexbar", skip_package_lookup=True)["status"], "unknown")
+            remote.assert_not_called()
+            self.assertEqual(cli.check("codexbar", skip_package_lookup=True)["status"], "available")
+            remote.assert_called_once_with()
+            self.assertEqual(run.call_count, 2)
+
     def test_unknown_origin_is_external(self):
         with patch.object(cli.shutil, "which", return_value=None):
             self.assertEqual(cli.installation_manager("/opt/custom-cli"), "external")
@@ -236,6 +265,7 @@ class CliUpdateTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         main = (root / "contents/ui/main.qml").read_text()
         controller = main.split("Controllers.CliUpdateController {", 1)[1].split("Controllers.WidgetUpdateController {", 1)[0]
+        self.assertIn("skipPackageLookup: true", controller)
         self.assertIn("updateNotifications.notifyAvailableCliUpdate(version, releaseUrl, managedSelected)", controller)
         owner = (root / "contents/ui/controllers/UpdateNotificationsController.qml").read_text()
         for guard in ("!enableNotifications", "cliUpdateNotificationsEnabled === false",
