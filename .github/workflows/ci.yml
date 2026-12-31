@@ -72,7 +72,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
+          # A PR needs the tested merge and its parents. A main push can span many commits.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
       - name: Select Plasma coverage
         id: scope
         run: python3 scripts/ci_scope.py

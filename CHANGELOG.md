@@ -24,6 +24,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Avoid duplicate version and package checks in Diagnostics when using
+  `codexbar` from PATH. Discard pending comparisons when the command changes.
 - Preserve helper paths and executable permissions in widget packages built
   without CMake or zip.
 - Reject contradictory Copilot login results and show unknown service status
