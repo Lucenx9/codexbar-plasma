@@ -304,9 +304,11 @@ PATH comparison skip external package lookups. They still check managed
 ownership and launcher selection. General's manual release check, Diagnostics'
 selected CLI and support reports retain full package detection.
 
-Diagnostics compares transient identifiers derived from validated resolved paths
-before display redaction and truncation. The support report shares the comparison
-result without including the paths or their identifiers.
+Diagnostics probes PATH separately only for a nonempty command other than
+`codexbar` after trimming. Changing the command retires both probes and clears
+their results. Diagnostics compares transient identifiers derived from validated
+resolved paths before display redaction and truncation. The support report shares
+the comparison result without including the paths or their identifiers.
 
 Managed installation selects only a helper-verified executable, never a path from
 metadata-only `status`. General waits for the offline probe and offers install

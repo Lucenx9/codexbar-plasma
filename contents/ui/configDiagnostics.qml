@@ -184,6 +184,8 @@ KCM.SimpleKCM {
 
     onCommandPathChanged: {
         resetSupport()
+        // The PATH controller has a fixed command, so it cannot observe this edit itself.
+        systemVersions.reset()
         if (activeCommand.length > 0) {
             finishDiagnosticCommand(activeCommand)
         }
@@ -224,8 +226,6 @@ KCM.SimpleKCM {
         localOnly: true
         skipPackageLookup: true
     }
-    // Editing the command path resets only the selected probe, so the PATH
-    // row waits for a fresh result instead of comparing against nothing.
     readonly property bool systemCliDiffers: versions.checked && systemVersions.checked
         && systemVersions.result.pathIdentity.length > 0
         && systemVersions.result.pathIdentity !== versions.result.pathIdentity
@@ -234,9 +234,8 @@ KCM.SimpleKCM {
         if (commandPath.length === 0)
             diagnosticError = i18n("Set the codexbar command path above.")
         versions.checkNow()
-        // Without a selected command the page is already in an error state;
-        // do not leave a second probe running past teardown.
-        if (commandPath.length > 0) systemVersions.checkNow()
+        if (commandPath.length > 0 && commandPath !== systemVersions.commandPath)
+            systemVersions.checkNow()
     }
 
     // The shell kills a hung child on schedule; see Guards.boundedShellCommand.
