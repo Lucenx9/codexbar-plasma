@@ -150,9 +150,12 @@ missing results, cancellations and unexpected skips fail. No workflow path
 filter may leave required checks absent. See
 [GitHub's guidance](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
 
-The smoke job runs popup and panel captures concurrently on separate Xvfb
-displays. It waits for both and fails if either command fails. Both artifact
-uploads still run on failure. Copilot setup checks its host Qt installation
+The smoke job runs four round-robin popup groups and one worker per panel
+theme and provider count inside the same container. Each worker gets its own
+Xvfb display. The [capture coordinator](../scripts/smoke/ci.py) waits for every
+worker and combines the results in fixture order. A failed worker, missing
+batch or incomplete popup list fails the job. Both artifact uploads still run
+on failure. Copilot setup checks its host Qt installation
 with the portable command ledger suite. Full Plasma coverage runs in CI.
 
 Popup smoke `results.json` records per-scenario seconds, including failures.

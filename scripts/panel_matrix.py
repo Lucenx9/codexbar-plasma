@@ -2,7 +2,6 @@
 """Capture the real compact applet across content combinations using OpenGL."""
 
 import argparse
-import hashlib
 import html
 import itertools
 import json
@@ -10,10 +9,10 @@ import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import tempfile
 
 import smoke_popup as smoke
+from smoke.panel_source import prepare_output
 from smoke.panel_rings import add_ring_cases, validate_ring_record
 
 DEFAULTS = {
@@ -25,6 +24,7 @@ DEFAULTS = {
     "menuBarDisplayMode": "percent", "autoSelectProvider": False,
     "usageBarsShowUsed": True, "resetTimesShowAbsolute": False,
 }
+BATCHES = tuple(itertools.product(("light", "dark"), (1, 4)))
 CONTENTS = ("showProviderInPanel", "showPercentInPanel", "showCreditsInPanel", "showMultiProviderInPanel")
 
 
@@ -211,23 +211,10 @@ def main():
     output = args.output.resolve()
     if output.exists():
         parser.error("--output must name a new directory")
-    output.mkdir(parents=True)
-    digest = hashlib.sha256()
-    for source in sorted((smoke.ROOT / "contents").rglob("*")):
-        if source.is_file():
-            digest.update(str(source.relative_to(smoke.ROOT)).encode() + b"\0" + source.read_bytes())
-    metadata = {"contents_sha256": digest.hexdigest(), "renderer": "opengl", "vertical": args.vertical}
-    try:
-        metadata["commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"],
-            cwd=smoke.ROOT, text=True, stderr=subprocess.DEVNULL).strip()
-        metadata["changes"] = subprocess.check_output(["git", "status", "--short"],
-            cwd=smoke.ROOT, text=True, stderr=subprocess.DEVNULL)
-    except (OSError, subprocess.CalledProcessError):
-        metadata["commit"] = None  # Archives and mounted worktrees may have no Git metadata.
-    (output / "source.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    prepare_output(output, args.vertical, smoke.ROOT)
     records = []
     for vertical in ((False, True) if args.vertical else (False,)):
-        for theme, count in itertools.product(("light", "dark"), (1, 4)):
+        for theme, count in BATCHES:
             records.extend(capture_batch(output, theme, count, vertical))
             write_report(output, records)
             print(f"Captured {len(records)} cases: {output / 'index.html'}", flush=True)

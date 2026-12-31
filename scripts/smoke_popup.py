@@ -235,7 +235,7 @@ def run_preview(command, env, work, log_path, scenario, timeout):
         raise RuntimeError("QML or fixture error; see " + str(log_path))
 
 
-def main():
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", choices=("all",) + SCENARIOS, default="all")
     parser.add_argument("--output", type=Path, help="New artifact directory; default: dist/smoke/run-*")
@@ -247,6 +247,11 @@ def main():
                         help="Apply a Breeze color scheme; default: the toolkit palette")
     parser.add_argument("--language", choices=tuple(LOCALES),
                         help="Run every selected scenario in this translation")
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     if not 1 <= args.timeout <= MAX_SCENARIO_TIMEOUT_SECONDS:
         parser.error(f"--timeout must be between 1 and {MAX_SCENARIO_TIMEOUT_SECONDS}")
@@ -255,6 +260,15 @@ def main():
     for tool in ("plasmawindowed", "dbus-run-session"):
         if not shutil.which(tool):
             parser.error(f"Required command not found: {tool}")
+    output = output_directory(parser, args)
+    scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
+    print(f"Smoke artifacts: {output}", flush=True)
+    results = run_scenarios(scenarios, output, args)
+    (output / "results.json").write_text(json.dumps(results, indent=2) + "\n")
+    return 0 if all(result["passed"] for result in results) else 1
+
+
+def output_directory(parser, args):
     if args.output:
         output = args.output.resolve()
         if output.exists():
@@ -264,31 +278,37 @@ def main():
         parent = ROOT / "dist/smoke"
         parent.mkdir(parents=True, exist_ok=True)
         output = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
-    scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
-    print(f"Smoke artifacts: {output}", flush=True)
+    return output
+
+
+def capture_scenario(scenario, output, args):
+    with tempfile.TemporaryDirectory(prefix="codexbar-smoke-") as temporary:
+        work = Path(temporary)
+        env = preview_environment(work, scenario, args.renderer, args.language)
+        image_path = output / (scenario + ".png")
+        stage_applet(work, scenario, image_path, args.theme)
+        command = [shutil.which("dbus-run-session"), "--", shutil.which("plasmawindowed"), APPLET_ID]
+        run_preview(command, env, work, output / (scenario + ".log"), scenario, args.timeout)
+        if scenario == "usage-cache-restart":
+            shutil.copyfile(image_path, output / (scenario + "-before.png"))
+            main_path = work / "data/plasma/plasmoids" / APPLET_ID / "contents/ui/main.qml"
+            staged_main = main_path.read_text()
+            if staged_main.count("cacheRestart: false") != 1:
+                raise RuntimeError("usage-cache-restart fixture lost its staged marker")
+            main_path.write_text(staged_main.replace("cacheRestart: false", "cacheRestart: true"))
+            env["CODEXBAR_SMOKE_RESTART"] = "1"
+            image_path.unlink()
+            run_preview(command, env, work, output / (scenario + "-restarted.log"), scenario, args.timeout)
+        if not image_path.is_file() or image_path.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+            raise RuntimeError("Missing or invalid screenshot")
+
+
+def run_scenarios(scenarios, output, args):
     results = []
     for scenario in scenarios:
         started = time.monotonic()
         try:
-            with tempfile.TemporaryDirectory(prefix="codexbar-smoke-") as temporary:
-                work = Path(temporary)
-                env = preview_environment(work, scenario, args.renderer, args.language)
-                image_path = output / (scenario + ".png")
-                stage_applet(work, scenario, image_path, args.theme)
-                command = [shutil.which("dbus-run-session"), "--", shutil.which("plasmawindowed"), APPLET_ID]
-                run_preview(command, env, work, output / (scenario + ".log"), scenario, args.timeout)
-                if scenario == "usage-cache-restart":
-                    shutil.copyfile(image_path, output / (scenario + "-before.png"))
-                    main_path = work / "data/plasma/plasmoids" / APPLET_ID / "contents/ui/main.qml"
-                    staged_main = main_path.read_text()
-                    if staged_main.count("cacheRestart: false") != 1:
-                        raise RuntimeError("usage-cache-restart fixture lost its staged marker")
-                    main_path.write_text(staged_main.replace("cacheRestart: false", "cacheRestart: true"))
-                    env["CODEXBAR_SMOKE_RESTART"] = "1"
-                    image_path.unlink()
-                    run_preview(command, env, work, output / (scenario + "-restarted.log"), scenario, args.timeout)
-                if not image_path.is_file() or image_path.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
-                    raise RuntimeError("Missing or invalid screenshot")
+            capture_scenario(scenario, output, args)
             elapsed = round(time.monotonic() - started, 3)
             results.append({"scenario": scenario, "passed": True, "seconds": elapsed})
             print(f"PASS {scenario} ({elapsed:.3f}s)", flush=True)
@@ -296,8 +316,7 @@ def main():
             results.append({"scenario": scenario, "passed": False, "error": str(error),
                             "seconds": round(time.monotonic() - started, 3)})
             print(f"FAIL {scenario}: {error}", file=sys.stderr, flush=True)
-    (output / "results.json").write_text(json.dumps(results, indent=2) + "\n")
-    return 0 if all(result["passed"] for result in results) else 1
+    return results
 
 
 if __name__ == "__main__":

@@ -146,17 +146,8 @@ jobs:
         run: sha256sum --check --strict /usr/local/share/ci-inputs.sha256
 
       - name: Capture popup and panel on separate virtual displays
-        shell: bash
-        run: |
-          xvfb-run -n 99 -s '-screen 0 1280x1024x24' make smoke SMOKE_ARGS='--output dist/smoke/ci' &
-          popup=$!
-          xvfb-run -n 100 -s '-screen 0 1280x1024x24' python3 scripts/panel_matrix.py --output dist/smoke/panel-matrix &
-          panel=$!
-          # Finish both captures so a failure in either still leaves both sets of diagnostics.
-          status=0
-          wait "$popup" || status=1
-          wait "$panel" || status=1
-          exit "$status"
+        working-directory: scripts
+        run: python3 -m smoke.ci
 
       - name: Upload popup screenshots and logs
         if: always()
