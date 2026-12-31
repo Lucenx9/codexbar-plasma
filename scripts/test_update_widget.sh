@@ -86,7 +86,6 @@ if not install_timer:
 PY
 require_in_file "$UPDATER" "https://api.github.com/repos/\${REPO_OWNER}/\${REPO_NAME}/releases/latest"
 require_in_file "$UPDATER" "browser_download_url"
-require_in_file "$UPDATER" "checksum_url="
 require_in_file "$UPDATER" "newer widget releases must be immutable"
 require_in_file "$UPDATER" "validate_asset_record \"\$ASSET_NAME\" \"\$expected_asset_url\""
 require_in_file "$UPDATER" "release asset does not match the GitHub asset digest"
@@ -265,6 +264,9 @@ fi
 expect_rejected_release wrong-type '.draft = "false"'
 expect_rejected_release non-object-asset '.assets += [1]'
 expect_rejected_release duplicate-asset '.assets += [.assets[0]]'
+expect_rejected_release invalid-package-size '.assets[0].size = 0'
+expect_rejected_release invalid-checksum-digest '.assets[1].digest = "sha256:bad"'
+expect_rejected_release invalid-checksum-url '.assets[1].browser_download_url = .assets[0].browser_download_url'
 
 cat > "$fixture_dir/fakebin/curl" <<'SH'
 #!/usr/bin/env bash
