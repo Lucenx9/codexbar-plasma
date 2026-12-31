@@ -12,6 +12,7 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Changed
 
+- Apply custom provider order faster when refreshing large provider lists.
 - Reduce CPU use when refreshing a selected Codex account among many accounts.
 - Reduce memory use and idle CPU time after loading account lists by formatting
   usage details only for the account you select.
