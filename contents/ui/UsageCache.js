@@ -192,15 +192,20 @@ function validContext(value) {
     return typeof value === "string" && /^[a-f0-9]{32}$/.test(value)
 }
 
-function withinByteLimit(value) {
+function cacheByteLength(value) {
     if (typeof value !== "string" || value.length > maximumBytes) {
-        return false
+        return Infinity
     }
+    if (!/[^\x00-\x7f]/.test(value)) return value.length
     try {
-        return encodeURIComponent(value).replace(/%[0-9A-F]{2}/g, "x").length <= maximumBytes
+        return encodeURIComponent(value).replace(/%[0-9A-F]{2}/g, "x").length
     } catch (error) {
-        return false
+        return Infinity
     }
+}
+
+function withinByteLimit(value) {
+    return cacheByteLength(value) <= maximumBytes
 }
 
 function recent(value, nowMs) {
@@ -250,7 +255,9 @@ function savedWindows(rows) {
     return windows
 }
 
-function savedSnapshot(item) {
+function savedSnapshot(item, nowMs, accounts) {
+    if (!recent(item.lastGoodAtMs, nowMs) || !hasQuota(item)) return null
+    if (accountOverridden(accounts, item.provider)) return null
     var windows = savedWindows(item.rows)
     if (Object.keys(windows).length === 0) return null
     var confidence = Normalizer.usageConfidence(item.dataConfidence)
@@ -263,27 +270,21 @@ function encode(items, context, nowMs, accounts) {
     if (!validContext(context)) {
         return ""
     }
+    // The validated context and envelope are ASCII. Count each serialized
+    // snapshot once and stop at the first one that would break the prefix.
+    var prefix = '{"version":1,"context":' + JSON.stringify(context) + ',"snapshots":['
+    var suffix = "]}"
+    var remaining = maximumBytes - prefix.length - suffix.length
     var snapshots = []
     for (var i = 0; i < items.length && snapshots.length < maximumEntries; i++) {
-        var item = items[i]
-        if (!recent(item.lastGoodAtMs, nowMs) || !hasQuota(item)
-                || accountOverridden(accounts, item.provider)) {
-            continue
-        }
-        var saved = savedSnapshot(item)
-        if (saved) snapshots.push(saved)
+        var saved = savedSnapshot(items[i], nowMs, accounts)
+        if (!saved) continue
+        var serialized = JSON.stringify(saved)
+        remaining -= cacheByteLength(serialized) + (snapshots.length > 0 ? 1 : 0)
+        if (remaining < 0) break
+        snapshots.push(serialized)
     }
-    if (snapshots.length === 0) {
-        return ""
-    }
-    // Retain the leading providers that fit instead of clearing every saved
-    // quota when another otherwise valid snapshot exceeds the byte budget.
-    while (snapshots.length > 0) {
-        var serialized = JSON.stringify({ version: 1, context: context, snapshots: snapshots })
-        if (withinByteLimit(serialized)) return serialized
-        snapshots.pop()
-    }
-    return ""
+    return snapshots.length > 0 ? prefix + snapshots.join(",") + suffix : ""
 }
 
 function cacheEntryValid(item, nowMs) {

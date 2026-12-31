@@ -25,6 +25,42 @@ TestCase {
         }).join(","), "claude,codex,gemini");
     }
 
+    function test_onlyFirstAliasMatchMovesAndRemainderStaysInOrder() {
+        var first = {provider: " GroqCloud "};
+        var duplicate = {provider: "groq"};
+        var providers = [null, first, "constructor", duplicate, "Codex", "other"];
+        var order = "missing,constructor,CODEX,groq,GroqCloud,__proto__";
+
+        var ordered = ProviderOrder.orderedItems(providers, order);
+        compare(ordered, ["Codex", first, null, "constructor", duplicate, "other"]);
+        verify(ordered[1] === first && ordered[4] === duplicate);
+        compare(ProviderOrder.configuredProviderIDs(order), ["missing", "codex", "groq"]);
+    }
+
+    function test_orderingReadsProviderIDsLinearly() {
+        var reads = 0;
+        var providers = [];
+        var ids = [];
+        for (var i = 0; i < ProviderOrder.maximumProviderItems; i++) {
+            var item = {id: "provider-" + i};
+            Object.defineProperty(item, "provider", {get: function () {
+                reads++;
+                return this.id;
+            }});
+            providers.push(item);
+            ids.push(item.id);
+        }
+
+        var original = ProviderOrder.orderedItems(providers, "");
+        compare(reads, 0);
+        verify(original !== providers);
+        var reversed = ProviderOrder.orderedItems(providers, ids.reverse().join(","));
+        verify(reads <= 2 * providers.length, "Provider reads: " + reads);
+        for (var j = 0; j < providers.length; j++) {
+            verify(reversed[j] === original[providers.length - 1 - j]);
+        }
+    }
+
     function test_tabOrderPrecedesSavedOrderForCostOnlyProviders() {
         var costs = [{provider: "claude"}, {provider: "codex"}, {provider: "zai"}];
         var before = JSON.stringify(costs);

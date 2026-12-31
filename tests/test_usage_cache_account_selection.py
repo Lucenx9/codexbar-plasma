@@ -58,6 +58,7 @@ TestCase {
             USAGE_IDENTITY_BINDING
             function i18n(text, first) { return text.replace("%1", first === undefined ? "%1" : first) }
             function normalizeProvider(item) { return ProviderSnapshot.normalize(item, Date.now()) }
+            function presentProviderSnapshot(snapshot) { return snapshot }
             function markNotificationProvidersFresh(items) {}
             function markUsageSnapshotReceived(nowMs) {}
             function setNotificationProviderRefreshPending(key, value) {}
