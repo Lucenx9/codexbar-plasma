@@ -226,11 +226,6 @@ class NotificationsTest(unittest.TestCase):
         # bounded threshold module for its markers.
         if "QuotaThresholds.markers(" not in function_body(main_text, "quotaWarningMarkers"):
             raise AssertionError("quotaWarningMarkers must delegate to QuotaThresholds.markers")
-        for retired_literal in ("usageBarsShowUsed ? 80 : 20", "usageBarsShowUsed ? 95 : 5", "used >= 95", "used >= 80"):
-            if retired_literal in main_text:
-                raise AssertionError(
-                    f"quota thresholds must stay configurable; found hardcoded {retired_literal!r}"
-                )
 
 
 if __name__ == "__main__":

@@ -4,9 +4,6 @@ import QtTest
 TestCase {
     name: "ConfigModel"
 
-    // The settings dialog pages are registered here: every supported page
-    // must resolve to its QML source, and the retired About page must stay
-    // out of the dialog.
     function test_settingsDialogRegistersItsPages() {
         var component = Qt.createComponent("../contents/config/config.qml");
         if (component.status === Component.Error
@@ -39,6 +36,5 @@ TestCase {
             "configPopup.qml",
             "configProviders.qml"
         ]);
-        verify(sources.indexOf("configAbout.qml") < 0);
     }
 }

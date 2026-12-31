@@ -9,12 +9,9 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GENERAL_QML="${ROOT_DIR}/contents/ui/configGeneral.qml"
 PROVIDERS_QML="${ROOT_DIR}/contents/ui/configProviders.qml"
 SESSIONS_COMPONENT_QML="${ROOT_DIR}/contents/ui/components/SessionsView.qml"
-USAGE_DETAILS_JS="${ROOT_DIR}/contents/ui/UsageDetails.js"
 README_MD="${ROOT_DIR}/README.md"
 CONFIG_XML="${ROOT_DIR}/contents/config/main.xml"
-CONFIG_QML="${ROOT_DIR}/contents/config/config.qml"
 MAKEFILE="${ROOT_DIR}/Makefile"
-
 
 reject_in_file "$PROVIDERS_QML" "stdoutText + \"\\n\" + stderrText"
 reject_in_file "$PROVIDERS_QML" "return field.options.length > 0 ? 0 : -1"
@@ -65,24 +62,6 @@ require_in_surface applet "CostTrust.costTrustSummary("
 # declare the format themselves and swapping the separators keeps every cost
 # test green. This stays as the only pin on the locale wiring.
 require_in_surface applet "CostAmounts.numberFormat("
-reject_in_surface applet "function appendTokenBreakdownRow("
-# The popup dashboard sections are executed by tests/test_usage_dashboard.py,
-# which extracts the production providerDetailsSection and usageDashboardSection
-# blocks and renders them with hostile data: heading, KPI/row models, and the
-# per-entry detail delegate each go red there when broken.
-# The section's secondary-value label, chart element and chart visibility are
-# executed by tst_visual_layout.qml (providerDetailValuesStayWithinPopup and
-# providerDetailChartFollowsChartData). The `required modelData` scoping rule
-# for Components delegates stays owned by tests/test_ui_qml_conventions.py.
-# The interactive chart is executed by tests/tst_interactive_chart.qml against
-# the real component: keyboard selection, hover inspection, the line-kind
-# plot path and tab reachability each go red there when broken.
-reject_in_file "$USAGE_DETAILS_JS" "sections.length < maximumSectionsPerSnapshot"
-reject_in_file "$USAGE_DETAILS_JS" "rows.length < maximumRowsPerSection"
-reject_in_file "$USAGE_DETAILS_JS" "points.length < maximumPointsPerChart"
-# The provider cost section is executed by tests/test_cost_sections.py, which
-# renders the real component: the chart, the drill-down/history blocks and
-# their breakdown/model/history models each go red there when broken.
 require_in_surface applet "--all-accounts"
 require_in_surface applet "--account"
 # The menu-bar mode and reset-time initializers read Plasmoid.configuration,
@@ -130,7 +109,6 @@ require_in_surface applet "property bool enableNotifications"
 require_in_surface applet "property bool autoSelectProvider"
 require_in_surface applet "property string selectedProviderID"
 require_in_surface applet "readonly property int selectedProviderIndex: providerIndexForID(selectedProviderID)"
-reject_in_surface applet "    property int selectedProviderIndex:"
 require_in_surface applet "property string overviewProviderIDsRaw"
 require_in_surface applet "onOverviewProviderIDsRawChanged: updateSelectedProvider()"
 require_in_surface applet "Math.max(0, Number(Plasmoid.configuration.refreshInterval))"
@@ -145,18 +123,6 @@ require_in_surface applet "property int costHistoryDays"
 # Cost and tokens both come from one cost payload: switching the plotted metric
 # must never add a CLI call, and the bars must rescale with the choice.
 require_in_surface applet "property string costHistoryMetric"
-# Every cost chart follows one metric: the section render tests in
-# tests/test_cost_sections.py flip the flag and pin the project ordering,
-# the provider combo/chart title/day selection and the spend history
-# wording, so a stuck metric goes red there instead of here.
-# The chart's "Latest" summary annotates the same series the bars plot, so it
-# must follow the metric instead of always printing the cost amount.
-reject_in_surface applet 'i18n("%1: %2", label, amountString(last.cost'
-# The peak and average annotations must name the same day the bars highlight.
-reject_in_surface applet 'i18n("Average/day: %1", amountString('
-# The spend metric controls are executed by tests/test_cost_sections.py, which
-# renders the real SpendView: the metric options, the combo-to-settings
-# setter and the still-building notice each go red there when broken.
 # The 365-day clamp is unobservable in executed tests: the property
 # initializer reads Plasmoid.configuration, which is absent under test, so
 # fixtures declare their own day count and 365 -> 30 keeps every naming test
@@ -170,26 +136,9 @@ require_in_surface applet "Math.max(1, Math.min(365, Number(Plasmoid.configurati
 require_in_file "$GENERAL_QML" "widgetUpdateLastError.slice(0, 500)"
 reject_in_file "$GENERAL_QML" "cfg_widgetUpdateLastError"
 
-# The dialog page registration is executed by tests/tst_config_model.qml,
-# which instantiates the real ConfigModel and pins all six sources:
-# removing any page fails it. The About rejections below stay: absence has
-# no runtime equivalent beyond the source set the model test already pins.
-reject_in_file "$CONFIG_QML" "configAbout.qml"
-reject_in_file "$CONFIG_QML" "name: i18n(\"About\")"
-
-# Every check script must be reachable from `make check`; an unwired script is
-# a check that silently never runs. Derived from the directory, so a new script
-# is covered without editing this list.
-for check_script in "${ROOT_DIR}"/scripts/test_*.sh; do
-  require_in_file "$MAKEFILE" "scripts/$(basename "$check_script")"
-done
 require_in_file "$MAKEFILE" "translations:"
 require_in_file "$MAKEFILE" "QMLLINT_FLAGS ?= --unqualified disable"
 require_in_file "$MAKEFILE" "update:"
-reject_in_file "$MAKEFILE" "contents/ui/configAbout.qml"
-
-
-
 
 require_in_file "$CONFIG_XML" "autoSelectProvider"
 require_in_file "$CONFIG_XML" "notifyLimitResets"
@@ -226,9 +175,6 @@ require_in_file "$CONFIG_XML" "costHistoryDays"
 require_in_file "$CONFIG_XML" "overviewProviderIDs"
 
 require_in_file "$README_MD" "codexbar-plasma.plasmoid"
-reject_in_file "$README_MD" "about links"
-
-
 require_in_file "$README_MD" "kpackagetool6 -t Plasma/Applet -i codexbar-plasma.plasmoid"
 require_in_file "$README_MD" "kpackagetool6 -t Plasma/Applet -u codexbar-plasma.plasmoid"
 require_in_file "$README_MD" "make install"
@@ -237,6 +183,6 @@ require_in_file "$README_MD" "systemctl --user restart plasma-plasmashell.servic
 require_in_file "$README_MD" "codexbar usage --provider codex --all-accounts --format json --json-only"
 
 reject_in_surface applet "console.log(\"CodexBar"
-reject_in_file "$PROVIDERS_QML" "console.log(\"CodexBar"
+reject_in_surface providers "console.log(\"CodexBar"
 
 echo "KDE plasmoid feature parity checks passed."

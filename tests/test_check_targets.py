@@ -1,54 +1,28 @@
-"""`make check` must schedule every check the repository defines."""
+"""Verify what make schedules, including the expanded Python module list."""
 
 from pathlib import Path
 import re
+import subprocess
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MAKEFILE = (ROOT / "Makefile").read_text(encoding="utf-8")
-
-
-def check_targets():
-    """Return the target names listed in the CHECK_TARGETS assignment."""
-    match = re.search(r"^CHECK_TARGETS :=((?:[^\n]*\\\n)*[^\n]*)$", MAKEFILE, re.M)
-    assert match, "Makefile must assign CHECK_TARGETS"
-    return match.group(1).replace("\\\n", " ").split()
-
-
-def defined_targets():
-    """Return explicitly defined check-* targets, excluding the pattern rule."""
-    return re.findall(r"^(check-[a-z0-9-]+):", MAKEFILE, re.M)
 
 
 class CheckTargetTests(unittest.TestCase):
     def test_every_defined_check_target_is_scheduled(self):
-        listed = set(check_targets())
-        missing = sorted(target for target in defined_targets() if target not in listed)
-        self.assertEqual(missing, [], "defined but never run by `make check`")
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        defined = set(re.findall(r"^(check-[a-z0-9-]+):", makefile, re.M))
+        targets = re.search(r"^CHECK_TARGETS :=((?:[^\n]*\\\n)*[^\n]*)$", makefile, re.M)
+        self.assertIsNotNone(targets)
+        self.assertFalse(defined.difference(targets[1].split()), "unscheduled check target")
 
-    def test_every_listed_target_exists(self):
-        defined = set(defined_targets())
-        listed = [target for target in check_targets() if not target.startswith("$(")]
-        missing = sorted(target for target in listed if target not in defined)
-        self.assertEqual(missing, [], "listed in CHECK_TARGETS without a rule")
-
-    def test_python_modules_are_scheduled_individually(self):
-        self.assertIn("$(PYTHON_CHECK_TARGETS)", check_targets())
-        self.assertRegex(MAKEFILE, r"(?m)^PYTHON_TEST_MODULES := .*wildcard tests/test_\*\.py")
-        self.assertRegex(MAKEFILE, r"(?m)^check-python-%:")
-
-    def test_every_check_script_runs_in_some_target(self):
-        scripts = sorted(path.name for path in (ROOT / "scripts").glob("test_*.sh"))
-        self.assertTrue(scripts, "expected shell check scripts")
-        missing = [name for name in scripts if f"scripts/{name}" not in MAKEFILE]
-        self.assertEqual(missing, [], "check script not wired into the Makefile")
-
-    def test_check_suite_opts_into_parallel_targets(self):
-        # A serial recipe would leave the machine idle: most Python modules
-        # start their own qmltestrunner.
-        self.assertRegex(MAKEFILE, r"(?m)^MAKEFLAGS \+= -j\$\(JOBS\) --output-sync=target$")
-        self.assertRegex(MAKEFILE, r"(?m)^JOBS \?= ")
+    def test_each_suite_runs_once(self):
+        plan = subprocess.check_output(["make", "-n", "check"], cwd=ROOT, text=True)
+        for directory, pattern in (("tests", "test_*.py"), ("scripts", "test_*.sh")):
+            for path in (ROOT / directory).glob(pattern):
+                with self.subTest(suite=path.name):
+                    self.assertEqual(plan.count(path.name), 1)
 
 
 if __name__ == "__main__":

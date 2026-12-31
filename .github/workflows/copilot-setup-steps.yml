@@ -43,14 +43,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # ubuntu-latest currently ships Qt 6.4 and no Plasma 6 QML modules. These
-      # checks prove that the agent can run the portable Qt tests and build a
-      # package before it starts work. Repository CI installs the full Plasma
-      # modules, rejects skipped tests, and runs the popup under Xvfb.
       - name: Verify agent environment
         run: |
           scripts/test_shellcheck.sh
-          scripts/test_qml_logic.sh
+          # Verify the host Qt runner with a portable suite. Plasma imports require the CI image.
+          QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+            /usr/lib/qt6/bin/qmltestrunner -input tests/tst_command_ledger.qml
           xmllint --noout contents/config/main.xml
           jq . metadata.json >/dev/null
           make package

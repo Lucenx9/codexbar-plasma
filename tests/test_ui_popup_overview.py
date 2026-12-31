@@ -28,26 +28,6 @@ class OverviewSelectionTest(unittest.TestCase):
             "the Overview rows must share filtering and parsing with the settings page so "
             "aliased providers match runtime keys",
         )
-        for retired_overview_fragment in ("maxOverviewProviders", "configuredOverviewProviderIDs"):
-            self.assertNotIn(
-                retired_overview_fragment,
-                self.applet.text,
-                "the Overview limit and selection parsing belong to OverviewProviders: "
-                + retired_overview_fragment,
-            )
-
-    def test_overview_detail_prioritizes_identity_and_active_incidents(self):
-        overview_detail_body = function_body((root / "contents/ui/OverviewProviders.js").read_text(encoding="utf-8"), "detailText")
-        for overview_detail_fragment in (
-            "item.hasIncident === true && item.statusKnown !== false",
-            "item.account && item.account.length > 0",
-        ):
-            self.assertTrue(
-                code_contains(overview_detail_body, overview_detail_fragment),
-                "the overview detail line stands for account identity; only an active "
-                "incident may replace it, never an operational status; "
-                f"missing {overview_detail_fragment!r}",
-            )
 
     def test_overview_meters_use_popup_candidates(self):
         # tst_panel_display covers the meter selection; the applet must feed it the

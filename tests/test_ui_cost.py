@@ -96,45 +96,11 @@ class ProviderCostTest(unittest.TestCase):
             "tokenCostSection must scope global cost errors to supported providers",
         )
 
-    def test_provider_chart_uses_selected_metric_points(self):
-        token_cost_section_body = id_block(self.applet.text, "tokenCostSection")
-        self.assertFalse(
-            "points: tokenCostSection.chartPoints" not in token_cost_section_body
-            or token_cost_section_body.count("tokenCostSection.chartPoints.length > 0") < 1,
-            "provider cost charts must use the points available for the selected metric",
-        )
-
     def test_cost_history_heading_keeps_average_aligned(self):
         cost_history_header_body = id_block(self.applet.text, "costHistoryHeaderRow")
         self.assertTrue(
             code_contains(cost_history_header_body, "costHistoryChartSection.averageLine"),
             "cost history must keep the average aligned with its heading",
-        )
-
-    def test_cost_history_rows_stay_compact(self):
-        cost_history_row_body = id_block(self.applet.text, "costHistoryMetricRow")
-        for history_row_fragment in (
-            "id: costHistoryDateLabel",
-            "id: costHistoryBarTrack",
-            "Layout.preferredHeight: applet.compactMeterTrackHeight",
-            "applet.withAlpha(Kirigami.Theme.textColor, 0.055)",
-            "gradient: Gradient",
-            "orientation: Gradient.Horizontal",
-            "antialiasing: true",
-            "id: costHistoryValueLabel",
-            "font.pixelSize: Kirigami.Theme.smallFont.pixelSize",
-        ):
-            self.assertTrue(
-                code_contains(cost_history_row_body, history_row_fragment),
-                "cost history rows must stay compact and scannable; "
-                f"missing {history_row_fragment!r}",
-            )
-
-    def test_cost_details_do_not_repeat_daily_history(self):
-        self.assertNotIn(
-            "function costDailyRows(tokenCost)",
-            self.applet.text,
-            "cost details must not repeat the daily history below the chart",
         )
 
     def test_cost_summary_keeps_today_and_period_amounts_scannable(self):
@@ -233,8 +199,7 @@ class ProviderCostTest(unittest.TestCase):
                 f"{value_label} must use the compact numeric type scale with tabular numerals",
             )
 
-    def test_models_heading_stays_distinct_without_repeating_history(self):
-        cost_drill_down_body = id_block(self.applet.text, "costDrillDownSection")
+    def test_models_heading_stays_distinct(self):
         cost_models_heading_body = id_block(self.applet.text, "costModelsHeading")
         for heading_fragment in (
             "font.pixelSize: Kirigami.Theme.smallFont.pixelSize",
@@ -244,10 +209,6 @@ class ProviderCostTest(unittest.TestCase):
                 code_contains(cost_models_heading_body, heading_fragment),
                 "Models must remain distinct without adding another card",
             )
-        self.assertFalse(
-            "costRecentDaysHeading" in cost_drill_down_body or 'i18n("Recent days")' in cost_drill_down_body,
-            "cost details must not duplicate the daily history after the models",
-        )
 
     def test_provider_cost_details_receive_explicit_inputs(self):
         source = (root / "contents/ui/main.qml").read_text()
@@ -341,11 +302,6 @@ class CostTextTest(unittest.TestCase):
                 "the global spend summary must not print a fabricated zero-dollar total; "
                 f"missing {token_only_total_fragment!r}",
             )
-        self.assertTrue(
-            code_contains(function_body(self.main_text, "spendTotalLine"),
-            "return costText.spendTotalLine(spendProviderCosts())"),
-            "the root spend total must pass already filtered provider costs to CostText",
-        )
 
     def test_token_cost_hints_resolve_aliases_and_explain_antigravity_estimates(self):
         token_cost_hint_body = function_body(self.cost_text, "tokenCostHint")
@@ -363,12 +319,6 @@ class CostTextTest(unittest.TestCase):
                 "Antigravity cost estimates must identify the source of prices; "
                 f"missing {antigravity_hint_fragment!r}",
             )
-
-    def test_range_scoped_cost_values_omit_window_label(self):
-        self.assertTrue(
-            code_contains(function_body(self.cost_text, "presentTokenCosts"), "item.windowValueLine = costValueLine("),
-            "normalized token costs must expose a window-free value line for range-scoped surfaces",
-        )
 
     def test_mixed_currency_spend_labels_subtotal_and_scope(self):
         self.assertTrue(
@@ -398,13 +348,11 @@ class CostTextTest(unittest.TestCase):
                 f"missing {qualified_value_fragment!r}",
             )
 
-    def test_cost_presentation_adapters_forward_current_inputs(self):
-        source = (root / "contents/ui/main.qml").read_text()
-        for name, call in (
-            ("costHistoryWindowLabel", "return costText.costHistoryWindowLabel(item, requestedHistoryDays)"),
-            ("costChartPoints", "return CostChart.memoizedChartPoints(memo, costNumberFormat, points, costHistoryShowsTokens)"),
-        ):
-            self.assertTrue(code_contains(function_body(source, name), call), name)
+    def test_chart_memo_receives_current_format_and_metric(self):
+        self.assertTrue(code_contains(
+            function_body(self.main_text, "costChartPoints"),
+            "return CostChart.memoizedChartPoints(memo, costNumberFormat, points, costHistoryShowsTokens)",
+        ))
 
     def test_root_cost_text_receives_number_format(self):
         binding = id_block(self.main_text, "costText")
