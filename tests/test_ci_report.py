@@ -66,6 +66,7 @@ class FakeGitHub:
         self.baseline = None
         self.baseline_runs = []
         self.exact_runs = []
+        self.push_queries = []
         self.before_comments = None
         self.requested_attempts = []
 
@@ -88,7 +89,9 @@ class FakeGitHub:
             return {"workflow_runs": self.latest}
         if "event=push" not in path:
             raise AssertionError(path)
-        return {"workflow_runs": self.exact_runs if "head_sha=" in path else self.baseline_runs}
+        exact = "head_sha=" in path
+        self.push_queries.append("exact" if exact else "recent")
+        return {"workflow_runs": self.exact_runs if exact else self.baseline_runs}
 
     def pages(self, path, key=None):
         if path == "pulls?state=open":
@@ -538,6 +541,7 @@ class PublishTests(unittest.TestCase):
             api.exact_runs = [baseline_run] if exact else []
             api.baseline = result()
             report.publish(api, 42, BOT)
+            self.assertEqual(api.push_queries, ["exact"] if exact else ["exact", "recent"])
             body = api.writes[0][2]["body"]
             self.assertIn("<summary>Scenario timings", body)
             self.assertIn(f"`{baseline_run['head_sha'][:12]}`", body)
