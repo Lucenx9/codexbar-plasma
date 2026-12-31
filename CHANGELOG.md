@@ -19,6 +19,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Reduce CPU use when refreshing a selected Codex account among many accounts.
 - Reduce memory use and idle CPU time after loading account lists by formatting
   usage details only for the account you select.
+- Skip background managed CLI polling and helper launches when using `codexbar`
+  from PATH or a custom command outside the managed launcher layout.
 
 ### Fixed
 
