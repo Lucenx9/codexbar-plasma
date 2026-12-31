@@ -116,7 +116,7 @@ jobs:
 
       - name: make check
         # Several controller checks spend most of their time waiting on real deadlines.
-        run: make check JOBS=8
+        run: make check JOBS=10
 
       - name: Cost response performance budget
         run: make benchmark-cost

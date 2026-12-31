@@ -22,7 +22,8 @@ make check
 first. Each of those controller targets starts two Qt test processes, one for
 the real two-minute deadline and one for the remaining lifecycle cases. They
 use distinct synthetic commands. Make defaults to one job per available
-processor. CI uses eight jobs. Use `make check JOBS=2` on
+processor. CI uses ten jobs so shorter checks can proceed alongside the
+long-running controller tests. Use `make check JOBS=2` on
 constrained machines or `make -k check` to finish independent targets after
 a failure. Output stays grouped per target.
 
@@ -88,8 +89,10 @@ formatting in unrelated edits.
 ### Runtime styles, locales and exceptions
 
 The QML runner repeats affected settings, geometry and popup tests under the KDE
-desktop controls style, not just Basic. It also covers German/Italian number
-formats, six shipped catalogs, enlarged/fractional fonts and mirrored layouts.
+desktop controls style. `make check` can run `check-qml-default` and
+`check-qml-desktop` concurrently. `make check-qml-logic` still includes both.
+The runner also covers German and Italian number formats, shipped catalogs,
+enlarged and fractional fonts, and mirrored layouts.
 Date checks include UTC, Rome, Los Angeles and Apia; quota-week checks cover
 Santiago's nonexistent local midnight. Keep the real style and clock boundary
 when modifying these fixtures.

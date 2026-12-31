@@ -33,6 +33,8 @@ PYTHON_TEST_MODULES := $(patsubst tests/%.py,%,$(wildcard tests/test_*.py))
 PYTHON_CHECK_TARGETS := $(addprefix check-python-,$(PYTHON_TEST_MODULES))
 CHECK_TARGETS := \
 	check-qml-logic \
+	check-qml-default \
+	check-qml-desktop \
 	$(PYTHON_CHECK_TARGETS) \
 	check-changelog \
 	check-shellcheck \
@@ -56,9 +58,11 @@ CHECK_TARGETS := \
 # No file carries any of these names, so they always run.
 .PHONY: $(filter-out $(PYTHON_CHECK_TARGETS),$(CHECK_TARGETS))
 
-# Start the two real 120-second deadline fixtures alongside the QML suite.
-# Make runs each prerequisite once, even when it also occurs in CHECK_TARGETS.
-check: check-qml-logic check-python-test_usage_controller check-python-test_cost_context $(CHECK_TARGETS)
+# Start deadline-heavy controllers early so even the last alphabetical
+# modules can finish while the QML suites run. Make deduplicates prerequisites.
+check: check-qml-default check-python-test_usage_controller check-python-test_cost_context \
+       check-python-test_sessions_controller check-python-test_secret_prompt_lifecycle \
+       check-python-test_widget_update_controller check-qml-desktop $(CHECK_TARGETS)
 
 check-changelog:
 	python3 scripts/changelog.py
@@ -108,8 +112,13 @@ check-i18n-catalog:
 check-cli-descriptor-contract:
 	scripts/test_cli_descriptor_contract.sh
 
-check-qml-logic:
-	scripts/test_qml_logic.sh
+check-qml-logic: check-qml-default check-qml-desktop
+
+check-qml-default:
+	scripts/test_qml_logic.sh default
+
+check-qml-desktop:
+	scripts/test_qml_logic.sh desktop
 
 # Keep timing budgets out of the parallel correctness suite.
 benchmark-cost:
