@@ -12,6 +12,8 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Changed
 
+- Skip unnecessary package manager queries during daily CLI checks and when
+  checking installed versions in General and Diagnostics.
 - Reduce CPU use when checking alerts for providers with many quota windows.
 - Reduce pauses when saving last known quotas for many providers with multiple
   quota windows.
@@ -19,9 +21,13 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 - Reduce CPU use when refreshing a selected Codex account among many accounts.
 - Reduce memory use and idle CPU time after loading account lists by formatting
   usage details only for the account you select.
+- Skip background managed CLI polling and helper launches when using `codexbar`
+  from PATH or a custom command outside the managed launcher layout.
 
 ### Fixed
 
+- Avoid duplicate version and package checks in Diagnostics when using
+  `codexbar` from PATH. Discard pending comparisons when the command changes.
 - Preserve helper paths and executable permissions in widget packages built
   without CMake or zip.
 - Reject contradictory Copilot login results and show unknown service status

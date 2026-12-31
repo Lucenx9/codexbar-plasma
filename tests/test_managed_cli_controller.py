@@ -12,6 +12,7 @@ TestCase {
     id: testCase
     name: "ManagedCliController"
     property var subject: null
+    readonly property string launcher: "/home/test/.local/share/codexbar-plasma/cli/current/codexbar"
     function i18n(text, arg) { return text.replace("%1", arg === undefined ? "%1" : arg) }
     SignalSpy { id: selected; target: subject; signalName: "installed" }
     SignalSpy { id: changed; target: subject; signalName: "changed" }
@@ -53,14 +54,14 @@ TestCase {
         compare(updater.result.version, "0.62.0");
         compare(selected.count, 0); compare(changed.count, 0);
         verify(!updater.selected);
-        updater.commandPath = "/home/test/.local/share/codexbar-plasma/cli/current/codexbar";
+        updater.commandPath = launcher;
         verify(updater.selected);
         compare(updater.result.status, "ready");
         updater.run("status"); tryCompare(updater, "busy", false);
         verify(updater.selected);
     }
     function test_installSelectsOnlyOnSuccess() {
-        var updater = create();
+        var updater = create({automaticUpdates: true});
         updater.run("install"); updater.run("install");
         tryCompare(selected, "count", 1); compare(changed.count, 1);
         compare(selected.signalArguments[0][0], updater.result.path);
@@ -79,8 +80,48 @@ TestCase {
         verify(!updater.busy); compare(updater.result.status, "error");
         updater.run("install"); tryCompare(selected, "count", 1);
     }
-    function test_automaticDoesNotSelectAndRetiresOnDisable() {
+    function test_automaticSchedule_data() {
+        return [{tag: "default", path: "codexbar", launches: 0},
+                {tag: "custom", path: "/opt/local/bin/codexbar", launches: 0},
+                {tag: "pinned", path: launcher.replace("/current/", "/releases/0.62.0/"), launches: 0},
+                {tag: "managed", path: "  " + launcher + "  ", launches: 1}];
+    }
+    function test_automaticSchedule(data) {
+        var updater = create({automaticUpdates: true, commandPath: data.path});
+        var started = false;
+        Qt.callLater(function() { started = true; });
+        tryVerify(function() { return started && !updater.busy; });
+        compare(updater.serial, data.launches);
+        var poll = findChild(updater, "managedCliPoll");
+        compare(poll.running, data.launches > 0);
+        updater.checkIfDue();
+        compare(updater.serial, data.launches);
+        updater.nextAttempt = 0;
+        // Even a queued tick must recheck the selected path.
+        poll.triggered();
+        tryCompare(updater, "busy", false);
+        compare(updater.serial, 2 * data.launches);
+        compare(results.count, 2 * data.launches);
+        compare(updater.nextAttempt > 0, data.launches > 0);
+    }
+    function test_switchingCommandsRetiresAndRestartsAutomaticChecks() {
         var updater = create({automaticUpdates: true});
+        var poll = findChild(updater, "managedCliPoll");
+        updater.commandPath = launcher;
+        tryCompare(updater, "busy", true);
+        compare(updater.activeAction, "automatic");
+        verify(poll.running);
+        updater.commandPath = "codexbar";
+        verify(!updater.busy);
+        verify(!poll.running);
+        compare(updater.nextAttempt, 0);
+        updater.commandPath = launcher;
+        tryCompare(updater, "serial", 2);
+        tryCompare(updater, "busy", false);
+        compare(results.count, 1);
+    }
+    function test_automaticDoesNotSelectAndRetiresOnDisable() {
+        var updater = create({automaticUpdates: true, commandPath: launcher});
         tryCompare(updater, "busy", true); updater.automaticUpdates = false;
         verify(!updater.busy); wait(300); compare(selected.count, 0);
         updater.nextAttempt = 0; updater.automaticUpdates = true;
@@ -89,7 +130,7 @@ TestCase {
         updater.checkIfDue(); verify(!updater.busy);
     }
     function test_clockRollbackDoesNotPostponeAutomaticCheck() {
-        var updater = create();
+        var updater = create({commandPath: launcher});
         // Scheduled while the wall clock ran a day ahead, then corrected.
         updater.nextAttempt = Date.now() + 24 * 60 * 60 * 1000;
         updater.automaticUpdates = true;

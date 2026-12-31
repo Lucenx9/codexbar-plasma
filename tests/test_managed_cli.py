@@ -49,6 +49,7 @@ class ManagedCliTests(ManagedCliFixture, unittest.TestCase):
                     probe = cli.cli_release.local_record(command)
                     self.assertEqual(probe["manager"], "managed")
                     self.assertEqual(probe["managedSelected"], command == self.command)
+                    self.assertEqual(cli.cli_release.local_record(command, skip_package_lookup=True), probe)
 
     def test_install_normalizes_data_home_before_returning_the_selected_path(self):
         data = self.base / "data"

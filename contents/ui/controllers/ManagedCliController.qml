@@ -15,6 +15,9 @@ Item {
     property double nextAttempt: 0
     property bool statusRefreshPending: false
     readonly property bool busy: activeSource.length > 0
+    // The helper verifies the exact launcher and installation for matching paths.
+    readonly property bool canCheckAutomatically: automaticUpdates
+        && commandPath.trim().endsWith("/codexbar-plasma/cli/current/codexbar")
     readonly property bool selected: result.path.length > 0 && commandPath.trim() === result.path && result.version.length > 0
     signal installed(string path)
     signal changed()
@@ -73,12 +76,12 @@ Item {
         if (["installed", "restored"].indexOf(result.status) >= 0) changed()
     }
     function checkIfDue() {
+        if (!canCheckAutomatically || busy) return
         var now = Date.now()
         var cooldownMs = 60 * 60 * 1000
         // A deadline beyond one cooldown was set before the clock moved back.
-        if (!automaticUpdates || busy || (now < nextAttempt && nextAttempt - now <= cooldownMs)) return
+        if (now < nextAttempt && nextAttempt - now <= cooldownMs) return
         nextAttempt = now + cooldownMs
-        // The helper checks exact managed ownership before any network or filesystem mutation.
         run("automatic")
     }
     onCommandPathChanged: {
@@ -107,9 +110,10 @@ Item {
         }
     }
     Timer {
+        objectName: "managedCliPoll"
         interval: 60000
         repeat: true
-        running: controller.automaticUpdates
+        running: controller.canCheckAutomatically
         onTriggered: controller.checkIfDue()
     }
 }

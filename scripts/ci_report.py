@@ -144,11 +144,15 @@ class Publisher:
             return None, True
 
     def baseline_candidates(self):
+        limit = 20
+        base_sha = self.pr["base"]["sha"]
         branch = urllib.parse.quote(self.pr["base"]["ref"], safe="")
         query = f"actions/workflows/{self.run['workflow_id']}/runs?event=push&branch={branch}&status=success"
-        recent = self.baseline_runs(query + "&per_page=20")
-        exact = self.baseline_runs(query + f"&head_sha={self.pr['base']['sha']}&per_page=20")
-        return (exact + [run for run in recent if run["head_sha"] != self.pr["base"]["sha"]])[:20]
+        exact = self.baseline_runs(query + f"&head_sha={base_sha}&per_page={limit}")
+        yield from exact[:limit]
+        if len(exact) < limit:
+            recent = self.baseline_runs(query + f"&per_page={limit}")
+            yield from [run for run in recent if run["head_sha"] != base_sha][:limit - len(exact)]
 
     def baseline_runs(self, query):
         try:
