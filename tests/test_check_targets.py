@@ -22,7 +22,12 @@ class CheckTargetTests(unittest.TestCase):
         for directory, pattern in (("tests", "test_*.py"), ("scripts", "test_*.sh")):
             for path in (ROOT / directory).glob(pattern):
                 with self.subTest(suite=path.name):
-                    self.assertEqual(plan.count(path.name), 1)
+                    if path.name == "test_qml_logic.sh":
+                        invocations = [line for line in plan.splitlines() if path.name in line]
+                        self.assertCountEqual(invocations, ["scripts/test_qml_logic.sh default",
+                                                            "scripts/test_qml_logic.sh desktop"])
+                    else:
+                        self.assertEqual(plan.count(path.name), 1)
 
 
 if __name__ == "__main__":

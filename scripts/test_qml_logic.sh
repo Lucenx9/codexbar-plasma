@@ -20,29 +20,40 @@ run_qml_tests() {
   fi
 }
 
-TZ=America/Los_Angeles QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
-  run_qml_tests -input "$ROOT_DIR/tests"
+case "${1:-all}" in
+  all|default|desktop) ;;
+  *) echo "Expected all, default or desktop" >&2; exit 2 ;;
+esac
 
-# Panel previews and chart readouts must use regional number separators.
-for preview_locale in de_DE.UTF-8 it_IT.UTF-8; do
-  LC_ALL="$preview_locale" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
-    run_qml_tests -input "$ROOT_DIR/tests/tst_panel_preview_surface.qml" \
-    PanelPreviewSurface::test_spendOnlyPreviewUsesPendingSettingAndHidesUnavailableBudget
-  LC_ALL="$preview_locale" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
-    run_qml_tests -input "$ROOT_DIR/tests/tst_interactive_chart.qml" \
-    InteractiveChart::test_numericReadoutUsesRegionalFormatting
-done
+if [[ "${1:-all}" != desktop ]]; then
+  TZ=America/Los_Angeles QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+    run_qml_tests -input "$ROOT_DIR/tests"
 
-# An RTL application must not reverse the inherited action-row mirroring twice.
-QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
-  run_qml_tests -reverse -input "$ROOT_DIR/tests/tst_identified_tokens_section.qml"
+  # Panel previews and chart readouts must use regional number separators.
+  for preview_locale in de_DE.UTF-8 it_IT.UTF-8; do
+    LC_ALL="$preview_locale" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+      run_qml_tests -input "$ROOT_DIR/tests/tst_panel_preview_surface.qml" \
+      PanelPreviewSurface::test_spendOnlyPreviewUsesPendingSettingAndHidesUnavailableBudget
+    LC_ALL="$preview_locale" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+      run_qml_tests -input "$ROOT_DIR/tests/tst_interactive_chart.qml" \
+      InteractiveChart::test_numericReadoutUsesRegionalFormatting
+  done
 
-# The main run covers Los Angeles. Calendar-only subscription dates must also
-# preserve the same day in UTC, Rome, and across Apia's skipped civil day.
-for subscription_timezone in UTC Europe/Rome Pacific/Apia; do
-  TZ="$subscription_timezone" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
-    run_qml_tests -input "$ROOT_DIR/tests/tst_subscription_dates.qml"
-done
+  # An RTL application must not reverse the inherited action-row mirroring twice.
+  QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+    run_qml_tests -reverse -input "$ROOT_DIR/tests/tst_identified_tokens_section.qml"
+
+  # The main run covers Los Angeles. Calendar-only subscription dates must also
+  # preserve the same day in UTC, Rome, and across Apia's skipped civil day.
+  for subscription_timezone in UTC Europe/Rome Pacific/Apia; do
+    TZ="$subscription_timezone" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+      run_qml_tests -input "$ROOT_DIR/tests/tst_subscription_dates.qml"
+  done
+fi
+
+if [[ "${1:-all}" == default ]]; then
+  exit 0
+fi
 
 # Plasma KCMs use the desktop controls style, whose native buttons do not have
 # a QML content item and whose scrollbars reserve layout space. Exercise both

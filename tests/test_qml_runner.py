@@ -17,6 +17,7 @@ class QmlRunnerTests(unittest.TestCase):
         directory = Path(self.temp.name)
         self.runner = directory / "qmltestrunner"
         self.runner.write_text("""#!/bin/sh
+printf '%s\\n' "$*"
 case "$*" in
   *tst_plain_text_controls.qml*) suite=label ;;
   *tst_panel_settings_geometry.qml*) suite=geometry ;;
@@ -39,15 +40,29 @@ fi
         metadata.parent.mkdir(parents=True)
         metadata.touch()
 
-    def run_checks(self, strict=True, skipped="", failed=""):
+    def run_checks(self, strict=True, skipped="", failed="", parallel=False):
         return subprocess.run(
-            ["bash", str(ROOT / "scripts/test_qml_logic.sh")],
+            ["make", "--silent", "-j2", "check-qml-logic"] if parallel else
+            ["bash", str(ROOT / "scripts/test_qml_logic.sh")], cwd=ROOT,
             env={**os.environ, "QMLTESTRUNNER": str(self.runner),
                  "QT_PATHS_TOOL": str(self.paths),
                  "QML_TEST_REQUIRE_NO_SKIPS": "1" if strict else "0",
                  "FAKE_SKIP_SUITE": skipped, "FAKE_FAIL_SUITE": failed},
             capture_output=True, text=True, timeout=10,
         )
+
+    def test_parallel_targets_run_the_same_invocations_once(self):
+        sequential = self.run_checks()
+        parallel = self.run_checks(parallel=True)
+        self.assertEqual(sequential.returncode, 0, sequential.stderr)
+        self.assertEqual(parallel.returncode, 0, parallel.stderr)
+        self.assertCountEqual(sequential.stdout.splitlines(), parallel.stdout.splitlines())
+
+    def test_parallel_targets_propagate_failures_and_strict_skips(self):
+        for suite in ("bulk", "geometry"):
+            with self.subTest(suite=suite):
+                self.assertNotEqual(self.run_checks(parallel=True, failed=suite).returncode, 0)
+                self.assertNotEqual(self.run_checks(parallel=True, skipped=suite).returncode, 0)
 
     def test_strict_mode_rejects_skips_in_every_invocation(self):
         for suite in ("bulk", "label", "geometry", "settings-geometry"):
