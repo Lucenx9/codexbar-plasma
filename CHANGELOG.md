@@ -12,6 +12,7 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Changed
 
+- Reduce CPU use when checking alerts for providers with many quota windows.
 - Reduce pauses when saving last known quotas for many providers with multiple
   quota windows.
 - Apply custom provider order faster when refreshing large provider lists.
