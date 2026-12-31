@@ -19,8 +19,10 @@ make check
 ```
 
 `make check` starts the QML suite and the usage and cost controller tests
-first so their real command deadlines overlap other work. It defaults to one
-job per available processor. CI uses eight jobs. Use `make check JOBS=2` on
+first. Each of those controller targets starts two Qt test processes, one for
+the real two-minute deadline and one for the remaining lifecycle cases. They
+use distinct synthetic commands. Make defaults to one job per available
+processor. CI uses eight jobs. Use `make check JOBS=2` on
 constrained machines or `make -k check` to finish independent targets after
 a failure. Output stays grouped per target.
 
@@ -135,9 +137,10 @@ QML_TEST_REQUIRE_NO_SKIPS=1 make check QMLLINT_FLAGS='--import warning --unquali
 gh workflow run ci.yml --ref main
 ```
 
-The fast `lint` job runs static checks and packaging before the Plasma image is
-ready. `scope` compares the tested PR merge tree with its base parent, or the
-full before/after main-push range. Only a diff limited to `scripts/ci_scope.py`'s
+The fast `lint` job starts the release setup tests alongside the static checks
+with four Make jobs. It packages the applet after those checks pass.
+`scope` compares the tested PR merge tree with its base parent, or the full
+before/after main-push range. Only a diff limited to `scripts/ci_scope.py`'s
 editorial Markdown allowlist omits `check-runtime` and `smoke-runtime`. Every
 check reading those Markdown files must also run in fast lint;
 `test_ci_scope.py` enforces that coverage.
