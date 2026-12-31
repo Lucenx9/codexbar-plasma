@@ -6,7 +6,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "scripts/lib"))
-from qml_surfaces import Surface
+from qml_surfaces import Surface, enclosing_brace
 
 __all__ = [
     "Surface",
@@ -93,23 +93,11 @@ def function_body(text, name):
     return Surface._match_braces(text, text.index("{", start))
 
 
-def _enclosing_brace(text, position):
-    depth = 0
-    for index in range(position - 1, -1, -1):
-        if text[index] == "}":
-            depth += 1
-        elif text[index] == "{":
-            if depth == 0:
-                return index
-            depth -= 1
-    raise AssertionError("missing enclosing object")
-
-
 def id_block(text, object_id):
     match = re.search(rf"\bid:\s*{re.escape(object_id)}\b", text)
     if not match:
         raise AssertionError(f"missing id {object_id}")
-    return Surface._match_braces(text, _enclosing_brace(text, match.start()))
+    return Surface._match_braces(text, enclosing_brace(text, match.start()))
 
 
 def qml_default_literal(entry_type, value):
@@ -150,7 +138,7 @@ def assert_dismissible_message_restores_visibility(surface, object_id, state_pro
 
 def enclosing_element(source_lines, index):
     text = "\n".join(source_lines[:index])
-    brace = _enclosing_brace(text, len(text))
+    brace = enclosing_brace(text, len(text))
     opener = re.search(r"\b([A-Z][\w.]*)\s*$", text[:brace])
     return opener.group(1) if opener else ""
 
@@ -158,6 +146,6 @@ def enclosing_element(source_lines, index):
 def require_block_fragment(file, block_id, needle):
     content = Path(file).read_text(encoding="utf-8")
     match = re.search(rf"\b{re.escape(block_id)}(?!\w)", content)
-    if not match or needle not in Surface._match_braces(content, _enclosing_brace(content, match.start())):
+    if not match or needle not in Surface._match_braces(content, enclosing_brace(content, match.start())):
         rel = Path(file).relative_to(root)
         raise AssertionError(f"missing expected UI fragment in {block_id} in {rel}: {needle}")

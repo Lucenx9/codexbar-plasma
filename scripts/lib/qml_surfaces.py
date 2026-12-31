@@ -133,6 +133,20 @@ def surface_files(name: str, root: Path | None = None) -> list[Path]:
     return files
 
 
+def enclosing_brace(text: str, position: int) -> int:
+    """Find the opening brace at the current scope, skipping closed child blocks."""
+    depth = 0
+    for index in range(position - 1, -1, -1):
+        char = text[index]
+        if char == "{":
+            depth -= 1
+        elif char == "}":
+            depth += 1
+        if depth < 0:
+            return index
+    raise AssertionError("missing enclosing object")
+
+
 class Surface:
     """One lifecycle scope's sources, searchable as a unit."""
 
@@ -290,20 +304,7 @@ class Surface:
         another file or a different indentation level.
         """
         _, text, marker_at = self._locate(f"id: {object_id}")
-        depth = 0
-        index = marker_at
-        while index > 0:
-            index -= 1
-            char = text[index]
-            if char == "}":
-                depth += 1
-            elif char == "{":
-                if depth == 0:
-                    break
-                depth -= 1
-        else:
-            raise AssertionError(f"no enclosing object for id {object_id}")
-        return self._match_braces(text, index)
+        return self._match_braces(text, enclosing_brace(text, marker_at))
 
 
 USAGE = (

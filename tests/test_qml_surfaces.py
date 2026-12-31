@@ -40,8 +40,8 @@ class QmlSurfaceAssertionsTests(unittest.TestCase):
     def test_ui_checks_stay_within_the_exact_object(self):
         source = """Item { id: providerTabsBar
             Label {
+                Item { Rectangle {} }
                 id: providerTab
-                Item {}
                 opacity: 0.5
             }
             Label { id: sibling; wrapMode: Text.WordWrap }
