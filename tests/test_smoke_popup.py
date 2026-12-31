@@ -37,7 +37,7 @@ class SmokePopupTests(unittest.TestCase):
                 wait = poll.return_value.poll
                 wait.return_value = []
                 fixture_cli.main()
-                self.assertGreater(wait.call_args.args[0], smoke.MAX_SCENARIO_TIMEOUT_SECONDS * 1000)
+                self.assertGreater(wait.call_args.args[0], fixture_cli.MAX_SCENARIO_TIMEOUT_SECONDS * 1000)
                 output.assert_called_once()
 
     def test_opengl_preview_does_not_inherit_the_host_renderer(self):
