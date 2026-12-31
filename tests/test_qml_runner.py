@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,16 +42,21 @@ fi
         metadata.touch()
 
     def run_checks(self, strict=True, skipped="", failed="", parallel=False):
+        # Parent make options can replace the fake runner or ignore its exit status.
+        env = os.environ.copy()
+        for key in ("MAKEFLAGS", "GNUMAKEFLAGS", "MFLAGS", "MAKEOVERRIDES"):
+            env.pop(key, None)
         return subprocess.run(
             ["make", "--silent", "-j2", "check-qml-logic"] if parallel else
             ["bash", str(ROOT / "scripts/test_qml_logic.sh")], cwd=ROOT,
-            env={**os.environ, "QMLTESTRUNNER": str(self.runner),
+            env={**env, "QMLTESTRUNNER": str(self.runner),
                  "QT_PATHS_TOOL": str(self.paths),
                  "QML_TEST_REQUIRE_NO_SKIPS": "1" if strict else "0",
                  "FAKE_SKIP_SUITE": skipped, "FAKE_FAIL_SUITE": failed},
             capture_output=True, text=True, timeout=10,
         )
 
+    @patch.dict(os.environ, MAKEFLAGS=" -- QMLTESTRUNNER=/bin/false")
     def test_parallel_targets_run_the_same_invocations_once(self):
         sequential = self.run_checks()
         parallel = self.run_checks(parallel=True)
@@ -58,6 +64,7 @@ fi
         self.assertEqual(parallel.returncode, 0, parallel.stderr)
         self.assertCountEqual(sequential.stdout.splitlines(), parallel.stdout.splitlines())
 
+    @patch.dict(os.environ, MAKEFLAGS="i")
     def test_parallel_targets_propagate_failures_and_strict_skips(self):
         for suite in ("bulk", "geometry"):
             with self.subTest(suite=suite):
