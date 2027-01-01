@@ -3,7 +3,7 @@
 FROM invent-registry.kde.org/neon/docker-images/plasma@sha256:d3d68f752123ef8cba1e6b7d8aabe606673ad80cf27f6860739d5465b768644c AS neon
 
 # Ubuntu 24.04 multi-platform index, resolved 2026-12-01; builds select Linux/amd64.
-FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 LABEL org.opencontainers.image.source="https://github.com/Lucenx9/codexbar-plasma"
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 COPY --from=neon /etc/apt/keyrings/neon-archive-keyring.asc /etc/apt/keyrings/neon-archive-keyring.asc
