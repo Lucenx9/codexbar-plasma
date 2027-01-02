@@ -533,12 +533,19 @@ def run(action, command="", expected_previous=""):
     root = root_path()
     if action == "status":
         return status(root)
-    if action == "install":
+    if action in ("select", "install"):
         reused = _reuse_installation(root)
         if reused is not None:
             return reused
+        # A copy advertised by settings can disappear before the user selects it.
+        if action == "select":
+            return {"status": "absent"}
     if action in ("update", "automatic", "rollback") and not selected_installation(root, command):
         return {"status": "external"}
+    return _mutate(root, action, expected_previous)
+
+
+def _mutate(root, action, expected_previous):
     private_directory(root)
     private_directory(root / "releases")
     descriptor = os.open(root / ".lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)

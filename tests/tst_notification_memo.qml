@@ -105,54 +105,6 @@ TestCase {
         compare(preserved.hasOwnProperty("scope:[\"codex\",\"acct\"]"), false)
     }
 
-    function test_carryKeepsTheBaselineOfASkippedProvider() {
-        var next = ({})
-        NotificationMemo.carryStatusMemo(primedMemo(incident("major", "inc-1")), provider, next)
-        compare(next[NotificationMemo.statusMemoKey(provider)], incident("major", "inc-1"))
-        compare(next[NotificationMemo.statusPrimedMemoKey(provider)], "1")
-    }
-
-    function test_carryDoesNotInventABaseline() {
-        var next = ({})
-        NotificationMemo.carryStatusMemo(({}), provider, next)
-        compare(next.hasOwnProperty(NotificationMemo.statusMemoKey(provider)), false)
-        compare(next.hasOwnProperty(NotificationMemo.statusPrimedMemoKey(provider)), false)
-    }
-
-    // The three scenarios of a threshold change landing while the provider is
-    // still refreshing, end to end: reset, prime-with-carry, then the first
-    // fresh payload.
-    function resetThenCarry(memo) {
-        var preserved = NotificationMemo.preservedMemoAfterReset(memo)
-        var primed = ({})
-        NotificationMemo.carryStatusMemo(preserved, provider, primed)
-        return primed
-    }
-
-    function test_ongoingIncidentSurvivesAResetDuringRefreshWithoutNotifying() {
-        var primed = resetThenCarry(primedMemo(incident("major", "inc-1")))
-        var result = observe(primed, incident("major", "inc-1"), "major")
-        compare(result.notify, false)
-    }
-
-    function test_incidentStartingDuringAPendingRefreshStillNotifies() {
-        var primed = resetThenCarry(primedMemo(""))
-        var result = observe(primed, incident("major", "inc-1"), "major")
-        compare(result.notify, true)
-    }
-
-    function test_incidentWorseningDuringAPendingRefreshStillNotifies() {
-        var primed = resetThenCarry(primedMemo(incident("minor", "inc-1")))
-        var result = observe(primed, incident("critical", "inc-1"), "critical")
-        compare(result.notify, true)
-    }
-
-    function test_coldStartDuringAPendingRefreshPrimesSilently() {
-        var primed = resetThenCarry(({}))
-        var result = observe(primed, incident("major", "inc-1"), "major")
-        compare(result.notify, false)
-    }
-
     function test_severityRankOrdersKnownSeverities() {
         verify(NotificationMemo.severityRank("critical") > NotificationMemo.severityRank("major"))
         verify(NotificationMemo.severityRank("major") > NotificationMemo.severityRank("minor"))

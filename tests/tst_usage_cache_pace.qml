@@ -50,9 +50,12 @@ TestCase {
         compare(JSON.stringify(snapshot), original);
     }
 
-    function test_successfulMeasurementForecastsRespectFreshness_data() {
+    function test_measurementForecastsRespectFreshness_data() {
         return [
             { tag: "expired-primary", age: Cache.maximumAgeMs + 1, lane: "primary", used: 72, stale: true },
+            { tag: "expired-with-error", age: Cache.maximumAgeMs + 1, lane: "primary", used: 72, stale: true, error: "Offline" },
+            { tag: "expired-forecast-only", age: Cache.maximumAgeMs + 1, lane: "primary", used: null, stale: true, error: "Offline" },
+            { tag: "near-expiry-with-error", age: Cache.maximumAgeMs - 1000, lane: "primary", used: 72, stale: false, error: "Offline" },
             { tag: "expired-secondary", age: Cache.maximumAgeMs + 1, lane: "secondary", used: 72, stale: true },
             { tag: "expired-zero", age: 2 * Cache.maximumAgeMs, lane: "primary", used: 0, stale: true },
             { tag: "exact-retention-boundary", age: Cache.maximumAgeMs, lane: "primary", used: 72, stale: false },
@@ -60,7 +63,7 @@ TestCase {
         ];
     }
 
-    function test_successfulMeasurementForecastsRespectFreshness(data) {
+    function test_measurementForecastsRespectFreshness(data) {
         // Same public normalization and row shape as main.qml's addWindow.
         var row = Object.assign({ lane: data.lane, label: "Synthetic quota", pace: "Synthetic forecast" },
             Normalizer.rateWindowMetrics({ usedPercent: data.used }, {
@@ -69,7 +72,7 @@ TestCase {
         var incoming = {
             provider: "codex",
             account: "synthetic@example.test",
-            error: "",
+            error: data.error || "",
             updatedAt: new Date(nowMs - data.age).toISOString(),
             rows: [row],
             primaryRow: data.lane === "primary" ? row : null,
@@ -83,8 +86,9 @@ TestCase {
         var result = Cache.reconcile([], [incoming], nowMs)[0];
 
         compare(result.usageStale, data.stale);
-        compare(result.lastGoodAtMs, nowMs - data.age);
-        compare(result.rows[0].usedPercent, data.used);
+        compare(result.error, incoming.error);
+        compare(result.lastGoodAtMs, data.error && !data.stale ? 0 : nowMs - data.age);
+        compare(result.rows[0].usedPercent, row.usedPercent);
         compare(result.status, incoming.status);
         compare(result.statusKnown, true);
         compare(result.hasIncident, true);
@@ -97,5 +101,22 @@ TestCase {
         compare(result.rows[0].pace, data.stale ? "" : "Synthetic forecast");
         compare(result.primaryRow, data.lane === "primary" ? result.rows[0] : null);
         compare(JSON.stringify(incoming), original);
+
+        var sibling = {provider: "claude", rows: [{lane: "primary", hasPercent: true, usedPercent: 10}],
+            lastGoodAtMs: nowMs, error: ""};
+        if (data.stale) {
+            var restored = Cache.restore([sibling], [result], nowMs, {});
+            compare(Cache.expiredProviderIDs(restored, nowMs), ["codex"]);
+        } else if (data.error) {
+            var replacement = {provider: incoming.provider, error: incoming.error, rows: []};
+            var deadline = nowMs - data.age + Cache.maximumAgeMs;
+            compare(State.expired([result], [replacement], "", deadline), null);
+            var expired = State.expired([result, sibling], [replacement], "", deadline + 60000);
+            verify(expired !== null);
+            compare(expired.label, "keep");
+            compare(expired.providers[0].rows, []);
+            verify(expired.providers[0].hasIncident);
+            compare(Cache.expiredProviderIDs(expired.providers, deadline + 120000), []);
+        }
     }
 }

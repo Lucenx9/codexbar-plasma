@@ -117,7 +117,7 @@ TestCase {
         managed.scriptUrl = "file:///nonexistent-helper.py";
         button.clicked();
         verify(managed.busy);
-        compare(managed.activeAction, "install");
+        compare(managed.activeAction, "select");
         compare(page.cfg_commandPath, "/usr/bin/codexbar");
         tryVerify(function() { return !managed.busy; });
         compare(page.cfg_commandPath, "/usr/bin/codexbar");

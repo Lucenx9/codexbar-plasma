@@ -108,18 +108,37 @@ TestCase {
         findChild(page, "installManagedCliButton").clicked();
         verify(page.managedInstallConfirming);
     }
-    function test_existingManagedCopyCanBeSelectedAfterFailedProbe() {
-        var page = create("CLI_PATH"); if (!page) return;
-        var probe = findChild(page, "installedCliProbe");
-        probe.activeSource = "synthetic";
-        probe.accept("synthetic", {"exit code": 1, stdout: ""});
+    function showPreparedCopy(page) {
         var managed = findChild(page, "managedCliController");
         managed.activeSource = "managed synthetic";
         managed.accept("managed synthetic", {"exit code": 0, stdout: JSON.stringify({
             status: "ready", version: "0.73.0", path: "/fixture/codexbar-plasma/cli/current/codexbar"
         })});
+        return managed;
+    }
+    function test_existingManagedCopyCanBeSelectedAfterFailedProbe() {
+        var page = create("CLI_PATH"); if (!page) return;
+        var probe = findChild(page, "installedCliProbe");
+        probe.activeSource = "synthetic";
+        probe.accept("synthetic", {"exit code": 1, stdout: ""});
+        showPreparedCopy(page);
         verify(findChild(page, "installManagedCliButton").enabled);
         verify(!findChild(page, "retryInstalledCliProbeButton").visible);
+    }
+    function test_disappearedCopyRequiresAnExplicitInstall() {
+        var page = create("CLI_PATH"); if (!page) return;
+        var button = findChild(page, "installManagedCliButton");
+        button.clicked();
+        verify(page.managedInstallConfirming);
+        var managed = showPreparedCopy(page);
+        button.clicked();
+        tryVerify(function() { return !managed.busy; });
+        compare(managed.result.status, "absent");
+        verify(!page.managedInstallConfirming);
+        compare(page.cfg_commandPath, "CLI_PATH");
+        button.clicked();
+        verify(page.managedInstallConfirming);
+        verify(!managed.busy);
     }
 }
 '''
@@ -208,7 +227,7 @@ TestCase {
                 cli.chmod(0o700)
             helper = directory / "managed.py"
             helper.write_text('''import json, sys
-print(json.dumps({"status": "absent" if "status" in sys.argv else "error"}))
+print(json.dumps({"status": "absent" if sys.argv[2] in ("status", "select") else "error"}))
 ''')
             qml = QML.replace("PAGE_URL", (ROOT / "contents/ui/configGeneral.qml").as_uri())
             qml = qml.replace("MANAGED_URL", helper.as_uri())
