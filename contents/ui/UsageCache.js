@@ -19,6 +19,14 @@ function hasQuota(item) {
     })
 }
 
+// Forecasts can arrive without a percentage. They age with the measurement
+// but cannot make it eligible for reuse or persistence.
+function hasTimedUsage(item) {
+    return hasQuota(item) || (Array.isArray(item.rows) && item.rows.some(function(row) {
+        return row && (row.paceKnown === true || (Array.isArray(row.paceParts) && row.paceParts.length > 0))
+    }))
+}
+
 function withCurrentStatus(snapshot, source) {
     var next = Guards.copyObject(snapshot)
     next.statusKnown = source ? source.statusKnown === true : false
@@ -92,7 +100,7 @@ function currentSnapshot(item, nowMs) {
     var expired = nowMs - measuredAt > maximumAgeMs
     // An error can accompany a measured quota. Its age still governs forecasts
     // and expiry, but a failed refresh cannot establish a reusable reading.
-    next.usageStale = expired && hasQuota(item)
+    next.usageStale = expired && hasTimedUsage(item)
     if (next.usageStale)
         next.lastGoodAtMs = measuredAt
     else if (item.error.length !== 0)
@@ -210,7 +218,9 @@ function recent(value, nowMs) {
 
 function expiredProviderIDs(items, nowMs) {
     return items.filter(function(item) {
-        return item.usageStale === true && !recent(item.lastGoodAtMs, nowMs)
+        if (item.usageStale === true) return !recent(item.lastGoodAtMs, nowMs)
+        // A live quota paired with an error has no last-good timestamp.
+        return !!item.error && hasTimedUsage(item) && !recent(measurementTime(item, nowMs), nowMs)
     }).map(function(item) { return item.provider })
 }
 

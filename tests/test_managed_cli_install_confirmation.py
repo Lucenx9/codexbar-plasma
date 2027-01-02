@@ -127,11 +127,14 @@ TestCase {
     }
     function test_disappearedCopyRequiresAnExplicitInstall() {
         var page = create("CLI_PATH"); if (!page) return;
-        var managed = showPreparedCopy(page);
         var button = findChild(page, "installManagedCliButton");
+        button.clicked();
+        verify(page.managedInstallConfirming);
+        var managed = showPreparedCopy(page);
         button.clicked();
         tryVerify(function() { return !managed.busy; });
         compare(managed.result.status, "absent");
+        verify(!page.managedInstallConfirming);
         compare(page.cfg_commandPath, "CLI_PATH");
         button.clicked();
         verify(page.managedInstallConfirming);

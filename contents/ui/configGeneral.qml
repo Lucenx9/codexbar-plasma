@@ -235,6 +235,7 @@ KCM.SimpleKCM {
         }
         onChanged: cliUpdater.reset()
         onResultChanged: {
+            if (result.version.length > 0) page.managedInstallConfirming = false
             if (result.status === "stale") cliUpdater.reset()
         }
         Component.onCompleted: Qt.callLater(function() { managedCli.run("status") })

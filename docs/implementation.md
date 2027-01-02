@@ -169,9 +169,10 @@ stay in memory and are discarded at restore.
 Only restored quotas become stale; a fresh-only result keeps its update label.
 
 Quota retention is bounded to 24 hours in memory and on restore. The age check
-also applies to measured quotas returned alongside an error. Failed retries
-keep the original measurement time; the minute timer expires data even with
-refresh disabled. Snapshot receipt times survive account selection and privacy.
+also covers forecasts without a readable percentage. Quotas returned with an
+error cannot establish a last-good reading. The minute timer expires them
+using the measurement time even if refresh is disabled. Retained quotas keep
+their original timestamp across retries. Snapshot receipt times survive account selection and privacy.
 They prevent a cached account from renewing retention or restarting another row's
 run-out countdown. Measurement timestamps use the shared ISO timestamp validator.
 If the CLI timestamp is missing, invalid, or later than receipt, retention uses
