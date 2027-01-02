@@ -70,7 +70,7 @@ function localScriptPath(scriptUrl) {
 }
 
 function command(scriptUrl, action, commandPath, expectedPrevious) {
-    if (["status", "install", "update", "automatic", "rollback"].indexOf(action) < 0) return ""
+    if (["status", "select", "install", "update", "automatic", "rollback"].indexOf(action) < 0) return ""
     if (action === "rollback" && !isStableVersion(expectedPrevious)) return ""
     var script = localScriptPath(scriptUrl)
     if (!script || typeof commandPath !== "string") return ""

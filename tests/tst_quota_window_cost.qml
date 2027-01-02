@@ -4,6 +4,8 @@ import "../contents/ui/SubscriptionDates.mjs" as SubscriptionDates
 import "../contents/ui/QuotaWindowCost.js" as QuotaWindowCost
 import "../contents/ui/ProviderNormalizer.mjs" as Normalizer
 import "../contents/ui/PrivacyPresentation.js" as Privacy
+import "../contents/ui/AnalysisAmounts.mjs" as AnalysisAmounts
+import "../contents/ui/CostAmounts.mjs" as CostAmounts
 
 // The suite runs with TZ=America/Los_Angeles, so local midnights and the
 // November daylight-saving change below are deterministic.
@@ -119,6 +121,23 @@ TestCase {
         compare(result[0].tokens, 2800)
         compare(result[0].costPartial, true)
         compare(result[0].tokensPartial, true)
+    }
+
+    function test_partialCostPreservesCentsWithoutRoundingUpFractions() {
+        var rows = history(2026, 9, 21, 2);
+        rows[0].cost = 0.01;
+        rows[1].incompleteRequests = 1;
+        function lowerBound(lastCost) {
+            rows[1].cost = lastCost;
+            var week = QuotaWindowCost.windows(rows, local(2026, 9, 28),
+                weekMinutes, local(2026, 9, 22, 12))[0];
+            return AnalysisAmounts.amountText(CostAmounts.numberFormat(",", "."), week.cost, "USD", week.costPartial);
+        }
+        compare(lowerBound(0.06), "$0.07");
+        compare(lowerBound(0.05999), "$0.06");
+        // Multiplication by 100 can round to a half-cent at this magnitude.
+        rows[0].cost = 35184372088832.02;
+        compare(lowerBound(15000000000000.02), "$50,184,372,088,832.04");
     }
 
     function test_missingDateMakesTheWeekPartialNotComplete() {

@@ -164,7 +164,9 @@ the pricing notice was dismissed. Unpriced costs alone do not make measured
 tokens partial. Today uses only the matching day's exclusion count; stale-day
 suppression applies after midnight, including in privacy mode. Quota-week
 subtotals remain partial for stale trailing days, a last day scanned before
-today, or days with excluded requests. Partial quota-week amounts round down
+today, or days with excluded requests. When daily prices are all whole cents
+and the total retains cent precision, quota weeks sum them in integer cents.
+Other prices retain their original precision. Partial quota-week amounts round down
 when shown in cents or compact token units and preserve positive sub-cent
 bounds. New usage quotas cannot establish missing cost history.
 

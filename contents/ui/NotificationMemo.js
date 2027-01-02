@@ -78,20 +78,6 @@ function preservedMemoAfterReset(memo) {
     return next
 }
 
-// A provider whose refresh is pending cannot be baselined from its cached
-// snapshot, but an existing baseline must be carried into the rebuilt memo.
-function carryStatusMemo(memo, providerID, nextMemo) {
-    var source = memo || ({})
-    if (source[statusPrimedMemoKey(providerID)] !== "1") {
-        return
-    }
-    nextMemo[statusPrimedMemoKey(providerID)] = "1"
-    var previousValue = String(source[statusMemoKey(providerID)] || "")
-    if (previousValue.length > 0) {
-        nextMemo[statusMemoKey(providerID)] = previousValue
-    }
-}
-
 // The whole notify decision. `value` is a statusMemoValue, or "" when the
 // provider currently reports no incident. Returns the value to store and
 // whether the caller should raise a notification.

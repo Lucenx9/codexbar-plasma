@@ -72,6 +72,10 @@ Item {
         retire()
         result = ManagedCli.nextResponse(result,
             data && Guards.exitCode(data["exit code"]) === 0 ? data["stdout"] : "", action === "status")
+        if (action === "select") {
+            if (result.status === "ready") installed(result.path)
+            return
+        }
         if (action === "install" && ["installed", "ready"].indexOf(result.status) >= 0) installed(result.path)
         if (["installed", "restored"].indexOf(result.status) >= 0) changed()
     }

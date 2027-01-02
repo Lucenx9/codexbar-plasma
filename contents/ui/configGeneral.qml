@@ -1069,7 +1069,7 @@ KCM.SimpleKCM {
                             || page.installedCliProbeReady)
                         onClicked: {
                             if (managedCli.selected) managedCli.run("update")
-                            else if (managedCli.result.version.length > 0) managedCli.run("install")
+                            else if (managedCli.result.version.length > 0) managedCli.run("select")
                             else if (ManagedCli.needsInstallConfirmation(managedCli.result, {
                                     checked: installedCliProbe.checked,
                                     path: installedCliProbe.result.path, version: installedCliProbe.result.version

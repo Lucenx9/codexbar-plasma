@@ -26,6 +26,15 @@ For earlier versions, see [GitHub Releases](https://github.com/Lucenx9/codexbar-
 
 ### Fixed
 
+- Keep **Use managed CLI** offline if the prepared copy disappears. Installing
+  a replacement still requires a separate action.
+- Keep quota and pace warnings from repeating when a quota label changes,
+  and preserve reset alerts across the same change.
+- Keep new or worsening incident alerts working when a provider is missing
+  during a notification settings change.
+- Hide forecasts and suppress quota alerts for measurements older than
+  24 hours even when the provider also reports an error.
+- Preserve whole cents in partial quota-week totals when adding daily costs.
 - Avoid duplicate version and package checks in Diagnostics when using
   `codexbar` from PATH. Discard pending comparisons when the command changes.
 - Preserve helper paths and executable permissions in widget packages built

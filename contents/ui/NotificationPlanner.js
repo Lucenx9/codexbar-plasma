@@ -35,14 +35,15 @@ function scopePrimedKey(observation) {
 }
 
 function rowIdentityValue(row) {
-    if (!row) {
+    // A standard lane is unique even when its optional CLI label changes.
+    if (!row || row.lane !== "extra") {
         return ""
     }
-    var windowID = row.lane === "extra" ? Normalizer.extraWindowID(row.windowId) : ""
+    var windowID = Normalizer.extraWindowID(row.windowId)
     return JSON.stringify([windowID, windowID.length > 0 ? "" : String(row.label || "")])
 }
 
-// Named extra windows use their CLI ID; legacy rows fall back to their label.
+// Named extra windows use their CLI ID. Legacy extras fall back to their label.
 // Numbering duplicate identities instead of keying on the absolute index keeps
 // baseline state stable when the CLI inserts or reorders unrelated windows.
 function keyedRows(observation) {
@@ -320,11 +321,6 @@ function statusAvailable(observation) {
 
 function processStatus(previousMemo, nextMemo, observation, settings) {
     if (!settings.statusEnabled || !statusAvailable(observation)) {
-        if (settings.priming) {
-            // Missing status cannot replace a baseline carried across a
-            // settings change.
-            NotificationMemo.carryStatusMemo(previousMemo, observation.providerID, nextMemo)
-        }
         return []
     }
     var decision = NotificationMemo.statusDecision(previousMemo, observation.providerID,
@@ -381,9 +377,6 @@ function processUsage(previousMemo, nextMemo, plan, settings) {
 function processObservation(previousMemo, nextMemo, plan, settings) {
     var observation = plan.observation
     if (observation.pending === true) {
-        if (settings.priming) {
-            NotificationMemo.carryStatusMemo(previousMemo, observation.providerID, nextMemo)
-        }
         return []
     }
     var intents = processStatus(previousMemo, nextMemo, observation, settings)
@@ -405,7 +398,10 @@ function transition(observations, previousMemo, options) {
             intents: []
         }
     }
-    var nextMemo = settings.priming ? ({}) : Guards.copyObject(previousMemo || ({}))
+    // A partial refresh can omit entire providers while thresholds change.
+    // Rebuild quota state without discarding their last known service status.
+    var nextMemo = settings.priming ? NotificationMemo.preservedMemoAfterReset(previousMemo)
+        : Guards.copyObject(previousMemo || ({}))
     var intents = []
     var plans = []
     for (var i = 0; i < items.length; i++) {

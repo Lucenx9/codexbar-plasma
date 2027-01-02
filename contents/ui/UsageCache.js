@@ -88,22 +88,17 @@ function restoreExclusions(previous, items, invalidatedProvider) {
 
 function currentSnapshot(item, nowMs) {
     var next = Guards.copyObject(item)
-    if (item.error.length !== 0) {
-        next.lastGoodAtMs = 0
-        next.usageStale = false
-        return next
-    }
     var measuredAt = measurementTime(item, nowMs)
-    if (isFinite(measuredAt) && measuredAt <= nowMs && nowMs - measuredAt <= maximumAgeMs) {
+    var expired = nowMs - measuredAt > maximumAgeMs
+    // An error can accompany a measured quota. Its age still governs forecasts
+    // and expiry, but a failed refresh cannot establish a reusable reading.
+    next.usageStale = expired && hasQuota(item)
+    if (next.usageStale)
         next.lastGoodAtMs = measuredAt
-        next.usageStale = false
-    } else if (!hasQuota(next) || !isFinite(measuredAt) || measuredAt > nowMs) {
-        next.lastGoodAtMs = nowMs
-        next.usageStale = false
-    } else {
-        next.lastGoodAtMs = measuredAt
-        next.usageStale = true
-    }
+    else if (item.error.length !== 0)
+        next.lastGoodAtMs = 0
+    else
+        next.lastGoodAtMs = expired ? nowMs : measuredAt
     return next
 }
 

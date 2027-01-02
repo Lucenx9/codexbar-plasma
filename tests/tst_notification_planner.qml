@@ -341,24 +341,33 @@ TestCase {
         compare(intentKinds(changed), "status")
     }
 
-    function test_disabledStatusSurvivesResetAndPrime_data() {
-        return [
+    function test_statusSurvivesResetAndPrime_data() {
+        var cases = [
             { tag: "unchanged", before: "minor", beforeID: "incident-1", after: "minor", afterID: "incident-1", expected: "" },
             { tag: "worsened", before: "minor", beforeID: "incident-1", after: "major", afterID: "incident-1", expected: "status" },
             { tag: "replacement", before: "minor", beforeID: "incident-1", after: "minor", afterID: "incident-2", expected: "status" },
             { tag: "new", before: "", beforeID: "", after: "major", afterID: "incident-1", expected: "status" }
         ]
+        var result = []
+        for (var state of ["disabled", "pending", "absent"]) {
+            for (var entry of cases)
+                result.push(Object.assign({}, entry, {tag: state + "-" + entry.tag, state: state}))
+        }
+        return result
     }
 
-    function test_disabledStatusSurvivesResetAndPrime(data) {
+    function test_statusSurvivesResetAndPrime(data) {
         var initial = transition("prime", [observation(data.before, data.beforeID)])
         var reset = transition("reset", [], initial.nextMemo)
-        var disabledOptions = plannerOptions("prime")
-        disabledOptions.statusEnabled = false
-        var primedWithoutStatus = NotificationPlanner.transition(
-            [observation("", "", [usageRow("minor", 85, false)])],
-            reset.nextMemo,
-            disabledOptions)
+        var options = plannerOptions("prime")
+        options.statusEnabled = data.state !== "disabled"
+        var item = observation("", "", [usageRow("minor", 85, false)])
+        item.pending = data.state === "pending"
+        if (data.state === "absent") {
+            item.providerID = "claude"
+            item.scopeID = "claude/account-b"
+        }
+        var primedWithoutStatus = NotificationPlanner.transition([item], reset.nextMemo, options)
         compare(primedWithoutStatus.intents.length, 0)
 
         var restored = transition("observe", [observation(
@@ -610,6 +619,19 @@ TestCase {
         compare(escalated.intents[0].severity, "major")
     }
 
+    function test_optionalLaneLabelDoesNotRearmWarningsOrLoseAReset() {
+        var high = usageRow("minor", 85, true, "5 hours", "primary")
+        var initial = transition("prime", [observation("", "", [high])])
+        var fallback = usageRow("minor", 85, true, "Session", "primary")
+        var unchanged = transition("observe", [observation("", "", [fallback])], initial.nextMemo)
+        compare(unchanged.intents, [])
+
+        var low = usageRow("", 0, false, "Session", "primary")
+        var reset = transition("observe", [observation("", "", [low])], initial.nextMemo)
+        compare(intentKinds(reset), "reset")
+        compare(intentKinds(transition("observe", [observation("", "", [high])], reset.nextMemo)), "quota,pace")
+    }
+
     function test_paceStateFollowsRowsThroughAReorder() {
         var first = usageRow("", 60, true, "Weekly", "secondary")
         var second = usageRow("", 70, true, "Daily", "primary", "2026-08-25T00:00:00Z")
@@ -677,7 +699,7 @@ TestCase {
         compare(initial.nextMemo['quota:a:b:extra:["__proto__:1",""]:0'], "minor")
         compare(initial.nextMemo['pace:a:b:extra:["__proto__:1",""]:1'].active, false)
         compare(initial.nextMemo['quota:a:b:extra:["","constructor:1"]:0'], "minor")
-        compare(initial.nextMemo['quota:a:b:primary:["","constructor:1"]:0'], "minor")
+        compare(initial.nextMemo["quota:a:b:primary::0"], "minor")
         compare(initial.nextMemo['quota:a:b:extra:["","constructor:1"]:1'], "major")
         compare(initial.nextMemo['reset:a:b:extra:["","constructor:1"]:1'], "1")
 

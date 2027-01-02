@@ -11,7 +11,7 @@ from lib.managed_cli import failure_status, run
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--action", choices=("status", "install", "update", "automatic", "rollback"), required=True)
+    parser.add_argument("--action", choices=("status", "select", "install", "update", "automatic", "rollback"), required=True)
     parser.add_argument("--command", default="")
     parser.add_argument("--expected-previous", default="", help="Displayed stable version required for rollback")
     args = parser.parse_args()

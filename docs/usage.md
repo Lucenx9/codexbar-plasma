@@ -764,8 +764,10 @@ In **General → Updates → CodexBar CLI → Managed CLI**:
   initial offline probe must succeed; **Retry** repeats it. Selecting an already
   installed managed copy remains available independently of that initial probe.
 - **Use managed CLI** verifies an existing copy offline, without another download
-  or GitHub check. A damaged, non-executable, incompatible, or receipt-mismatched
-  copy is not selected. Choose another path in Diagnostics if verification fails.
+  or GitHub check. If the copy disappears, choose **Install and select managed CLI**
+  to install a replacement. A damaged, non-executable, incompatible, or
+  receipt-mismatched copy is not selected. Choose another path in Diagnostics
+  if verification fails.
 - **Update now** updates immediately. **Update daily**, on by default, runs only
   while that exact managed path is selected. Clear it and Apply to opt out.
   External copies are never updated. Failed automatic attempts wait until the

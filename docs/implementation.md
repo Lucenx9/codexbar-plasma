@@ -168,7 +168,8 @@ rosters exceed the provider limit, the applet skips this restore. The exclusions
 stay in memory and are discarded at restore.
 Only restored quotas become stale; a fresh-only result keeps its update label.
 
-Quota retention is bounded to 24 hours in memory and on restore. Failed retries
+Quota retention is bounded to 24 hours in memory and on restore. The age check
+also applies to measured quotas returned alongside an error. Failed retries
 keep the original measurement time; the minute timer expires data even with
 refresh disabled. Snapshot receipt times survive account selection and privacy.
 They prevent a cached account from renewing retention or restarting another row's
@@ -311,8 +312,10 @@ resolved paths before display redaction and truncation. The support report share
 the comparison result without including the paths or their identifiers.
 
 Managed installation selects only a helper-verified executable, never a path from
-metadata-only `status`. General waits for the offline probe and offers install
-only for a confirmed missing command or identified CLI; failed probes offer Retry.
+metadata-only `status`. General uses the offline `select` action for a prepared
+copy. Only `install` can replace a missing copy. General waits for the offline
+probe and offers install only for a confirmed missing command or identified CLI.
+Failed probes offer Retry.
 Only Apply saves the chosen path. Restoring defaults retires pending work even
 when the path already equals its default.
 
@@ -503,7 +506,8 @@ text. Live and cached rows share string reset validation through
 
 `QuotaThresholds.js` supplies shared notification/bar thresholds;
 `limitResetArmThreshold` is a separate reset detector. The opaque planner memo
-preserves provider incident baselines when settings change or usage refreshes.
+preserves provider incident baselines when settings change or usage refreshes,
+including providers missing from a partial response.
 Unknown status is missing evidence, including a returned status object with a
 missing or unrecognized indicator. It neither notifies nor primes, while fresh
 quotas still run independently.
@@ -515,8 +519,10 @@ authoritative recovery/escalation can change them. Nonauthoritative observations
 preserve announced quota severity and same-window pace warnings but disarm reset
 notifications. Stale usage never rebuilds baselines.
 
-For each stable row identity, pace memo keeps the last validated reset instant
-even on a quiet first reading or after a warning clears. Missing
+Standard quota lanes keep their identity across label changes. Extra windows
+use their ID or, when absent, their label. For each stable row identity, the
+pace memo keeps the last validated reset instant even on a quiet first
+reading or after a warning clears. Missing
 reset metadata cannot split a warning or hide measured recovery. Only a distinct
 known reset instant starts a new window; untrusted rows cannot alter it.
 Predictive notifications fire on a new projected-exhaustion transition, after a

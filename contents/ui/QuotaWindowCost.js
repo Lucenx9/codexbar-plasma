@@ -1,4 +1,5 @@
 .pragma library
+.import "CostTrust.mjs" as CostTrust
 .import "SubscriptionDates.mjs" as SubscriptionDates
 
 // Splits a provider's local daily cost history by its live quota window, so a
@@ -16,6 +17,8 @@
 var maximumWindows = 4
 var minimumWindowMinutes = 24 * 60
 var maximumWindowMinutes = 366 * 24 * 60
+// At 2^46 dollars the gap between adjacent doubles grows to 1/64 dollar.
+var centPrecisionLimit = Math.pow(2, 46) * 100
 
 function dayRange(label) {
     var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof label === "string" ? label : "")
@@ -51,27 +54,34 @@ function isLocalMidnight(timestampMs) {
 // history is missing counts as unknown rather than silently as nothing.
 function metricTotal(days, field, expectedDays) {
     var sum = 0
+    var cents = field === "cost" ? 0 : NaN
     var known = 0
     var incomplete = false
     for (var i = 0; i < days.length; i++) {
         incomplete = incomplete || days[i].scanIncomplete === true
-            || (typeof days[i].incompleteRequests === "number"
-                && isFinite(days[i].incompleteRequests) && days[i].incompleteRequests > 0)
+            || CostTrust.acceptedIncompleteRequests(days[i]) > 0
         var value = days[i][field]
-        if (typeof value === "number" && isFinite(value)) {
-            var next = sum + value
-            // Two finite values can still overflow; that total is unknown.
-            if (!isFinite(next)) {
-                return {value: null, partial: false}
+        if (Number.isFinite(value)) {
+            sum += value
+            // Partial costs round down for display. Keep integer cents only when
+            // each price round-trips, so 0.01 + 0.06 still yields 0.07.
+            if (Number.isFinite(cents)) {
+                var units = Number(value.toFixed(2).replace(".", ""))
+                cents = units / 100 === value ? cents + units : NaN
             }
-            sum = next
             known += 1
         }
     }
+    // Two finite values can still overflow. That total is unknown.
+    if (!known || !Number.isFinite(sum))
+        return {value: null, partial: false}
+    // NaN and sums too large to distinguish adjacent cents use the original total.
+    if (Math.abs(cents) < centPrecisionLimit)
+        sum = cents / 100
     return {
-        value: known > 0 ? sum : null,
+        value: sum,
         // Missing days or excluded requests make a measured sum a lower bound.
-        partial: known > 0 && (known < expectedDays || incomplete)
+        partial: known < expectedDays || incomplete
     }
 }
 
