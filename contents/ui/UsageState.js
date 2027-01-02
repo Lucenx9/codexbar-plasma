@@ -77,5 +77,7 @@ function expired(previous, replacements, context, nowMs, accounts) {
         next.usageStale = false
         return next
     })
-    return publication(items, context, nowMs, hasStale(items) ? "keep" : "clear", accounts)
+    // Expiring a live errored row must not erase a healthy sibling's update time.
+    var clearStaleLabel = hasStale(previous) && !hasStale(items)
+    return publication(items, context, nowMs, clearStaleLabel ? "clear" : "keep", accounts)
 }

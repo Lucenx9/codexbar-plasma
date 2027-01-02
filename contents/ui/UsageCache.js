@@ -100,7 +100,8 @@ function currentSnapshot(item, nowMs) {
     var expired = nowMs - measuredAt > maximumAgeMs
     // An error can accompany a measured quota. Its age still governs forecasts
     // and expiry, but a failed refresh cannot establish a reusable reading.
-    next.usageStale = expired && hasTimedUsage(item)
+    // A delayed cache restore can revisit a row whose forecast was stripped.
+    next.usageStale = expired && (item.usageStale === true || hasTimedUsage(item))
     if (next.usageStale)
         next.lastGoodAtMs = measuredAt
     else if (item.error.length !== 0)

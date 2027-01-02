@@ -102,12 +102,18 @@ TestCase {
         compare(result.primaryRow, data.lane === "primary" ? result.rows[0] : null);
         compare(JSON.stringify(incoming), original);
 
-        if (data.error && !data.stale) {
+        var sibling = {provider: "claude", rows: [{lane: "primary", hasPercent: true, usedPercent: 10}],
+            lastGoodAtMs: nowMs, error: ""};
+        if (data.stale) {
+            var restored = Cache.restore([sibling], [result], nowMs, {});
+            compare(Cache.expiredProviderIDs(restored, nowMs), ["codex"]);
+        } else if (data.error) {
             var replacement = {provider: incoming.provider, error: incoming.error, rows: []};
             var deadline = nowMs - data.age + Cache.maximumAgeMs;
             compare(State.expired([result], [replacement], "", deadline), null);
-            var expired = State.expired([result], [replacement], "", deadline + 60000);
+            var expired = State.expired([result, sibling], [replacement], "", deadline + 60000);
             verify(expired !== null);
+            compare(expired.label, "keep");
             compare(expired.providers[0].rows, []);
             verify(expired.providers[0].hasIncident);
             compare(Cache.expiredProviderIDs(expired.providers, deadline + 120000), []);
